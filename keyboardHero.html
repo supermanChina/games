@@ -1,0 +1,2687 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>数据看板 Agent · 单文件版</title>
+<style>
+:root{
+  --bg:#f5f6f8; --panel:#ffffff; --ink:#1a1f2b; --ink2:#5b6474; --ink3:#8a93a5;
+  --line:#e2e6ee; --line2:#eef1f6; --accent:#2563eb; --accent-soft:#eaf0ff;
+  --ok:#15803d; --warn:#b45309; --bad:#b91c1c; --radius:10px;
+  --shadow:0 1px 2px rgba(20,28,46,.06),0 4px 14px rgba(20,28,46,.05);
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg); color:var(--ink);
+  font:14px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+a{color:var(--accent)}
+.app{max-width:1440px;margin:0 auto;padding:0 20px 80px}
+/* ---------- topbar ---------- */
+.topbar{position:sticky;top:0;z-index:30;background:rgba(245,246,248,.92);backdrop-filter:blur(8px);
+  display:flex;align-items:center;gap:14px;padding:14px 0 12px;border-bottom:1px solid var(--line);margin-bottom:18px}
+.brand{display:flex;align-items:baseline;gap:10px;min-width:0}
+.brand b{font-size:17px;letter-spacing:.2px}
+.brand span{font-size:12px;color:var(--ink3)}
+.spacer{flex:1}
+.steps{display:flex;gap:6px;font-size:12px;color:var(--ink3)}
+.steps i{font-style:normal;padding:3px 9px;border-radius:20px;background:#fff;border:1px solid var(--line)}
+.steps i.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+/* ---------- buttons ---------- */
+button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--line);background:#fff;color:var(--ink);
+  padding:7px 14px;transition:.15s;white-space:nowrap}
+button:hover{border-color:#c9d2e2;background:#fafbfd}
+button:active{transform:translateY(1px)}
+button.pri{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+button.pri:hover{background:#1d4fd7;border-color:#1d4fd7}
+button.ghost{background:transparent;border-color:transparent;color:var(--ink2)}
+button.ghost:hover{background:#eef1f6;border-color:transparent}
+button.danger{color:var(--bad);border-color:#f0d0d0}
+button.danger:hover{background:#fdf1f1;border-color:#e6b3b3}
+button.small{padding:3px 9px;font-size:12px;border-radius:6px}
+button:disabled{opacity:.5;cursor:not-allowed}
+/* ---------- panels ---------- */
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);
+  padding:18px 20px;margin-bottom:16px}
+.panel>h2{margin:0 0 4px;font-size:15px;display:flex;align-items:center;gap:8px}
+.panel>h2 .n{display:inline-flex;width:20px;height:20px;border-radius:50%;background:var(--accent);color:#fff;
+  align-items:center;justify-content:center;font-size:12px;flex:none}
+.panel>.hint{margin:0 0 14px;font-size:12.5px;color:var(--ink2)}
+.grid{display:grid;gap:12px 16px}
+.grid.c2{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.grid.c3{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+label.f{display:block}
+label.f>em{display:block;font-style:normal;font-size:12px;color:var(--ink2);margin-bottom:5px;font-weight:600}
+label.f>em small{font-weight:400;color:var(--ink3)}
+input[type=text],input[type=number],select,textarea{
+  width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);font:inherit}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+textarea{font-family:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace;font-size:12.5px;line-height:1.55}
+.chk{display:flex;align-items:center;gap:7px;font-size:13px;color:var(--ink2)}
+.chk input{width:auto}
+/* ---------- drop zone ---------- */
+.drop{border:2px dashed #cfd8e8;border-radius:12px;padding:34px 20px;text-align:center;background:#fbfcfe;transition:.15s}
+.drop.over{border-color:var(--accent);background:var(--accent-soft)}
+.drop .big{font-size:15px;font-weight:600;margin-bottom:4px}
+.drop .small{font-size:12.5px;color:var(--ink3)}
+.drop .ico{font-size:26px;color:var(--accent);line-height:1;margin-bottom:8px}
+/* ---------- banners ---------- */
+.banner{display:flex;gap:10px;align-items:flex-start;padding:11px 14px;border-radius:8px;font-size:13px;margin:12px 0}
+.banner b{display:block;margin-bottom:2px}
+.banner.info{background:#f2f6fd;border:1px solid #d8e5f8;color:#1e3a8a}
+.banner.warn{background:#fff8ec;border:1px solid #f5e0bd;color:#8a5200}
+.banner.bad{background:#fdf2f2;border:1px solid #f6d3d3;color:#991b1b}
+.banner.good{background:#f2fbf5;border:1px solid #cdeed8;color:#166534}
+.banner .x{margin-left:auto}
+/* ---------- tables ---------- */
+table.tb{width:100%;border-collapse:collapse;font-size:13px}
+table.tb th{background:#f8f9fc;text-align:left;font-weight:600;color:var(--ink2);padding:8px 10px;
+  border-bottom:1px solid var(--line);white-space:nowrap;position:sticky;top:0;z-index:1}
+table.tb td{padding:7px 10px;border-bottom:1px solid var(--line2);vertical-align:top}
+table.tb tr:hover td{background:#fafbfe}
+table.tb td.num,table.tb th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.scroller{overflow:auto;max-height:420px;border:1px solid var(--line);border-radius:8px}
+.tag{display:inline-block;padding:1px 8px;border-radius:20px;font-size:11.5px;background:#eef1f6;color:var(--ink2);white-space:nowrap}
+.tag.t-number{background:#e8f1ff;color:#1d4ed8}
+.tag.t-date{background:#eaf7ef;color:#15803d}
+.tag.t-text{background:#f4eefe;color:#6d28d9}
+.tag.t-bool{background:#fff2e0;color:#b45309}
+.tag.t-empty{background:#fdeaea;color:#b91c1c}
+.tag.t-constant{background:#eef1f6;color:#64748b}
+.tag.role{background:#0f172a;color:#fff}
+.tag.role-id{background:#e2e8f0;color:#334155}
+.tag.role-ignore{background:#fdeaea;color:#b91c1c}
+.mono{font-family:ui-monospace,Consolas,monospace;font-size:12px}
+.dim{color:var(--ink3)}
+.muted{color:var(--ink2);font-size:12.5px}
+.nowrap{white-space:nowrap}
+/* ---------- details ---------- */
+details.fold{border:1px solid var(--line);border-radius:8px;background:#fbfcfe;margin-top:12px}
+details.fold>summary{cursor:pointer;padding:10px 14px;font-size:13px;font-weight:600;color:var(--ink2);list-style:none;
+  display:flex;align-items:center;gap:8px}
+details.fold>summary::-webkit-details-marker{display:none}
+details.fold>summary:before{content:"\25B8";color:var(--ink3);font-size:11px;transition:.15s}
+details.fold[open]>summary:before{transform:rotate(90deg)}
+details.fold>div{padding:0 14px 14px;border-top:1px solid var(--line2)}
+pre.raw{background:#0f172a;color:#dbe4f3;padding:12px 14px;border-radius:8px;overflow:auto;max-height:340px;
+  font-family:ui-monospace,Consolas,monospace;font-size:12px;line-height:1.55;white-space:pre;margin:12px 0 0}
+/* ---------- board ---------- */
+.boardBar{display:flex;flex-wrap:wrap;gap:6px 20px;align-items:center;font-size:13px;color:var(--ink2);
+  background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:12px 18px;margin-bottom:16px}
+.boardBar b{color:var(--ink);font-variant-numeric:tabular-nums}
+.boardBar .sep{width:1px;height:16px;background:var(--line)}
+.kpiGrid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;box-shadow:var(--shadow)}
+.kpi .lb{font-size:12px;color:var(--ink2);display:flex;align-items:center;gap:6px}
+.kpi .vl{font-size:26px;font-weight:700;letter-spacing:-.5px;margin:4px 0 0;font-variant-numeric:tabular-nums;
+  overflow-wrap:anywhere;line-height:1.25}
+.kpi .un{font-size:13px;font-weight:600;color:var(--ink3);margin-left:3px}
+.kpi .sb{font-size:11.5px;color:var(--ink3);margin-top:3px}
+.chartGrid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(430px,1fr))}
+.chartGrid>[data-wide="1"]{grid-column:1/-1}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);
+  display:flex;flex-direction:column;overflow:hidden}
+.card>header{display:flex;align-items:center;gap:8px;padding:12px 16px 8px}
+.card>header h3{margin:0;font-size:14px;font-weight:600;flex:1;min-width:0;overflow-wrap:anywhere}
+.card>header .tp{font-size:11px;color:var(--ink3);background:#f1f4f9;padding:1px 7px;border-radius:5px;flex:none}
+.card .tools{display:flex;gap:2px;flex:none;opacity:.35;transition:.15s}
+.card:hover .tools{opacity:1}
+.card .body{padding:4px 12px 12px}
+.card .why{padding:0 16px 12px;font-size:12px;color:var(--ink2);border-top:1px dashed var(--line2);margin-top:6px;
+  padding-top:9px;line-height:1.5}
+.card .why:before{content:"为什么看这个：";color:var(--ink3)}
+.card.err{border-color:#f3cdcd;background:#fffbfb}
+.card.err .body{padding:14px 16px;color:var(--bad);font-size:13px}
+svg.ct{display:block;width:100%;height:auto;overflow:visible;font-family:inherit}
+svg.ct text{font-size:11px;fill:var(--ink2)}
+svg.ct .axl{fill:var(--ink3);font-size:10.5px}
+svg.ct .ttl{font-size:12px;fill:var(--ink2);font-weight:600}
+svg.ct .grid{stroke:var(--line2)}
+svg.ct .axis{stroke:#c9d2e2}
+.legend{display:flex;flex-wrap:wrap;gap:5px 14px;padding:2px 16px 10px;font-size:12px}
+.legend button{display:flex;align-items:center;gap:5px;border:none;background:none;padding:0;color:var(--ink2);font-size:12px}
+.legend button:hover{background:none;color:var(--ink)}
+.legend .sw{width:10px;height:10px;border-radius:3px;flex:none}
+.legend .off{opacity:.38;text-decoration:line-through}
+#tooltip{position:fixed;z-index:100;pointer-events:none;background:rgba(15,23,42,.95);color:#fff;font-size:12px;
+  padding:7px 10px;border-radius:7px;max-width:280px;display:none;line-height:1.5;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+#tooltip b{color:#fff}
+#tooltip .r{display:flex;justify-content:space-between;gap:14px;font-variant-numeric:tabular-nums}
+.hidden{display:none!important}
+/* ---------- toast ---------- */
+#toasts{position:fixed;right:18px;bottom:18px;z-index:200;display:flex;flex-direction:column;gap:8px;max-width:380px}
+.toast{background:rgba(15,23,42,.95);color:#fff;padding:10px 14px;border-radius:9px;font-size:13px;
+  box-shadow:0 8px 24px rgba(0,0,0,.22);animation:tin .2s}
+.toast.bad{background:#7f1d1d}
+.toast.good{background:#14532d}
+@keyframes tin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+/* ---------- spinner ---------- */
+.busy{display:inline-block;width:13px;height:13px;border:2px solid rgba(255,255,255,.35);border-top-color:#fff;
+  border-radius:50%;animation:spin .7s linear infinite;vertical-align:-2px;margin-right:6px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.skel{height:12px;border-radius:6px;background:linear-gradient(90deg,#eef1f6,#e2e8f0,#eef1f6);
+  background-size:200% 100%;animation:sk 1.2s infinite}
+@keyframes sk{to{background-position:-200% 0}}
+footer.ft{margin-top:26px;font-size:12px;color:var(--ink3);text-align:center;line-height:1.8}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="topbar">
+    <div class="brand"><b>数据看板 Agent</b><span>单文件 · 无后端 · 密钥只留在本机浏览器</span></div>
+    <div class="spacer"></div>
+    <div class="steps" id="steps"></div>
+    <div id="topActions" style="display:flex;gap:6px"></div>
+  </div>
+
+  <!-- ============ 第一段：配置 ============ -->
+  <section id="secSetup">
+    <div class="panel">
+      <h2><span class="n">1</span>配置大模型</h2>
+      <p class="hint">填一次即可，长期保存在这台电脑的浏览器里（localStorage）。请求由本页面直接发给你填的地址，不经过任何中转服务器。</p>
+      <div class="grid c2">
+        <label class="f"><em>API Base URL <small>例：https://api.openai.com/v1</small></em>
+          <input type="text" id="cfgBase" placeholder="https://api.xxx.com/v1" autocomplete="off" spellcheck="false"></label>
+        <label class="f"><em>API Key</em>
+          <input type="text" id="cfgKey" placeholder="sk-..." autocomplete="off" spellcheck="false"></label>
+        <label class="f"><em>Model ID</em>
+          <input type="text" id="cfgModel" placeholder="gpt-4o-mini / deepseek-chat / ..." autocomplete="off" spellcheck="false"></label>
+        <div class="grid c3" style="gap:12px">
+          <label class="f"><em>Temperature</em><input type="number" id="cfgTemp" step="0.1" min="0" max="2"></label>
+          <label class="f"><em>max tokens</em><input type="number" id="cfgMaxTok" step="256" min="512"></label>
+          <label class="f"><em>每列样例数</em><input type="number" id="cfgSamples" step="1" min="1" max="20"></label>
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:14px">
+        <button id="btnSaveCfg" class="pri">保存配置</button>
+        <button id="btnTestCfg">测试连接</button>
+        <button id="btnClearKey" class="danger">清除密钥</button>
+        <span class="muted" id="cfgState"></span>
+      </div>
+      <div id="cfgResult"></div>
+    </div>
+
+    <div class="panel">
+      <h2><span class="n">2</span>拖入 Excel</h2>
+      <p class="hint">支持 <b>.xlsx / .xlsm / .csv</b>。文件只在这台电脑上解析，不会上传；发给模型的只有列名、每列几个样例值和统计量。</p>
+      <div class="drop" id="drop">
+        <div class="ico">&#8681;</div>
+        <div class="big">把表格文件拖到这里</div>
+        <div class="small">或 <button id="btnPick" class="small" style="vertical-align:baseline">点击选择文件</button></div>
+      </div>
+      <input type="file" id="filePicker" class="hidden" accept=".xlsx,.xlsm,.xltx,.xltm,.xls,.csv,.txt">
+      <div class="banner info" style="margin-bottom:0">
+        <div>
+          <b>两点说明</b>
+          1）老的 <span class="mono">.xls</span>（97-2003 二进制）无法在纯浏览器里解析，请先在 Excel 中另存为 <span class="mono">.xlsx</span> 或 <span class="mono">.csv</span>。<br>
+          2）本页面不联网、不装东西，因此解压 xlsx 依赖浏览器的原生能力，需要 Chrome / Edge 103+、Firefox 113+、Safari 16.4+；更老的浏览器会自动走内置兼容解压（大文件会慢）。
+        </div>
+        <button class="ghost small x" id="btnDemoData">载入内置示例数据</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 第二段：数据与摘要 ============ -->
+  <section id="secData" class="hidden">
+    <div class="boardBar" id="dataSummary"></div>
+    <div class="panel">
+      <div style="display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;margin-bottom:12px">
+        <label class="f" style="min-width:180px"><em>工作表</em><select id="sheetSel"></select></label>
+        <label class="chk" id="hdrWrap"><input type="checkbox" id="chkHeader">首行是表头</label>
+        <div class="spacer"></div>
+        <button id="btnBackSetup" class="ghost">← 重选文件</button>
+        <button id="btnGen" class="pri">让 Agent 读表并生成看板</button>
+      </div>
+      <div id="dataResult"></div>
+      <h2 style="margin-top:16px">列画像（这就是要发给模型的全部内容）</h2>
+      <p class="hint">下面这张表 = 模型能看到的全部东西。没有一行完整数据会被发出去。</p>
+      <div class="scroller" id="profileBox"></div>
+      <details class="fold"><summary>查看发给模型的完整请求体（自检用）</summary><div id="payloadPreview"></div></details>
+      <details class="fold"><summary>查看原始数据前 50 行（只在本地显示，不发给模型）</summary><div id="rawPreview"></div></details>
+    </div>
+  </section>
+
+  <!-- ============ 第三段：看板 ============ -->
+  <section id="secBoard" class="hidden">
+    <div class="boardBar" id="boardBar"></div>
+    <div class="panel" style="padding:14px 18px">
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+        <button id="btnRegen" class="pri">重新生成</button>
+        <button id="btnEditPlan">编辑计划</button>
+        <button id="btnBackData">← 回数据段</button>
+        <div class="spacer"></div>
+        <button id="btnShowAll" class="ghost small">恢复隐藏的图片</button>
+        <button id="btnDropLog" class="ghost small">被丢弃的计划项</button>
+      </div>
+      <div id="planEditor" class="hidden" style="margin-top:12px">
+        <p class="hint">直接改下面这段 JSON，点"应用并重画"——<b>不会再调用模型</b>，用来验证：乱写的列名、越界的图表类型、甚至塞进去的脚本，都会被拦下。</p>
+        <textarea id="planText" rows="18" spellcheck="false"></textarea>
+        <div style="margin-top:8px"><button id="btnApplyPlan" class="pri small">应用并重画</button></div>
+      </div>
+    </div>
+    <div id="boardMsg"></div>
+    <div id="kpiRow" class="kpiGrid" style="margin-bottom:16px"></div>
+    <div id="chartGrid" class="chartGrid"></div>
+    <div class="panel" id="clsPanel">
+      <h2>列的最终判定（模型的角色 + 本地的依据）</h2>
+      <div class="scroller" style="margin-top:10px" id="clsBox"></div>
+    </div>
+    <div class="panel">
+      <h2>自检面板</h2>
+      <details class="fold"><summary>发给模型的完整请求体</summary><div id="dbgReq"></div></details>
+      <details class="fold"><summary>模型返回的原始文本</summary><div id="dbgRaw"></div></details>
+      <details class="fold"><summary>校验后真正用于渲染的计划</summary><div id="dbgPlan"></div></details>
+      <details class="fold"><summary>被丢弃的计划项及原因</summary><div id="dbgDrop"></div></details>
+    </div>
+  </section>
+
+  <footer class="ft">
+    全程只在你的浏览器里运行：解析表、算数、画图都是本页代码做的。<br>
+    模型只做一件事——告诉你"这张表值得看什么"。它写的任何代码都不会被执行。
+  </footer>
+</div>
+
+<div id="tooltip"></div>
+<div id="toasts"></div>
+
+<script>
+"use strict";
+/* =========================================================================
+   0. 常量 / 封闭集合 / 通用工具
+   ========================================================================= */
+const LS_KEY = 'dashAgent.config.v1';
+
+const CHART_TYPES = ['kpi','bar','bar_h','line','area','donut','scatter','histogram','heatmap','ranking_table','table'];
+const AGGS        = ['sum','avg','count','count_distinct','min','max','median'];
+const GRANULARITY = ['year','quarter','month','week','day','none'];
+const ROLES       = ['dimension','measure','time','id','ignore'];
+const SORTS       = ['desc','asc','label_asc','label_desc','none'];
+
+const PALETTE = ['#2563eb','#0ea5e9','#10b981','#f59e0b','#ef4444','#8b5cf6','#ec4899','#14b8a6'];
+const TYPE_LABEL = {number:'数值',date:'日期',text:'文本',boolean:'布尔',empty:'全空',constant:'恒定值'};
+const ROLE_LABEL = {dimension:'维度',measure:'度量',time:'时间',id:'标识',ignore:'忽略'};
+const AGG_LABEL  = {sum:'求和',avg:'平均',count:'计数',count_distinct:'去重计数',min:'最小',max:'最大',median:'中位数'};
+const TYPE_NEEDS = {
+  bar:[['x','dim'],['y','measure']], bar_h:[['x','dim'],['y','measure']],
+  line:[['x','dim'],['y','measure']], area:[['x','time'],['y','measure']],
+  donut:[['x','dim'],['y','measure']], scatter:[['x','number'],['y','number']],
+  histogram:[['column','number']], heatmap:[['x','dim'],['y','dim'],['value','measure']],
+  kpi:[['metrics','measure']], ranking_table:[['columns','any']], table:[]
+};
+
+const state = {
+  fileName:'', source:'', workbook:null, sheetNames:[], sheet:'',
+  table:null, profiles:null, headers:null,
+  requestBody:'', rawResponse:'', plan:null, charts:[], dropped:[], roles:{}, summary:'',
+  hidden:new Set(), heights:{}, order:[], firstRowHeader:true, generatedAt:''
+};
+
+const $  = (s, r) => (r || document).querySelector(s);
+const $$ = (s, r) => Array.prototype.slice.call((r || document).querySelectorAll(s));
+
+/** 只用于构建 DOM 的文本写入，绝不解析 HTML */
+function el(tag, attrs, kids) {
+  const n = document.createElement(tag);
+  if (attrs) for (const k in attrs) {
+    const v = attrs[k];
+    if (v === null || v === undefined || v === false) continue;
+    if (k === 'class') n.className = v;
+    else if (k === 'text') n.textContent = String(v);
+    else if (k === 'style') n.setAttribute('style', v);
+    else if (k.slice(0,2) === 'on') n.addEventListener(k.slice(2), v);
+    else if (k === 'value') n.value = v;
+    else if (k === 'checked') n.checked = !!v;
+    else n.setAttribute(k, v);
+  }
+  if (kids) (Array.isArray(kids) ? kids : [kids]).forEach(c => {
+    if (c === null || c === undefined || c === false) return;
+    n.appendChild(typeof c === 'object' ? c : document.createTextNode(String(c)));
+  });
+  return n;
+}
+/** SVG 版 el */
+function sv(tag, attrs, kids) {
+  const n = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  if (attrs) for (const k in attrs) {
+    const v = attrs[k];
+    if (v === null || v === undefined || v === false) continue;
+    if (k === 'text') n.textContent = String(v);
+    else n.setAttribute(k, typeof v === 'number' ? Math.round(v * 100) / 100 : v);
+  }
+  if (kids) (Array.isArray(kids) ? kids : [kids]).forEach(c => c && n.appendChild(c));
+  return n;
+}
+function clear(n) { while (n && n.firstChild) n.removeChild(n.firstChild); return n; }
+function banner(kind, title, detail) {
+  const b = el('div', {class:'banner ' + kind}, [
+    el('div', {}, [ el('b', {text:title}), detail ? el('div', {text:detail}) : null ])
+  ]);
+  return b;
+}
+let toastN = 0;
+function toast(msg, kind) {
+  const t = el('div', {class:'toast ' + (kind || ''), text:msg});
+  $('#toasts').appendChild(t);
+  const id = ++toastN;
+  t.dataset.id = id;
+  setTimeout(() => { t.style.opacity = '0'; t.style.transition = '.3s'; setTimeout(() => t.remove(), 320); }, kind === 'bad' ? 6000 : 3200);
+}
+
+/* ---------- 数值 / 日期格式化 ---------- */
+function isNum(v) { return typeof v === 'number' && isFinite(v); }
+function fmtNum(v, pct) {
+  if (!isNum(v)) return '—';
+  if (pct) return trimZero((v * 100).toFixed(2)) + '%';
+  const a = Math.abs(v);
+  if (a >= 1e15 || (a > 0 && a < 1e-9)) return v.toExponential(2);
+  let s;
+  if (a >= 1000 || a === 0) s = v.toLocaleString('zh-CN', {maximumFractionDigits: 0});
+  else if (a >= 100) s = v.toLocaleString('zh-CN', {maximumFractionDigits: 1});
+  else s = v.toLocaleString('zh-CN', {maximumFractionDigits: 2});
+  return s;
+}
+function trimZero(s) { return String(s).replace(/\.?0+$/, '') || '0'; }
+/** 坐标轴用的紧凑写法（不改数值本身，只改显示） */
+function fmtAxis(v) {
+  if (!isNum(v)) return '';
+  const a = Math.abs(v), s = v < 0 ? '-' : '';
+  if (a >= 1e8) return s + trimZero((a / 1e8).toFixed(2)) + '亿';
+  if (a >= 1e4) return s + trimZero((a / 1e4).toFixed(2)) + '万';
+  if (a >= 1000) return s + Math.round(a).toLocaleString('en-US');
+  if (a >= 1) return s + trimZero(a.toFixed(a >= 100 ? 0 : 1));
+  if (a === 0) return '0';
+  return s + trimZero(a.toFixed(3));
+}
+function fmtPct(v) { return isNum(v) ? (v * 100).toFixed(1) + '%' : '—'; }
+const MON = n => String(n).padStart(2, '0');
+function fmtDate(d, withTime) {
+  if (!(d instanceof Date) || isNaN(d)) return '—';
+  let s = d.getFullYear() + '-' + MON(d.getMonth() + 1) + '-' + MON(d.getDate());
+  if (withTime && (d.getHours() || d.getMinutes())) s += ' ' + MON(d.getHours()) + ':' + MON(d.getMinutes());
+  return s;
+}
+function fmtCell(v, pct) {
+  if (v === null || v === undefined || v === '') return '';
+  if (v instanceof Date) return fmtDate(v, true);
+  if (typeof v === 'number') return fmtNum(v, pct);
+  if (typeof v === 'boolean') return v ? 'TRUE' : 'FALSE';
+  return String(v);
+}
+/** Excel 序列号 → Date（1900 系统） */
+const MS_DAY = 86400000;
+function serialToDate(n, d1904) {
+  if (!isNum(n)) return null;
+  const base = d1904 ? 24107 : 25569;
+  const t = Math.round((n - base) * MS_DAY);
+  if (!isFinite(t) || Math.abs(t) > 8.64e15) return null;
+  return new Date(t);
+}
+function dateToSerial(d) { return Math.round(d.getTime() / MS_DAY) + 25569; }
+function isoWeek(d) {
+  const t = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  t.setDate(t.getDate() + 3 - ((t.getDay() + 6) % 7));
+  const y1 = new Date(t.getFullYear(), 0, 4);
+  return { year: t.getFullYear(), week: 1 + Math.round(((t - y1) / MS_DAY - 3 + ((y1.getDay() + 6) % 7)) / 7) };
+}
+
+/* ---------- 类型清洗 ---------- */
+const NULLISH = /^(n\/?a|na|null|nil|none|null值|空|无|未知|未知数|-+|—+|\.+)$/i;
+const DATE_RE = [
+  /^(\d{4})[-\/年.](\d{1,2})[-\/月.](\d{1,2})日?(?:[ T日](\d{1,2}):(\d{2})(?::(\d{2}))?)?$/,
+  /^(\d{4})[-\/年.](\d{1,2})月?$/,
+  /^(\d{4})$/
+];
+// 明确的“缺失”写法（与真正的分类词区分：无/未知 等中文词不当缺失）
+const MISSING_STRICT = /^(n\/?a|na|null|nil|none|nan|待填|未知值|\?+|-+|—+|_+|\.+)$/i;
+function isMissingStr(s) { return typeof s === 'string' && MISSING_STRICT.test(s.trim()); }
+/** 把 "1,234.5"、"¥100"、"45%"、"(30)"、"N/A" 这类清洗成数字；不可清洗返回 null */
+function toNumber(v) {
+  if (typeof v === 'number') return isFinite(v) ? v : null;
+  if (typeof v === 'boolean') return v ? 1 : 0;
+  if (typeof v !== 'string') return null;
+  let s = v.trim();
+  if (!s || NULLISH.test(s)) return null;
+  let pct = false;
+  if (/[%％]$/.test(s)) { pct = true; s = s.replace(/[%％]$/, ''); }
+  s = s.replace(/[,，\s　]/g, '').replace(/^[¥￥$€£]/, '').replace(/(元|块钱|美元|万元|万|亿|台|件|人|次|单)$/, '');
+  if (/^\(.*\)$/.test(s)) s = '-' + s.slice(1, -1);
+  if (!s || NULLISH.test(s)) return null;
+  const n = Number(s);
+  if (!isFinite(n)) return null;
+  return pct ? n / 100 : n;
+}
+function toDateVal(v) {
+  if (v instanceof Date) return isNaN(v) ? null : v;
+  if (typeof v !== 'string') return null;
+  const s = v.trim();
+  if (!s || NULLISH.test(s)) return null;
+  for (const re of DATE_RE) {
+    const m = s.match(re);
+    if (!m) continue;
+    const y = +m[1];
+    if (y < 1900 || y > 2200) continue;
+    const mo = m[2] ? +m[2] : 1, da = m[3] ? +m[3] : 1;
+    if (mo < 1 || mo > 12 || da < 1 || da > 31) continue;
+    const d = new Date(y, mo - 1, da, +(m[4] || 0), +(m[5] || 0), +(m[6] || 0));
+    return isNaN(d) ? null : d;
+  }
+  return null;
+}
+function toBoolVal(v) {
+  if (typeof v === 'boolean') return v;
+  if (typeof v === 'number') return v === 0 || v === 1 ? !!v : null;
+  if (typeof v !== 'string') return null;
+  const s = v.trim().toLowerCase();
+  if (['true','yes','y','是','对','有','1','开','启用'].includes(s)) return true;
+  if (['false','no','n','否','错','无','0','关','禁用'].includes(s)) return false;
+  return null;
+}
+/** 列名归一化：用于容忍模型写错的空格/大小写 */
+function normName(s) { return String(s == null ? '' : s).trim().toLowerCase().replace(/[\s　]+/g, ''); }
+
+/* =========================================================================
+   1. 内置 DEFLATE 解码（仅当浏览器无 DecompressionStream('deflate-raw') 时用）
+   ========================================================================= */
+const LF_BASE = [3,4,5,6,7,8,9,10,11,13,15,17,19,23,27,31,35,43,51,59,67,83,99,115,131,163,195,227,258];
+const LF_EXTRA = [0,0,0,0,0,0,0,0,1,1,1,1,2,2,2,2,3,3,3,3,4,4,4,4,5,5,5,5,0];
+const DF_BASE = [1,2,3,4,5,7,9,13,17,25,33,49,65,97,129,193,257,385,513,769,1025,1537,2049,3073,4097,6145,8193,12289,16385,24577];
+const DF_EXTRA = [0,0,0,0,1,1,2,2,3,3,4,4,5,5,6,6,7,7,8,8,9,9,10,10,11,11,12,12,13,13];
+const CL_ORDER = [16,17,18,0,8,7,9,6,10,5,11,4,12,3,13,2,14,1,15];
+
+function buildTree(lengths) {
+  const counts = new Int32Array(16);
+  for (let i = 0; i < lengths.length; i++) if (lengths[i]) counts[lengths[i]]++;
+  const offs = new Int32Array(17);
+  let total = 0;
+  for (let l = 1; l <= 15; l++) { offs[l] = total; total += counts[l]; }
+  const symbols = new Int32Array(total);
+  const tmp = Int32Array.prototype.slice.call(offs);
+  for (let i = 0; i < lengths.length; i++) {
+    const l = lengths[i];
+    if (l) symbols[tmp[l]++] = i;
+  }
+  return { counts, offs, symbols };
+}
+let FIXED_L = null, FIXED_D = null;
+function fixedTrees() {
+  if (FIXED_L) return [FIXED_L, FIXED_D];
+  const l = new Uint8Array(288), d = new Uint8Array(30);
+  for (let i = 0; i < 144; i++) l[i] = 8;
+  for (let i = 144; i < 256; i++) l[i] = 9;
+  for (let i = 256; i < 280; i++) l[i] = 7;
+  for (let i = 280; i < 288; i++) l[i] = 8;
+  for (let i = 0; i < 30; i++) d[i] = 5;
+  FIXED_L = buildTree(l); FIXED_D = buildTree(d);
+  return [FIXED_L, FIXED_D];
+}
+function inflateRaw(src) {
+  let out = new Uint8Array(Math.max(4096, src.length * 5));
+  let o = 0, p = 0, bitBuf = 0, bitCnt = 0;
+  function need(n) { while (bitCnt < n) { if (p >= src.length) throw new Error('inflate: 数据意外结束'); bitBuf |= src[p++] << bitCnt; bitCnt += 8; } }
+  function bits(n) { need(n); const v = bitBuf & ((1 << n) - 1); bitBuf >>>= n; bitCnt -= n; return v; }
+  function peek1() { need(1); return bitBuf & 1; }
+  function push(b) { if (o >= out.length) { const nb = new Uint8Array(out.length * 2); nb.set(out); out = nb; } out[o++] = b; }
+  function dec(t) {
+    let code = 0, first = 0, idx = 0;
+    for (let len = 1; len <= 15; len++) {
+      code |= bits(1);
+      const c = t.counts[len];
+      if (code - first < c) return t.symbols[idx + (code - first)];
+      idx += c; first = (first + c) << 1; code <<= 1;
+    }
+    throw new Error('inflate: 损坏的压缩流');
+  }
+  let finalBlk = 0;
+  while (!finalBlk) {
+    finalBlk = bits(1);
+    const type = bits(2);
+    if (type === 0) {
+      bitBuf = 0; bitCnt = 0;
+      const len = src[p] | (src[p + 1] << 8); p += 4;
+      for (let i = 0; i < len; i++) push(src[p + i]);
+      p += len;
+    } else if (type === 1 || type === 2) {
+      let LT, DT;
+      if (type === 1) { const t = fixedTrees(); LT = t[0]; DT = t[1]; }
+      else {
+        const hlit = bits(5) + 257, hdist = bits(5) + 1, hclen = bits(4) + 4;
+        const cl = new Uint8Array(19);
+        for (let i = 0; i < hclen; i++) cl[CL_ORDER[i]] = bits(3);
+        const CT = buildTree(cl);
+        const lens = new Uint8Array(hlit + hdist);
+        let i = 0;
+        while (i < lens.length) {
+          const s = dec(CT);
+          if (s < 16) lens[i++] = s;
+          else if (s === 16) { const prev = lens[i - 1]; let r = 3 + bits(2); while (r--) lens[i++] = prev; }
+          else if (s === 17) { let r = 3 + bits(3); while (r--) lens[i++] = 0; }
+          else { let r = 11 + bits(7); while (r--) lens[i++] = 0; }
+        }
+        LT = buildTree(lens.subarray(0, hlit));
+        DT = buildTree(lens.subarray(hlit));
+      }
+      for (;;) {
+        const s = dec(LT);
+        if (s < 256) push(s);
+        else if (s === 256) break;
+        else {
+          const i2 = s - 257;
+          if (i2 >= LF_BASE.length) throw new Error('inflate: 非法长度符号');
+          const len = LF_BASE[i2] + bits(LF_EXTRA[i2]);
+          const ds = dec(DT);
+          if (ds >= DF_BASE.length) throw new Error('inflate: 非法距离符号');
+          const dist = DF_BASE[ds] + bits(DF_EXTRA[ds]);
+          if (dist > o) throw new Error('inflate: 距离越界');
+          for (let k = 0; k < len; k++) push(out[o - dist]);
+        }
+      }
+    } else throw new Error('inflate: 不支持的压缩块类型');
+  }
+  return out.subarray(0, o);
+}
+/** 优先用浏览器原生解压，失败退回内置实现 */
+async function inflate(bytes) {
+  if (typeof DecompressionStream === 'function') {
+    try {
+      const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+      const buf = await new Response(stream).arrayBuffer();
+      return new Uint8Array(buf);
+    } catch (e) { /* 老浏览器不认识 deflate-raw，继续往下 */ }
+  }
+  return inflateRaw(bytes);
+}
+
+/* =========================================================================
+   2. ZIP 读取（xlsx 容器）
+   ========================================================================= */
+async function unzip(u8) {
+  const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+  const SIG_EOCD = 0x06054b50, SIG_Z64EOCD = 0x06064b50, SIG_Z64LOC = 0x07064b50, SIG_CEN = 0x02014b50;
+  let eocd = -1;
+  const lo = Math.max(0, u8.length - 66592);
+  for (let i = u8.length - 22; i >= lo; i--) if (dv.getUint32(i, true) === SIG_EOCD) { eocd = i; break; }
+  if (eocd < 0) throw new Error('这个文件不是有效的 xlsx（找不到 zip 结束标记）。请确认已另存为 .xlsx。');
+  let count = dv.getUint16(eocd + 10, true);
+  let cdOff = dv.getUint32(eocd + 16, true);
+  // zip64
+  if (count === 0xffff || cdOff === 0xffffffff) {
+    for (let i = eocd - 20; i >= lo; i--) {
+      if (dv.getUint32(i, true) === SIG_Z64LOC) {
+        const z64 = Number(dv.getUint32(i + 8, true));
+        if (dv.getUint32(z64, true) === SIG_Z64EOCD) {
+          count = Number(dv.getUint32(z64 + 32, true));
+          cdOff = Number(dv.getUint32(z64 + 48, true));
+        }
+        break;
+      }
+    }
+  }
+  const files = Object.create(null);
+  let p = cdOff;
+  const td = new TextDecoder('utf-8');
+  for (let i = 0; i < count; i++) {
+    if (dv.getUint32(p, true) !== SIG_CEN) break;
+    const method = dv.getUint16(p + 10, true);
+    const flags = dv.getUint16(p + 8, true);
+    let csize = dv.getUint32(p + 20, true);
+    const nLen = dv.getUint16(p + 28, true), eLen = dv.getUint16(p + 30, true), cLen = dv.getUint16(p + 32, true);
+    const lho = dv.getUint32(p + 42, true);
+    let name = td.decode(u8.subarray(p + 46, p + 46 + nLen));
+    if (flags & 0x800) { /* utf-8 flag，已按 utf-8 解 */ }
+    if (csize === 0xffffffff) {
+      // zip64 extra field 0x0001
+      let q = p + 46 + nLen;
+      const end = q + eLen;
+      while (q + 4 <= end) {
+        const hid = dv.getUint16(q, true), hsz = dv.getUint16(q + 2, true);
+        if (hid === 0x0001) { csize = Number(dv.getUint32(q + 4, true)); break; }
+        q += 4 + hsz;
+      }
+    }
+    const lnl = dv.getUint16(lho + 26, true), lel = dv.getUint16(lho + 28, true);
+    const start = lho + 30 + lnl + lel;
+    const raw = u8.subarray(start, start + csize);
+    files[name] = { method, raw };
+    p += 46 + nLen + eLen + cLen;
+  }
+  const entries = Object.keys(files);
+  return {
+    names: entries,
+    has: n => Object.prototype.hasOwnProperty.call(files, n),
+    async text(name) {
+      const f = files[name];
+      if (!f) return null;
+      const bytes = f.method === 0 ? f.raw : (f.method === 8 ? await inflate(f.raw) : null);
+      if (!bytes) throw new Error('不支持的压缩方式（method=' + f.method + '），文件可能已损坏。');
+      return td.decode(bytes);
+    },
+    async bytes(name) {
+      const f = files[name];
+      if (!f) return null;
+      return f.method === 0 ? f.raw : (f.method === 8 ? await inflate(f.raw) : null);
+    }
+  };
+}
+
+/* =========================================================================
+   3. XML 解析 + 工作簿读取
+   ========================================================================= */
+const XMLNS_MAIN = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
+function parseXml(str) {
+  const doc = new DOMParser().parseFromString(str, 'application/xml');
+  const err = doc.getElementsByTagName('parsererror');
+  if (err.length) throw new Error('工作簿内部 XML 解析失败：' + err[0].textContent.slice(0, 160));
+  return doc;
+}
+function tagOf(node) { return node.localName || String(node.nodeName).replace(/^[^:]*:/, ''); }
+function childEls(node) {
+  const out = [];
+  for (let i = 0; i < node.children.length; i++) out.push(node.children[i]);
+  return out;
+}
+function attr(node, name) { return node.getAttribute(name); }
+
+/** 列坐标 "AB12" -> 0-based 列号 */
+function colIndex(ref) {
+  let c = 0;
+  for (let i = 0; i < ref.length; i++) {
+    const ch = ref.charCodeAt(i);
+    if (ch >= 65 && ch <= 90) c = c * 26 + (ch - 64);
+    else if (ch >= 97 && ch <= 122) c = c * 26 + (ch - 96);
+    else break;
+  }
+  return c - 1;
+}
+
+/* 内置日期样式 ID（ECMA-376） */
+const BUILTIN_DATE_FMT = new Set([14,15,16,17,22,45,46,47]);
+function isDateFormatId(id, fmtMap) {
+  if (id == null) return false;
+  const n = +id;
+  if (BUILTIN_DATE_FMT.has(n)) return true;
+  const custom = fmtMap[n];
+  if (!custom) return false;
+  // 去掉引号内文本与转义，剩下若含 y/m/d/h/s 视为日期时间格式
+  const bare = custom.replace(/"[^"]*"/g, '').replace(/\\./g, '').replace(/\[[^\]]*\]/g, '');
+  return /[ymdhs]/i.test(bare) && !/^[0#?.,%e]+$/i.test(bare);
+}
+
+async function readWorkbook(u8, name) {
+  const zip = await unzip(u8);
+  if (!zip.has('xl/workbook.xml')) {
+    throw new Error('这个 xlsx 里找不到 xl/workbook.xml，可能是受密码保护或已损坏的文件。');
+  }
+  // shared strings
+  let shared = [];
+  if (zip.has('xl/sharedStrings.xml')) {
+    const s = await zip.text('xl/sharedStrings.xml');
+    const doc = parseXml(s);
+    const sis = doc.documentElement.getElementsByTagNameNS('*', 'si');
+    for (let k = 0; k < sis.length; k++) {
+      let txt = '';
+      const walk = n => {
+        const kids = n.children;
+        for (let i = 0; i < kids.length; i++) {
+          const c = kids[i]; const t = tagOf(c);
+          if (t === 't') txt += c.textContent;
+          else if (t === 'r') walk(c);
+        }
+      };
+      walk(sis[k]);
+      shared.push(txt);
+    }
+  }
+  // date1904（可能是 <workbookPr date1904="1"> 属性，也可能是子元素）
+  let date1904 = false;
+  const wbDoc = parseXml(await zip.text('xl/workbook.xml'));
+  const wbRoot = wbDoc.documentElement;
+  const wp = wbRoot.getElementsByTagNameNS('*', 'workbookPr');
+  if (wp.length) { const v = wp[0].getAttribute('date1904'); if (/1|true/i.test(v || '')) date1904 = true; }
+  const dEl = wbRoot.getElementsByTagNameNS('*', 'date1904');
+  if (dEl.length && /1|true/i.test(dEl[0].getAttribute('val') || dEl[0].textContent || '')) date1904 = true;
+  // <sheet> 在 <sheets> 包裹里，用命名空间安全的方式取后代
+  const sheetEls = wbRoot.getElementsByTagNameNS('*', 'sheet');
+  const sheets = [];
+  for (let i = 0; i < sheetEls.length; i++) {
+    const s = sheetEls[i];
+    let rid = null;
+    const at = s.attributes;
+    for (let a = 0; a < at.length; a++) { if (at[a].localName === 'id') { rid = at[a].value; break; } }
+    sheets.push({ name: s.getAttribute('name') || ('工作表' + (i + 1)), rid });
+  }
+  if (!sheets.length) throw new Error('这个 xlsx 里没有任何工作表。');
+  // rels -> target
+  const relTarget = Object.create(null);
+  if (zip.has('xl/_rels/workbook.xml.rels')) {
+    const rd = parseXml(await zip.text('xl/_rels/workbook.xml.rels'));
+    childEls(rd.documentElement).forEach(r => {
+      if (tagOf(r) === 'Relationship') relTarget[attr(r, 'Id')] = (attr(r, 'Target') || '').replace(/^\.\//, '');
+    });
+  }
+  // styles -> numFmtId per cellXfs
+  const numFmtMap = Object.create(null);
+  let styleXfs = [], styleCellFmt = [];
+  if (zip.has('xl/styles.xml')) {
+    const sd = parseXml(await zip.text('xl/styles.xml'));
+    childEls(sd.documentElement).forEach(node => {
+      const t = tagOf(node);
+      if (t === 'numFmts') {
+        childEls(node).forEach(nf => {
+          if (tagOf(nf) === 'numFmt') numFmtMap[+attr(nf, 'numFmtId')] = attr(nf, 'formatCode') || '';
+        });
+      } else if (t === 'cellXfs') {
+        childEls(node).forEach(xf => { if (tagOf(xf) === 'xf') styleXfs.push(+attr(xf, 'numFmtId') || 0); });
+      } else if (t === 'cellStyleXfs') {
+        childEls(node).forEach(xf => { if (tagOf(xf) === 'xf') styleCellFmt.push(+attr(xf, 'numFmtId') || 0); });
+      }
+    });
+  }
+  function fmtIdOfStyle(s) { return (s != null && styleXfs[s] !== undefined) ? styleXfs[s] : 0; }
+  function isDateStyle(s) { return isDateFormatId(fmtIdOfStyle(s), numFmtMap); }
+
+  // 解析单个 sheet XML 文本 -> 二维数组
+  function sheetToRows(xmlText) {
+    const doc = parseXml(xmlText);
+    const data = childEls(doc.documentElement).find(d => tagOf(d) === 'sheetData');
+    if (!data) return [];
+    const rows = [];
+    let maxCol = 0;
+    for (const r of childEls(data)) {
+      if (tagOf(r) !== 'row') continue;
+      const cells = [];
+      let nextCol = 0;
+      for (const c of childEls(r)) {
+        if (tagOf(c) !== 'c') continue;
+        const ref = attr(c, 'r');
+        let idx = ref ? colIndex(ref) : nextCol;
+        if (idx < 0 || !isFinite(idx)) idx = nextCol;
+        while (nextCol < idx) { cells.push(null); nextCol++; }
+        const t = attr(c, 't') || 'n';
+        let val = null;
+        if (t === 's') {
+          const vEl = childEls(c).find(e => tagOf(e) === 'v');
+          const i = vEl ? parseInt(vEl.textContent, 10) : NaN;
+          val = isFinite(i) ? (shared[i] != null ? shared[i] : '') : '';
+        } else if (t === 'inlineStr') {
+          let txt = '';
+          childEls(c).forEach(is => {
+            if (tagOf(is) !== 'is') return;
+            const walk = n => { for (const cc of childEls(n)) { if (tagOf(cc) === 't') txt += cc.textContent; else if (tagOf(cc) === 'r') walk(cc); } };
+            walk(is);
+          });
+          val = txt;
+        } else if (t === 'str') {
+          const vEl = childEls(c).find(e => tagOf(e) === 'v');
+          val = vEl ? vEl.textContent : '';
+        } else if (t === 'b') {
+          const vEl = childEls(c).find(e => tagOf(e) === 'v');
+          val = vEl ? vEl.textContent === '1' : null;
+        } else if (t === 'e') {
+          const vEl = childEls(c).find(e => tagOf(e) === 'v');
+          const raw = vEl ? vEl.textContent : '';
+          val = /^#(DIV|REF|VALUE|NAME|NUM|N\/A|NULL)/.test(raw) ? null : raw;
+        } else {
+          const vEl = childEls(c).find(e => tagOf(e) === 'v');
+          if (vEl) {
+            const n = Number(vEl.textContent);
+            if (isFinite(n)) {
+              if (isDateStyle(attr(c, 's'))) val = serialToDate(n, date1904);
+              else val = n;
+            } else val = vEl.textContent;
+          }
+        }
+        if (typeof val === 'string' && val.trim() === '') val = null;
+        cells.push(val);
+        nextCol = idx + 1;
+        if (idx + 1 > maxCol) maxCol = idx + 1;
+      }
+      rows.push(cells);
+    }
+    return rows.map(r => { while (r.length < maxCol) r.push(null); return r; });
+  }
+
+  async function readSheetRaw(idx) {
+    const sh = sheets[idx];
+    let target = sh.rid && relTarget[sh.rid] ? relTarget[sh.rid] : ('worksheets/sheet' + (idx + 1) + '.xml');
+    if (target.indexOf('/') !== 0) target = 'xl/' + target;
+    const key = target.replace(/^\//, '');
+    if (!zip.has(key)) {
+      // 兜底：常见路径
+      const alt = 'xl/worksheets/sheet' + (idx + 1) + '.xml';
+      if (zip.has(alt)) return sheetToRows(await zip.text(alt));
+      throw new Error('找不到工作表 "' + sh.name + '" 对应的数据文件。');
+    }
+    return sheetToRows(await zip.text(key));
+  }
+
+  return {
+    kind: 'xlsx',
+    sheetNames: sheets.map(s => s.name),
+    async readSheet(idx) {
+      const rows = await readSheetRaw(idx);
+      return { rows: rows, date1904: date1904, styleHint: true };
+    }
+  };
+}
+
+/* =========================================================================
+   4. CSV 解析（含编码回退）
+   ========================================================================= */
+function splitCsvLine(line, sep) {
+  const out = []; let cur = '', q = false;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (q) {
+      if (ch === '"') { if (line[i + 1] === '"') { cur += '"'; i++; } else q = false; }
+      else cur += ch;
+    } else {
+      if (ch === '"') q = true;
+      else if (ch === sep) { out.push(cur); cur = ''; }
+      else cur += ch;
+    }
+  }
+  out.push(cur);
+  return out;
+}
+function sniffSep(head) {
+  const cand = [',', ';', '\t', '|'];
+  let best = ',', bestN = -1, bestV = -1;
+  const lines = head.split(/\r?\n/).slice(0, 10).filter(Boolean);
+  for (const s of cand) {
+    const counts = lines.map(l => (l.split(s).length - 1));
+    const n = counts.reduce((a, b) => a + b, 0);
+    const v = Math.max.apply(null, counts.concat([0])) - Math.min.apply(null, counts.concat([0]));
+    if (n > bestN || (n === bestN && v < bestV)) { best = s; bestN = n; bestV = v; }
+  }
+  return bestN > 0 ? best : ',';
+}
+function decodeSmart(buf) {
+  const u8 = new Uint8Array(buf);
+  let start = 0;
+  if (u8[0] === 0xef && u8[1] === 0xbb && u8[2] === 0xbf) start = 3;
+  try {
+    return new TextDecoder('utf-8', { fatal: true }).decode(u8.subarray(start));
+  } catch (e) {
+    for (const enc of ['gb18030', 'gbk', 'big5', 'windows-1252']) {
+      try {
+        const t = new TextDecoder(enc).decode(u8.subarray(start));
+        if (t && t.indexOf('\ufffd') < t.length * 0.01) return { text: t, enc: enc };
+      } catch (e2) { /* 该编码不支持，继续 */ }
+    }
+    return { text: new TextDecoder('utf-8').decode(u8.subarray(start)), enc: 'utf-8(容错)' };
+  }
+}
+function parseCsv(text) {
+  const nl = text.indexOf('\n') >= 0 ? text.slice(0, text.indexOf('\n')) : text.slice(0, 4000);
+  const sep = sniffSep(nl);
+  const lines = text.split(/\r\n|\r|\n/);
+  // 处理被换行切断的引号字段
+  const rows = []; let buf = '';
+  for (const ln of lines) {
+    buf = buf ? buf + '\n' + ln : ln;
+    let q = false;
+    for (let i = 0; i < buf.length; i++) { if (buf[i] === '"') q = !q; }
+    if (!q) { if (buf.trim() !== '' || rows.length === 0) rows.push(splitCsvLine(buf, sep)); buf = ''; }
+  }
+  if (buf.trim() !== '') rows.push(splitCsvLine(buf, sep));
+  return rows.map(r => r.map(c => { const s = c.trim(); return s === '' ? null : s; }));
+}
+
+function finishTable(rowsRaw, date1904, headerFirst) {
+  const rows = rowsRaw.filter(r => r && r.some(c => c !== null && c !== undefined && String(c).trim() !== ''));
+  if (!rows.length) throw new Error('这张表里没有任何有内容的行。');
+  let headers, body;
+  if (headerFirst) { headers = rows[0].map((h, i) => (h == null || String(h).trim() === '') ? ('第' + (i + 1) + '列') : String(h).trim()); body = rows.slice(1); }
+  else { headers = rows[0].map((_, i) => '第' + (i + 1) + '列'); body = rows; }
+  let width = headers.length;
+  body.forEach(r => { if (r.length > width) width = r.length; });
+  width = Math.max(1, width);
+  headers = headers.slice(0, width);
+  for (let i = 0; i < headers.length; i++) if (!headers[i]) headers[i] = '第' + (i + 1) + '列';
+  // 重名列加后缀
+  const seen = Object.create(null);
+  headers = headers.map(h => {
+    if (seen[h] === undefined) { seen[h] = 0; return h; }
+    seen[h]++; return h + '（' + (seen[h] + 1) + '）';
+  });
+  body = body.map(r => { const c = r.slice(0, width); while (c.length < width) c.push(null); return c; });
+  return { headers, rows: body, width };
+}
+
+/* =========================================================================
+   5. 列画像（送模型的唯一数据源）
+   ========================================================================= */
+/**
+ * 对每一列判定类型：number / date / boolean / text / empty / constant
+ * 优先尊重已经由 xlsx 样式转成 Date 的值；否则对字符串做启发式识别。
+ */
+function profileColumns(headers, rows, sampleN, date1904) {
+  const n = rows.length, m = headers.length;
+  const out = [];
+  for (let j = 0; j < m; j++) {
+    let nullCount = 0;
+    const uniq = new Map();
+    const nums = [], dates = [], bools = [];
+    let strCount = 0, numLike = 0, dateLike = 0, boolLike = 0, hasNativeDate = 0;
+    const samples = [];
+    for (let i = 0; i < n; i++) {
+      const raw = rows[i][j];
+      const blank = raw === null || raw === undefined || (typeof raw === 'string' && (raw.trim() === '' || isMissingStr(raw)));
+      if (blank) { nullCount++; continue; }
+      if (raw instanceof Date) { hasNativeDate++; dates.push(raw); nums.push(dateToSerial(raw)); }
+      else if (typeof raw === 'number') nums.push(raw);
+      else if (typeof raw === 'boolean') bools.push(raw);
+      else {
+        strCount++;
+        const s = String(raw);
+        if (toNumber(s) !== null) numLike++;
+        if (toDateVal(s)) dateLike++;
+        if (toBoolVal(s) !== null) boolLike++;
+      }
+      const key = raw instanceof Date ? raw.getTime() : (typeof raw === 'object' ? JSON.stringify(raw) : raw);
+      uniq.set(key, (uniq.get(key) || 0) + 1);
+      if (samples.length < sampleN) samples.push(fmtCell(raw));
+    }
+    const filled = n - nullCount;
+    const uniqueCount = uniq.size;
+    let type, basis = [];
+    if (filled === 0 || uniqueCount === 0) { type = 'empty'; basis.push('整列为空'); }
+    else if (hasNativeDate > 0 && hasNativeDate >= filled * 0.6) {
+      type = 'date'; basis.push('xlsx 单元格格式就是日期（numFmt）');
+    } else if (nums.length === filled && nums.length > 0) {
+      type = 'number'; basis.push('全部非空值都是数值');
+    } else if (bools.length === filled && bools.length > 0) {
+      type = 'boolean'; basis.push('全部为布尔值');
+    } else if (dateLike === strCount && strCount > 0 && dateLike >= filled * 0.8) {
+      type = 'date'; basis.push('文本形如日期，占比 ' + fmtPct(dateLike / filled));
+    } else if (numLike === strCount && strCount > 0) {
+      type = 'number'; basis.push('文本可清洗为数值（含千分位/货币/百分比）');
+    } else if (numLike >= filled * 0.9 && numLike > 0) {
+      type = 'number'; basis.push('数值占 ' + fmtPct(numLike / filled) + '，少量脏值已当作缺失');
+    } else if (boolLike >= filled * 0.9 && uniqueCount <= 2 && boolLike > 0) {
+      type = 'boolean'; basis.push('仅两个取值且可判真假');
+    } else {
+      type = 'text';
+      if (numLike > 0) basis.push('同列混有 ' + fmtPct(numLike / filled) + ' 数值，按文本处理');
+      else basis.push('文本/标识类');
+    }
+
+    const p = {
+      index: j, name: headers[j], inferredType: type, basis: basis.join('；'),
+      nullRate: n ? nullCount / n : 0, uniqueCount, filled, samples,
+      numericStats: null, topValues: null, dateRange: null
+    };
+    if (uniqueCount === 1 && filled > 0 && type !== 'empty') { p.inferredType = 'constant'; p.basis = '全列只有一个值'; }
+
+    if (p.inferredType === 'number') {
+      const vals = nums.slice().sort((a, b) => a - b);
+      const cnt = vals.length;
+      const sum = vals.reduce((a, b) => a + b, 0);
+      const mean = sum / cnt;
+      const varc = cnt > 1 ? vals.reduce((a, b) => a + (b - mean) * (b - mean), 0) / (cnt - 1) : 0;
+      p.numericStats = {
+        count: cnt, min: vals[0], max: vals[cnt - 1], mean,
+        median: cnt % 2 ? vals[(cnt - 1) / 2] : (vals[cnt / 2 - 1] + vals[cnt / 2]) / 2,
+        stdev: Math.sqrt(varc),
+        hasNegative: vals[0] < 0, hasZero: vals.indexOf(0) >= 0,
+        integerOnly: vals.every(v => Number.isInteger(v))
+      };
+    } else if (p.inferredType === 'date') {
+      // 统一成 Date 再取范围
+      const ds = dates.length ? dates.slice() : [];
+      if (!ds.length) {
+        for (let i = 0; i < n; i++) { const d = toDateVal(rows[i][j]); if (d) ds.push(d); }
+      }
+      if (ds.length) {
+        ds.sort((a, b) => a - b);
+        const spanDays = (ds[ds.length - 1] - ds[0]) / MS_DAY;
+        p.dateRange = { min: fmtDate(ds[0]), max: fmtDate(ds[ds.length - 1]), spanDays, distinctYears: new Set(ds.map(d => d.getFullYear())).size };
+        // 日期列同时保留序号统计，方便识别“其实是数字”的情况
+        p.isDateSerialHint = !!date1904;
+      }
+    } else {
+      const arr = Array.from(uniq.entries()).sort((a, b) => b[1] - a[1]).slice(0, 6);
+      p.topValues = arr.map(e => ({ value: fmtCell(e[0] instanceof Date ? e[0] : (typeof e[0] === 'number' || typeof e[0] === 'boolean' ? e[0] : e[0])), count: e[1], share: e[1] / filled }));
+    }
+    out.push(p);
+  }
+  return out;
+}
+
+/** 建议角色：完全本地算，不依赖模型，作为兜底与交叉校验 */
+function suggestRole(p) {
+  if (p.inferredType === 'empty' || p.inferredType === 'constant') return 'ignore';
+  if (p.inferredType === 'date') return 'time';
+  if (p.inferredType === 'number') {
+    const s = p.numericStats;
+    if (s && s.integerOnly && s.min >= 1 && s.uniqueIsSequence) return 'id';
+    if (p.nullRate < 0.01 && p.uniqueCount === p.filled && p.filled > 50 && s && s.integerOnly) return 'id';
+    return 'measure';
+  }
+  if (p.inferredType === 'boolean') return 'dimension';
+  return p.uniqueCount <= Math.max(30, p.filled * 0.05) ? 'dimension' : (p.uniqueCount === p.filled ? 'id' : 'dimension');
+}
+
+/* =========================================================================
+   6. 发给模型的摘要（只有列名 + 样例 + 统计）
+   ========================================================================= */
+function round(v, d) { return isNum(v) ? +v.toFixed(d === undefined ? 4 : d) : v; }
+
+function buildColumnDigest(profiles, sampleN) {
+  return profiles.map(p => {
+    const d = { name: p.name, type: p.inferredType, null_rate: round(p.nullRate, 3), unique_count: p.uniqueCount, samples: p.samples.slice(0, sampleN) };
+    if (p.numericStats) {
+      const s = p.numericStats;
+      d.stats = { count: s.count, min: round(s.min), max: round(s.max), mean: round(s.mean), median: round(s.median), stdev: round(s.stdev), has_negative: s.hasNegative, has_zero: s.hasZero, integer_only: s.integerOnly };
+    } else if (p.dateRange) {
+      d.stats = { min_date: p.dateRange.min, max_date: p.dateRange.max, span_days: Math.round(p.dateRange.spanDays), distinct_years: p.dateRange.distinctYears };
+    } else if (p.topValues) {
+      d.stats = { top_values: p.topValues.slice(0, 5).map(t => ({ v: String(t.value).slice(0, 40), n: t.count, share: round(t.share, 3) })) };
+    }
+    return d;
+  });
+}
+
+const PROMPT_SYSTEM = [
+  '你是一个数据分析师，任务只有两件：读懂一张表的列，并判断这张表适合看什么。',
+  '硬规则：',
+  '1) 只输出一个 JSON 对象，不要任何解释文字，不要 markdown 代码围栏。',
+  '2) 绝对不要输出 HTML、CSS、JavaScript、图表库配置或任何代码。渲染由客户端固定模板完成。',
+  '3) 绝对不要自己算结果数字、不要写结论。你只描述“按什么算”，真正的计算在客户端对全量数据执行。',
+  '4) 你只能引用 columns 里给过的列名，一字不差。不存在的列会导致该项被丢弃。',
+  '5) 你只能使用下面枚举过的 chart type 与 agg，越界无效。',
+  '6) 你看不到原始数据行，只看到列名、几个样例值和统计量。对“日期/时间”类列只看 type 和 stats 里的 min_date/max_date。',
+  '枚举：',
+  'chart.type: ' + CHART_TYPES.join(' | '),
+  'agg: ' + AGGS.join(' | '),
+  'granularity: ' + GRANULARITY.join(' | '),
+  'column.role: ' + ROLES.join(' | '),
+  'sort: ' + SORTS.join(' | '),
+  '字段要求：',
+  '- kpi: {type,title,metrics:[{column,agg,label?,unit?,granularity?}]}，最多 6 个。',
+  '- bar / bar_h: {type,title,x,agg,y,granularity?,topN?,sort?,unit?,otherLabel?,why}',
+  '  x 是分组维（文本/类别/日期），y 是被聚合的度量列名（字符串）或列名数组（多序列，最多 4 个）。',
+  '- line / area: 同上，x 必须是日期列（或连续数值列），y 可多列。',
+  '- donut: {type,title,x,agg,y,topN?,unit?,why}，y 只能是一列。',
+  '- scatter: {type,title,x,y,size?,why}，x/y 都是数值列。',
+  '- histogram: {type,title,column,bins?,why}。',
+  '- heatmap: {type,title,x,y,value:{column,agg},why}，x/y 必须是低基数维。',
+  '- ranking_table: {type,title,columns:[列名,...],sort_by,sort,topN,why}。',
+  '- table: {type,title,columns?,topN?,why}。',
+  '所有图表项可选字段：height(整数 220-560), wide(true/false), value_type("number"|"percent")。',
+  '输出结构：',
+  '{"table_summary":"一句话说明这是什么数据","confidence":0.0-1.0,',
+  ' "columns":[{"name":"列名","role":"dimension|measure|time|id|ignore","reason":"一句话"}],',
+  ' "charts":[ ... 上面的图表项 ... ]}',
+  '判断参考：',
+  '- 有日期列且能分到多期 → 先给趋势（line/area），再给构成（donut/bar）。',
+  '- 纯文本名单（姓名/编号/手机/地址）→ 不要画时间线，不要拿编号做求和。',
+  '- 高基数列（unique_count 接近行数）当维度时需 topN，或呮作 count_distinct 指标。',
+  '- 至少给 4 个、至多 10 个图表项，含一个 kpi。宁可少而准，不要凑数。',
+  '- 用中文写 title 和 why，why 要回答“为什么值得看”。'
+].join('\n');
+
+function buildPromptPayload(profiles, rowCount, sampleN) {
+  const cols = buildColumnDigest(profiles, sampleN);
+  // 硬约束：样例值截断，防止长文本撞大请求体
+  cols.forEach(c => { c.samples = (c.samples || []).map(s => String(s).slice(0, 60)); });
+  return {
+    task: 'analyze_table_and_plan_dashboard',
+    output: 'json_only_no_code',
+    row_count: rowCount,
+    column_count: cols.length,
+    sample_values_per_column: sampleN,
+    note: '以下只包含列名、每列前几个样例值与统计量，不包含任何完整数据行。',
+    columns: cols
+  };
+}
+
+/* =========================================================================
+   7. 模型调用（OpenAI 兼容）
+   ========================================================================= */
+function normalizeBaseUrl(u) {
+  let s = String(u || '').trim().replace(/\s+/g, '');
+  if (!s) throw new Error('API Base URL 没填。');
+  if (!/^https?:\/\//i.test(s)) s = 'https://' + s;
+  s = s.replace(/\/+$/, '');
+  if (/\/chat\/completions$/i.test(s)) s = s.replace(/\/chat\/completions$/i, '');
+  return s;
+}
+
+async function callModel(cfg, userPayloadText, opts) {
+  const base = normalizeBaseUrl(cfg.baseUrl);
+  const url = base + '/chat/completions';
+  const messages = [
+    { role: 'system', content: PROMPT_SYSTEM },
+    { role: 'user', content: userPayloadText }
+  ];
+  const body = {
+    model: cfg.model,
+    temperature: cfg.temperature,
+    messages: messages
+  };
+  if (cfg.maxTokens) body.max_tokens = cfg.maxTokens;
+  if (opts && opts.jsonMode) body.response_format = { type: 'json_object' };
+
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), 90000);
+  let res, errText = '';
+  try {
+    res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + cfg.apiKey },
+      body: JSON.stringify(body),
+      signal: ctl.signal
+    });
+  } catch (e) {
+    clearTimeout(timer);
+    if (e.name === 'AbortError') throw new Error('请求超时（90 秒）。可以调小样例行数或换一个响应更快的模型。');
+    throw new Error('CORS|NETWORK');
+  }
+  clearTimeout(timer);
+  const text = await res.text();
+  if (!res.ok) {
+    errText = res.status + ' ' + text.slice(0, 500);
+    if ((res.status === 400 || res.status === 422 || res.status === 415) && opts && opts.jsonMode && /response_format|json/i.test(text)) {
+      const e2 = new Error('RETRY_NO_JSONMODE'); e2.status = res.status; e2.detail = errText; throw e2;
+    }
+    const hint = res.status === 401 || res.status === 403 ? '（密钥无效或没有该模型权限）'
+      : res.status === 404 ? '（地址或模型名不对：404）'
+      : res.status === 429 ? '（被限流，稍后再试）'
+      : '';
+    throw new Error('模型接口返回 ' + res.status + ' ' + hint + '\n' + errText.slice(0, 300));
+  }
+  let json;
+  try { json = JSON.parse(text); }
+  catch (e) { throw new Error('模型返回的不是 JSON，无法解析。前 200 字：' + text.slice(0, 200)); }
+  let content = '';
+  if (json.choices && json.choices[0]) {
+    content = (json.choices[0].message && json.choices[0].message.content) || json.choices[0].text || '';
+  } else if (typeof json.output_text === 'string') content = json.output_text;
+  else if (json.output) {
+    try { content = JSON.stringify(json.output); } catch (e) { content = String(json.output); }
+  }
+  if (!content) throw new Error('模型返回为空：' + text.slice(0, 200));
+  return String(content);
+}
+
+/** 剔掉 ```json 围栏与前后杂质 */
+function extractJson(text) {
+  let s = String(text).trim();
+  s = s.replace(/^\uFEFF/, '');
+  const fence = s.match(/```(?:json|JSON)?\s*([\s\S]*?)```/);
+  if (fence && fence[1].trim()) s = fence[1].trim();
+  else s = s.replace(/^```(?:json|JSON)?/, '').replace(/```$/, '').trim();
+  try { return JSON.parse(s); } catch (e) { /* 继续找子串 */ }
+  const start = s.indexOf('{');
+  if (start < 0) throw new Error('模型输出里找不到 JSON 对象。原文前 200 字：' + String(text).slice(0, 200));
+  let depth = 0, inStr = false, esc = false, end = -1;
+  for (let i = start; i < s.length; i++) {
+    const c = s[i];
+    if (inStr) {
+      if (esc) esc = false;
+      else if (c === '\\') esc = true;
+      else if (c === '"') inStr = false;
+      continue;
+    }
+    if (c === '"') inStr = true;
+    else if (c === '{') depth++;
+    else if (c === '}') { depth--; if (depth === 0) { end = i; break; } }
+  }
+  if (end < 0) throw new Error('模型输出的 JSON 括号没闭合（可能被截断）。试试调高 max_tokens。');
+  return JSON.parse(s.slice(start, end + 1));
+}
+
+/* =========================================================================
+   8. 计划校验（白名单，不接受任何越界）
+   ========================================================================= */
+function validatePlan(raw, profiles) {
+  const valid = [], dropped = [];
+  const byNorm = Object.create(null);
+  profiles.forEach(p => { byNorm[normName(p.name)] = p; });
+  const resolve = name => {
+    if (typeof name !== 'string') return null;
+    const hit = byNorm[normName(name)];
+    return hit || null;
+  };
+  const drop = (item, why) => dropped.push({ item: (item && (item.title || item.type)) || '（无标题项）', reason: why, raw: item });
+
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) { dropped.push({ item: '整个响应', reason: '模型返回的不是对象' }); return { charts: valid, dropped, roles: {}, summary: '', confidence: 0 }; }
+
+  // 列角色
+  const roles = Object.create(null);
+  profiles.forEach(p => { roles[p.name] = { role: suggestRole(p), reason: '本地推断：' + p.basis, source: 'local' }; });
+  if (Array.isArray(raw.columns)) raw.columns.forEach(c => {
+    if (!c || typeof c !== 'object') return;
+    const p = resolve(c.name);
+    if (!p) { drop({ title: '列角色', type: 'column', column: c.name }, '模型引用了不存在的列「' + String(c.name).slice(0, 40) + '」'); return; }
+    if (!ROLES.includes(c.role)) { drop({ title: '列角色', type: 'column', column: c.name }, 'role「' + String(c.role).slice(0, 20) + '」不在枚举内'); return; }
+    // 全空/恒定列不允许当维度或度量
+    if ((p.inferredType === 'empty') && c.role !== 'ignore') { roles[p.name] = { role: 'ignore', reason: '整列为空，本地强制忽略（模型建议 ' + c.role + '）', source: 'local' }; return; }
+    roles[p.name] = { role: c.role, reason: String(c.reason || '').slice(0, 160) || '（模型未给理由）', source: 'model' };
+  });
+
+  // 图表
+  const charts = raw.charts;
+  if (!Array.isArray(charts) || !charts.length) { drop({ title: 'charts', type: 'plan' }, '没有可用的 charts 数组'); return { charts: valid, dropped, roles, summary: String(raw.table_summary || '').slice(0, 400), confidence: +raw.confidence || 0 }; }
+
+  const cleanCol = name => {
+    if (typeof name !== 'string') return null;
+    const p = resolve(name);
+    if (!p) { return null; }
+    if (roles[p.name] && roles[p.name].role === 'ignore') { return { ok: false, reason: '列「' + p.name + '」已被判为忽略' }; }
+    return { ok: true, name: p.name, profile: p };
+  };
+
+  charts.forEach((c, i) => {
+    if (!c || typeof c !== 'object') { drop(c, '不是对象'); return; }
+    const tag = '#' + (i + 1) + ' ' + String(c.title || c.type || '').slice(0, 30);
+    if (typeof c.type !== 'string') { drop(c, tag + '：缺少 type'); return; }
+    const type = c.type.trim().toLowerCase();
+    if (!CHART_TYPES.includes(type)) { drop(c, tag + '：图表类型「' + c.type + '」不在固定模板支持集合内，已丢弃'); return; }
+    if (typeof c.title !== 'string' || !c.title.trim()) { drop(c, tag + '：没有标题'); return; }
+    // 任何看起来像代码的字段一律不当文本使（渲染时已走 textContent，这里只记日志）
+    const aggOk = a => typeof a === 'string' && AGGS.includes(a.trim().toLowerCase());
+    const gran = GRANULARITY.includes(String(c.granularity || '').toLowerCase()) ? String(c.granularity).toLowerCase() : null;
+    const sort = SORTS.includes(String(c.sort || '').toLowerCase()) ? String(c.sort).toLowerCase() : 'desc';
+    const rawTop = parseInt(c.topN, 10);
+    const topN = (isFinite(rawTop) && rawTop > 0) ? Math.min(200, rawTop) : null;
+    const vt = c.value_type === 'percent' ? 'percent' : 'number';
+    const height = Math.min(560, Math.max(200, parseInt(c.height, 10) || 0)) || null;
+    const out = {
+      id: 'c' + i + '_' + Math.random().toString(36).slice(2, 7),
+      type, title: String(c.title).trim().slice(0, 120),
+      why: typeof c.why === 'string' ? c.why.trim().slice(0, 300) : '',
+      unit: typeof c.unit === 'string' ? c.unit.trim().slice(0, 20) : '',
+      otherLabel: typeof c.otherLabel === 'string' ? c.otherLabel.trim().slice(0, 20) : '其他',
+      granularity: gran, sort, topN, value_type: vt,
+      wide: c.wide === true, height,
+      notes: []
+    };
+    let fail = null;
+
+    if (type === 'table') {
+      if (Array.isArray(c.columns) && c.columns.length) {
+        const cs = [];
+        c.columns.forEach(n => { const r = cleanCol(n); if (r && r.ok) cs.push(r.name); else if (r) fail = r.reason; });
+        if (fail) return drop(c, tag + '：' + fail);
+        if (!cs.length) return drop(c, tag + '：引用的列全都不存在');
+        out.columns = cs;
+      }
+      out.rows = Math.min(500, topN || 50);
+      valid.push(out); return;
+    }
+
+    if (type === 'kpi') {
+      if (!Array.isArray(c.metrics) || !c.metrics.length) return drop(c, tag + '：kpi 缺少 metrics 数组');
+      const ms = [];
+      for (const m of c.metrics.slice(0, 6)) {
+        if (!m || typeof m !== 'object') continue;
+        const r = cleanCol(m.column);
+        if (!r) { drop(m, tag + '：kpi 引用了不存在的列「' + String(m.column).slice(0, 30) + '」'); continue; }
+        if (!r.ok) { drop(m, tag + '：' + r.reason); continue; }
+        if (ms.length >= 6) break;
+        ms.push({ column: r.name, agg: aggOk(m.agg) ? m.agg.trim().toLowerCase() : (r.profile.inferredType === 'text' ? 'count_distinct' : 'sum'), label: typeof m.label === 'string' ? m.label.trim().slice(0, 40) : '', unit: typeof m.unit === 'string' ? m.unit.trim().slice(0, 16) : '', percent: m.value_type === 'percent' });
+      }
+      if (!ms.length) return drop(c, tag + '：没有一个 kpi 指标可用');
+      out.metrics = ms; valid.push(out); return;
+    }
+
+    if (type === 'histogram') {
+      const r = cleanCol(c.column);
+      if (!r) return drop(c, tag + '：histogram 引用了不存在的列「' + String(c.column).slice(0, 30) + '」');
+      if (!r.ok) return drop(c, tag + '：' + r.reason);
+      if (r.profile.inferredType !== 'number') return drop(c, tag + '：histogram 需要数值列，「' + r.name + '」是' + (TYPE_LABEL[r.profile.inferredType] || r.profile.inferredType));
+      out.column = r.name;
+      out.bins = Math.min(40, Math.max(3, parseInt(c.bins, 10) || 0)) || null;
+      valid.push(out); return;
+    }
+
+    if (type === 'ranking_table') {
+      if (!Array.isArray(c.columns) || !c.columns.length) return drop(c, tag + '：ranking_table 需要 columns');
+      const cs = [];
+      c.columns.forEach(n => { const r = cleanCol(n); if (r && r.ok) cs.push({ name: r.name, profile: r.profile }); else if (r) fail = r.reason; });
+      if (fail) return drop(c, tag + '：' + fail);
+      if (!cs.length) return drop(c, tag + '：引用的列全都不存在');
+      out.columns = cs.map(x => x.name);
+      out._profiles = cs.map(x => x.profile);
+      let sb = cleanCol(c.sort_by);
+      out.sort_by = (sb && sb.ok) ? sb.name : cs[0].name;
+      out.rows = topN || 20;
+      valid.push(out); return;
+    }
+
+    // 共同：x / y
+    let xr = null, xName = (type === 'heatmap') ? c.x : c.x;
+    xr = cleanCol(xName);
+    if (!xr) return drop(c, tag + '：x 引用了不存在的列「' + String(c.x).slice(0, 30) + '」（可能是模型猜的列名）');
+    if (!xr.ok) return drop(c, tag + '：' + xr.reason);
+    if ((type === 'bar' || type === 'bar_h' || type === 'donut' || type === 'heatmap') && xr.profile.inferredType === 'number') {
+      out.notes.push('x 列「' + xr.name + '」是数值型，已按连续值分箱处理');
+      out.x_is_numeric = true;
+    }
+    if ((type === 'line' || type === 'area') && xr.profile.inferredType !== 'date') {
+      if (xr.profile.inferredType === 'number') out.notes.push('x 不是日期而是数值，已改为按数值轴画线');
+      else return drop(c, tag + '：' + type + ' 需要日期/数值类型的 x 轴，「' + xr.name + '」是' + (TYPE_LABEL[xr.profile.inferredType] || '') + '（改用 bar/bar_h）');
+    }
+    if (type === 'scatter' && xr.profile.inferredType !== 'number') return drop(c, tag + '：scatter 的 x 必须是数值列');
+    out.x = xr.name; out._xProfile = xr.profile;
+
+    if (type === 'heatmap') {
+      const yr = cleanCol(c.y);
+      if (!yr) return drop(c, tag + '：heatmap 的 y 列不存在');
+      if (!yr.ok) return drop(c, tag + '：' + yr.reason);
+      if (yr.profile.uniqueCount > 20 || xr.profile.uniqueCount > 20) return drop(c, tag + '：heatmap 单边类别数超过 20，交叉后会糊成一团');
+      out.y = yr.name; out._yProfile = yr.profile;
+      const v = c.value || {};
+      const vr = cleanCol(v.column);
+      if (!vr) return drop(c, tag + '：heatmap 的 value.column 不存在');
+      if (!vr.ok) return drop(c, tag + '：' + vr.reason);
+      out.value = { column: vr.name, agg: aggOk(v.agg) ? v.agg.trim().toLowerCase() : (vr.profile.inferredType === 'number' ? 'sum' : 'count') };
+      valid.push(out); return;
+    }
+
+    if (type === 'scatter') {
+      const yr = cleanCol(c.y);
+      if (!yr) return drop(c, tag + '：scatter 的 y 列不存在');
+      if (!yr.ok) return drop(c, tag + '：' + yr.reason);
+      if (yr.profile.inferredType !== 'number') return drop(c, tag + '：scatter 的 y 必须是数值列');
+      out.y = yr.name; out._yProfile = yr.profile;
+      if (c.size) { const sr = cleanCol(c.size); if (sr && sr.ok && sr.profile.inferredType === 'number') out.size = sr.name; }
+      valid.push(out); return;
+    }
+
+    // bar / bar_h / line / area / donut
+    const yList = Array.isArray(c.y) ? c.y : [c.y];
+    if (!yList.length || (yList.length === 1 && !yList[0])) return drop(c, tag + '：缺少 y（度量列）');
+    const ys = [];
+    for (const nm of yList.slice(0, 4)) {
+      const r = cleanCol(nm);
+      if (!r) { drop({ title: tag }, 'y 引用了不存在的列「' + String(nm).slice(0, 30) + '」'); continue; }
+      if (!r.ok) { drop({ title: tag }, r.reason); continue; }
+      if (r.profile.inferredType !== 'number' && r.profile.inferredType !== 'date' && r.profile.inferredType !== 'boolean' && !aggOk(c.agg)) {
+        drop({ title: tag }, '「' + r.name + '」不是数值列，必须指定 agg'); continue;
+      }
+      ys.push(r.name);
+    }
+    if (!ys.length) return drop(c, tag + '：没有一个可用的 y 列');
+    out.y = ys;
+    out.agg = aggOk(c.agg) ? c.agg.trim().toLowerCase() : (ys.length === 1 ? (out._xProfile.inferredType === 'text' && out._xProfile.uniqueCount < 30 ? 'count' : 'sum') : 'sum');
+    if (type === 'donut' && ys.length > 1) { out.y = [ys[0]]; out.notes.push('环形图只能一个度量，已取第一个：' + ys[0]); }
+    if (type === 'area' && ys.length > 1) { out.type = 'line'; out.notes.push('面积图多序列已改为折线'); }
+    if (type === 'bar_h' && !out.topN) out.topN = 12;
+    if ((type === 'bar') && xr.profile.uniqueCount > 30 && !out.topN) { out.topN = 15; out.notes.push('类别太多，默认只取前 15'); }
+    valid.push(out);
+  });
+
+  if (!valid.some(v => v.type !== 'table')) {
+    // 如果模型只给了 table，补一个兵底 kpi，避免空看板
+    const numCol = profiles.find(p => p.inferredType === 'number');
+    valid.unshift({
+      id: 'fallback_kpi', type: 'kpi', title: '基础指标（本地兜底）', why: '模型没给出可用的汇总指标，这里由模板规则补充。',
+      metrics: [{ column: (numCol || profiles[0]).name, agg: numCol ? 'sum' : 'count_distinct', label: (numCol || profiles[0]).name, percent: false }].concat(
+        [{ column: profiles[0].name, agg: 'count', label: '总行数', percent: false }]),
+      notes: [], wide: false
+    });
+  }
+  return { charts: valid, dropped, roles, summary: String(raw.table_summary || '').slice(0, 400), confidence: Math.min(1, Math.max(0, +raw.confidence || 0)) };
+}
+
+/* =========================================================================
+   9. 本地兜底规则（与模型无关，写死在模板里）
+   ========================================================================= */
+function applyLocalGuards(res, profiles, roles) {
+  const byName = Object.create(null);
+  profiles.forEach(p => byName[p.name] = p);
+  const keep = [];
+  res.dropped = res.dropped || [];
+  res.charts.forEach(c => {
+    const tag = '「' + c.title + '」';
+    const roleOf = n => roles[n] && roles[n].role;
+    if (c.x && roleOf(c.x) === 'id' && ['bar','bar_h','donut','line','area','heatmap'].includes(c.type)) {
+      res.dropped.push({ item: tag, reason: 'x 列「' + c.x + '」被判为标识列（每行一个值），按它分组会得到一堆单点柱，已丢弃' });
+      return;
+    }
+    if ((c.type === 'line' || c.type === 'area') && c.x && byName[c.x] && byName[c.x].uniqueCount < 3) {
+      res.dropped.push({ item: tag, reason: '时间列只有不到 3 个不同取值，画趋势线没意义，已丢弃' });
+      return;
+    }
+    if (c.type === 'kpi' && c.metrics) {
+      c.metrics = c.metrics.filter(m => {
+        const p = byName[m.column];
+        if (!p) return false;
+        if (p.inferredType === 'constant' && m.agg === 'avg') { res.dropped.push({ item: tag + '/' + m.column, reason: '恒值列的平均值就是它本身，没信息量' }); return false; }
+        return true;
+      });
+      if (!c.metrics.length) { res.dropped.push({ item: tag, reason: 'kpi 指标全被本地规则剔除了' }); return; }
+    }
+    if ((c.type === 'bar' || c.type === 'bar_h' || c.type === 'donut') && !c.topN) {
+      const p = byName[c.x];
+      if (p && p.uniqueCount > 100) { c.topN = c.type === 'donut' ? 8 : 15; c.notes.push('该列有 ' + p.uniqueCount + ' 个不同值，自动取前 ' + c.topN + '，余下归并为「' + c.otherLabel + '」'); }
+      else if (p && p.uniqueCount > 8 && c.type === 'donut') { c.topN = 8; c.notes.push('环形图类目过多，取前 8 并归并其他'); }
+    }
+    if (!c.topN && c.type === 'heatmap') c.topN = null;
+    keep.push(c);
+  });
+  res.charts = keep;
+  return res;
+}
+
+/* =========================================================================
+   10. 聚合引擎：所有数字都在这里算，模型只告诉我要怎么算
+   ========================================================================= */
+function colRaw(table, name) {
+  const idx = table.headers.indexOf(name);
+  return idx < 0 ? null : idx;
+}
+function cleanNumAt(row, idx) {
+  const v = row[idx];
+  if (v === null || v === undefined) return null;
+  if (v instanceof Date) return v;
+  if (typeof v === 'number') return isFinite(v) ? v : null;
+  if (typeof v === 'boolean') return v ? 1 : 0;
+  return toNumber(String(v));
+}
+function cleanDateAt(row, idx) {
+  const v = row[idx];
+  if (v instanceof Date) return isNaN(v) ? null : v;
+  if (typeof v === 'number') return serialToDate(v, false);
+  return toDateVal(String(v == null ? '' : v));
+}
+
+/** 自动选时间粒度 */
+function autoGran(minD, maxD) {
+  const span = (maxD - minD) / MS_DAY;
+  if (span > 1460) return 'year';
+  if (span > 90) return 'month';
+  if (span > 21) return 'week';
+  return 'day';
+}
+function bucketLabel(d, g) {
+  const y = d.getFullYear(), m = d.getMonth() + 1, day = d.getDate();
+  if (g === 'year') return String(y);
+  if (g === 'quarter') return y + 'Q' + Math.ceil(m / 3);
+  if (g === 'month') return y + '-' + MON(m);
+  if (g === 'week') { const w = isoWeek(d); return w.year + '-W' + MON(w.week); }
+  if (g === 'day') return fmtDate(d);
+  return fmtDate(d, true);
+}
+function bucketKey(d, g) {
+  if (g === 'year') return d.getFullYear();
+  if (g === 'quarter') return d.getFullYear() * 10 + Math.ceil((d.getMonth() + 1) / 3);
+  if (g === 'month') return d.getFullYear() * 100 + d.getMonth() + 1;
+  if (g === 'week') { const w = isoWeek(d); return w.year * 100 + w.week; }
+  if (g === 'day') return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
+  return Math.floor(d.getTime() / MS_DAY);
+}
+
+/** 聚合一组数值 */
+function aggregate(agg, values, distinctPool) {
+  const vs = values.filter(isNum);
+  switch (agg) {
+    case 'count': return values.length;
+    case 'count_distinct': {
+      const s = new Set();
+      distinctPool.forEach(v => { if (v !== null && v !== undefined && v !== '') s.add(v instanceof Date ? v.getTime() : (typeof v === 'object' ? JSON.stringify(v) : v)); });
+      return s.size;
+    }
+    case 'sum': return vs.length ? vs.reduce((a, b) => a + b, 0) : (values.length ? 0 : null);
+    case 'avg': return vs.length ? vs.reduce((a, b) => a + b, 0) / vs.length : null;
+    case 'median': {
+      if (!vs.length) return null;
+      const s = vs.slice().sort((a, b) => a - b);
+      return s.length % 2 ? s[(s.length - 1) / 2] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2;
+    }
+    case 'min': return vs.length ? Math.min.apply(null, vs) : null;
+    case 'max': return vs.length ? Math.max.apply(null, vs) : null;
+    default: return vs.length ? vs.reduce((a, b) => a + b, 0) : null;
+  }
+}
+
+/** 单值指标（kpi 用） */
+function computeScalar(table, column, agg, profile) {
+  const idx = colRaw(table, column);
+  if (idx < 0) return { value: null, used: 0 };
+  const vals = [], pool = [];
+  for (let i = 0; i < table.rows.length; i++) {
+    const raw = table.rows[i][idx];
+    if (raw === null || raw === undefined || raw === '') continue;
+    pool.push(raw);
+    if (agg === 'count' || agg === 'count_distinct') vals.push(1);
+    else if (agg === 'avg' || agg === 'sum' || agg === 'median' || agg === 'min' || agg === 'max') {
+      const n = cleanNumAt(table.rows[i], idx);
+      if (typeof n === 'number') vals.push(n);
+    } else vals.push(1);
+  }
+  if (agg === 'count') return { value: pool.length, used: pool.length };
+  if (agg === 'count_distinct') return { value: aggregate('count_distinct', [], pool), used: pool.length };
+  return { value: aggregate(agg, vals), used: vals.length };
+}
+
+/** 分组聚合（bar/line/area/donut） */
+function computeGrouped(item, table, profiles) {
+  const xi = colRaw(table, item.x);
+  const notes = [];
+  if (xi < 0) return { error: '列「' + item.x + '」在表里找不到了' };
+  const xp = profiles[xi];
+  const isDateX = xp.inferredType === 'date';
+  const isNumX = xp.inferredType === 'number' || (!isDateX && item.x_is_numeric);
+  let gran = item.granularity;
+  if (isDateX) {
+    let minD = null, maxD = null;
+    for (let i = 0; i < table.rows.length; i++) {
+      const d = cleanDateAt(table.rows[i], xi);
+      if (!d) continue;
+      if (!minD || d < minD) minD = d;
+      if (!maxD || d > maxD) maxD = d;
+    }
+    if (!minD) return { error: '「' + item.x + '」里没有解析出任何日期' };
+    if (!gran) { gran = autoGran(minD, maxD); notes.push('未指定粒度，按跨度 ' + Math.round((maxD - minD) / MS_DAY) + ' 天自动选为「' + gran + '」'); }
+    else notes.push('时间粒度：' + gran);
+  }
+  const yIdxs = (item.y || []).map(n => ({ name: n, i: colRaw(table, n) })).filter(o => o.i >= 0);
+  if (!yIdxs.length && item.agg !== 'count') return { error: 'y 列都不存在' };
+  const agg = item.agg || 'sum';
+  const isCount = agg === 'count';
+  if (isCount && !yIdxs.length) yIdxs.push({ name: item.x, i: xi });
+
+  // group -> per-y accumulators
+  const groups = new Map();
+  for (let r = 0; r < table.rows.length; r++) {
+    const row = table.rows[r];
+    let key, label, ord = null;
+    if (isDateX) {
+      const d = cleanDateAt(row, xi);
+      if (!d) continue;
+      key = bucketKey(d, gran); label = bucketLabel(d, gran);
+      ord = key;
+    } else if (isNumX) {
+      const n = cleanNumAt(row, xi);
+      if (!isNum(n)) continue;
+      key = label = n; ord = n;
+    } else {
+      const raw = row[xi];
+      if (raw === null || raw === undefined || String(raw).trim() === '') continue;
+      key = raw instanceof Date ? raw.getTime() : (typeof raw === 'object' ? JSON.stringify(raw) : raw);
+      label = fmtCell(raw);
+      ord = label;
+    }
+    let g = groups.get(key);
+    if (!g) { g = { label, ord, vals: yIdxs.map(() => []), pool: yIdxs.map(() => []), n: 0 }; groups.set(key, g); }
+    g.n++;
+    for (let k = 0; k < yIdxs.length; k++) {
+      const raw = row[yIdxs[k].i];
+      if (raw !== null && raw !== undefined && raw !== '') g.pool[k].push(raw);
+      if (isCount) g.vals[k].push(1);
+      else {
+        const v = cleanNumAt(row, yIdxs[k].i);
+        if (typeof v === 'number') g.vals[k].push(v);
+        else if (raw instanceof Date) g.vals[k].push(dateToSerial(raw));
+        else if (typeof raw === 'boolean') g.vals[k].push(raw ? 1 : 0);
+      }
+    }
+  }
+  if (!groups.size) return { error: '分组结果为空（可能是列全为空或类型不对）' };
+
+  let entries = Array.from(groups.values());
+  entries.forEach(g => { g.metrics = yIdxs.map((y, k) => aggregate(agg, g.vals[k], g.pool[k])); });
+
+  const primary = 0;
+  if (isDateX || item.sort === 'none') entries.sort((a, b) => (a.ord < b.ord ? -1 : a.ord > b.ord ? 1 : 0));
+  else if (item.sort === 'asc') entries.sort((a, b) => (a.metrics[primary] == null ? -Infinity : a.metrics[primary]) - (b.metrics[primary] == null ? -Infinity : b.metrics[primary]));
+  else if (item.sort === 'label_asc') entries.sort((a, b) => String(a.label).localeCompare(String(b.label), 'zh-CN'));
+  else if (item.sort === 'label_desc') entries.sort((a, b) => String(b.label).localeCompare(String(a.label), 'zh-CN'));
+  else entries.sort((a, b) => (b.metrics[primary] == null ? -Infinity : b.metrics[primary]) - (a.metrics[primary] == null ? -Infinity : a.metrics[primary]));
+
+  // TopN + 长尾归并
+  const total = entries.length;
+  if (item.topN && entries.length > item.topN) {
+    const head = entries.slice(0, item.topN);
+    const tail = entries.slice(item.topN);
+    const tailHasNum = tail.some(g => g.metrics.some(isNum));
+    if (tailHasNum && ['bar','bar_h','donut','heatmap'].includes(item.type)) {
+      const merged = { label: item.otherLabel || '其他', ord: Infinity, n: tail.reduce((a, g) => a + g.n, 0), vals: yIdxs.map((_, k) => []), pool: yIdxs.map(() => []) };
+      tail.forEach(g => { g.vals.forEach((v, k) => merged.vals[k].push.apply(merged.vals[k], v)); g.pool.forEach((v, k) => merged.pool[k].push.apply(merged.pool[k], v)); });
+      merged.metrics = yIdxs.map((_, k) => {
+        if (agg === 'count') return tail.reduce((a, g) => a + g.n, 0);
+        if (agg === 'count_distinct') return aggregate('count_distinct', [], merged.pool[k]);
+        if (agg === 'avg' || agg === 'median') return aggregate(agg, merged.vals[k]);
+        if (agg === 'min') return Math.min.apply(null, merged.vals[k].filter(isNum));
+        if (agg === 'max') return Math.max.apply(null, merged.vals[k].filter(isNum));
+        return tail.reduce((a, g) => a + (g.metrics[k] || 0), 0);
+      });
+      head.push(merged);
+      notes.push('共 ' + total + ' 组，只画前 ' + item.topN + '，其余 ' + tail.length + ' 组归入「' + (item.otherLabel || '其他') + '」');
+    } else {
+      entries = head;
+      notes.push('共 ' + total + ' 组，只取前 ' + item.topN);
+    }
+    entries = head;
+  }
+
+  // 数值 x 轴且点太多 → 分箱
+  if (isNumX && entries.length > 60 && ['bar','bar_h','line','area'].includes(item.type)) {
+    const bn = 24, vals = entries.map(e => +e.label).filter(isNum);
+    const lo = Math.min.apply(null, vals), hi = Math.max.apply(null, vals), w = (hi - lo) / bn || 1;
+    const bins = [];
+    for (let b = 0; b < bn; b++) bins.push({ label: fmtAxis(lo + b * w) + '起', ord: lo + b * w, vals: yIdxs.map(() => []), pool: yIdxs.map(() => []), n: 0, metrics: null });
+    entries.forEach(e => {
+      let bi = Math.floor(((+e.label) - lo) / w); if (bi >= bn) bi = bn - 1; if (bi < 0) bi = 0;
+      const t = bins[bi]; t.n++;
+      e.vals.forEach((v, k) => t.vals[k].push.apply(t.vals[k], v));
+      e.pool.forEach((v, k) => t.pool[k].push.apply(t.pool[k], v));
+    });
+    bins.forEach(t => t.metrics = yIdxs.map((_, k) => aggregate(agg, t.vals[k], t.pool[k])));
+    entries = bins.filter(t => t.n > 0);
+    notes.push('数值轴点太多，已分 ' + bn + ' 箱');
+  }
+
+  // 降采样上限 200
+  if (entries.length > 200) {
+    const step = Math.ceil(entries.length / 200);
+    const kept = entries.filter((_, i) => i % step === 0 || i === entries.length - 1);
+    if (agg === 'sum' || agg === 'count') notes.push('点数 ' + entries.length + '，每 ' + step + ' 个取 1 个显示（汇总值不变）');
+    else notes.push('点数 ' + entries.length + '，已抽样显示 ' + kept.length + ' 个点');
+    entries = kept;
+  }
+
+  return {
+    labels: entries.map(e => String(e.label)),
+    series: yIdxs.map((y, k) => ({ name: y.name, values: entries.map(e => e.metrics[k]) })),
+    counts: entries.map(e => e.n),
+    isDateX, isNumX, gran, agg, notes,
+    total: entries.length
+  };
+}
+
+/** 直方图 */
+function computeHistogram(item, table, profiles) {
+  const xi = colRaw(table, item.column);
+  if (xi < 0) return { error: '列不存在' };
+  const vals = [];
+  for (let i = 0; i < table.rows.length; i++) { const v = cleanNumAt(table.rows[i], xi); if (isNum(v)) vals.push(v); }
+  if (vals.length < 2) return { error: '有效数值不足 2 个' };
+  const lo = Math.min.apply(null, vals), hi = Math.max.apply(null, vals);
+  let bn = item.bins || Math.min(24, Math.max(5, Math.ceil(Math.log2(vals.length) + 1)));
+  if (lo === hi) { return { labels: [fmtAxis(lo)], series: [{ name: '频数', values: [vals.length] }], counts: [vals.length], notes: ['该列只有一个取值'], agg: 'count', isDateX: false, isNumX: true, total: 1 }; }
+  const w = (hi - lo) / bn;
+  const bins = new Array(bn).fill(0);
+  vals.forEach(v => { let b = Math.floor((v - lo) / w); if (b >= bn) b = bn - 1; bins[b]++; });
+  const labels = [], counts = [];
+  for (let b = 0; b < bn; b++) { labels.push(fmtAxis(lo + b * w) + ' ~ ' + fmtAxis(lo + (b + 1) * w)); counts.push(bins[b]); }
+  return { labels, series: [{ name: '频数', values: bins.slice() }], counts, notes: ['分 ' + bn + ' 箱，共 ' + vals.length + ' 个有效值'], agg: 'count', isDateX: false, isNumX: true, total: bn };
+}
+
+/** 热力表 */
+function computeHeatmap(item, table, profiles) {
+  const xi = colRaw(table, item.x), yi = colRaw(table, item.y);
+  if (xi < 0 || yi < 0) return { error: '列不存在' };
+  const vi = colRaw(table, item.value.column);
+  if (vi < 0) return { error: '度量列不存在' };
+  const agg = item.value.agg || 'sum';
+  const rowMap = new Map(), colMap = new Map(), cells = new Map();
+  const key = v => v instanceof Date ? v.getTime() : (typeof v === 'object' ? JSON.stringify(v) : v);
+  const lab = v => String(fmtCell(v)).slice(0, 24);
+  for (let r = 0; r < table.rows.length; r++) {
+    const row = table.rows[r];
+    if (row[xi] == null || row[xi] === '' || row[yi] == null || row[yi] === '') continue;
+    const rk = key(row[xi]), ck = key(row[yi]);
+    if (!rowMap.has(rk)) rowMap.set(rk, lab(row[xi]));
+    if (!colMap.has(ck)) colMap.set(ck, lab(row[yi]));
+    const kk = rk + '\u0001' + ck;
+    let c = cells.get(kk);
+    if (!c) { c = { vals: [], pool: [], n: 0 }; cells.set(kk, c); }
+    c.n++;
+    const raw = row[vi];
+    if (raw !== null && raw !== undefined && raw !== '') c.pool.push(raw);
+    if (agg === 'count') c.vals.push(1);
+    else { const v = cleanNumAt(row, vi); if (typeof v === 'number') c.vals.push(v); }
+  }
+  if (!rowMap.size || !colMap.size) return { error: '交叉分组为空' };
+  if (rowMap.size > 20 || colMap.size > 20) return { error: '类别太多（' + rowMap.size + ' × ' + colMap.size + '），热力表放不下' };
+  const rows = Array.from(rowMap.entries());
+  const cols = Array.from(colMap.entries());
+  const matrix = rows.map(([rk, rl]) => cols.map(([ck, cl]) => {
+    const c = cells.get(rk + '\u0001' + ck);
+    return { row: rl, col: cl, value: c ? aggregate(agg, c.vals, c.pool) : (agg === 'count' ? 0 : null), n: c ? c.n : 0 };
+  }));
+  return { rowLabels: rows.map(r => r[1]), colLabels: cols.map(c => c[1]), matrix, agg, notes: ['交叉表：行 ' + rows.length + ' × 列 ' + cols.length] };
+}
+
+/** 散点 */
+function computeScatter(item, table, profiles) {
+  const xi = colRaw(table, item.x), yi = colRaw(table, item.y);
+  if (xi < 0 || yi < 0) return { error: '列不存在' };
+  const si = item.size ? colRaw(table, item.size) : -1;
+  const pts = [];
+  for (let r = 0; r < table.rows.length; r++) {
+    const a = cleanNumAt(table.rows[r], xi), b = cleanNumAt(table.rows[r], yi);
+    if (!isNum(a) || !isNum(b)) continue;
+    const s = si >= 0 ? cleanNumAt(table.rows[r], si) : null;
+    pts.push([a, b, isNum(s) ? s : null, r + 1]);
+  }
+  if (pts.length < 2) return { error: '有效点对不足 2 个' };
+  let note = '';
+  let shown = pts;
+  if (pts.length > 800) { const step = Math.ceil(pts.length / 800); shown = pts.filter((_, i) => i % step === 0); note = '共 ' + pts.length + ' 个点，显示 ' + shown.length + ' 个'; }
+  // 相关系数（本地算）
+  const n = pts.length;
+  const sx = pts.reduce((a, p) => a + p[0], 0), sy = pts.reduce((a, p) => a + p[1], 0);
+  const sxx = pts.reduce((a, p) => a + p[0] * p[0], 0), syy = pts.reduce((a, p) => a + p[1] * p[1], 0);
+  const sxy = pts.reduce((a, p) => a + p[0] * p[1], 0);
+  const den = Math.sqrt((n * sxx - sx * sx) * (n * syy - sy * sy));
+  const corr = den ? (n * sxy - sx * sy) / den : null;
+  return { points: shown, total: n, corr, xName: item.x, yName: item.y, sizeName: item.size || '', notes: [note || ('共 ' + n + ' 个点对'), isNum(corr) ? '皮尔逊相关系数 r = ' + corr.toFixed(3) : ''] };
+}
+
+/** 明细表 */
+function computeTable(item, table, kind) {
+  const names = item.columns && item.columns.length ? item.columns : table.headers;
+  const idxs = names.map(n => colRaw(table, n)).filter(i => i >= 0);
+  const hs = idxs.map(i => table.headers[i]);
+  let rows = table.rows;
+  if (kind === 'ranking') {
+    const si = colRaw(table, item.sort_by);
+    const dir = item.sort === 'asc' || item.sort === 'label_asc' ? 1 : -1;
+    rows = rows.slice();
+    if (si >= 0) rows.sort((a, b) => {
+      const x = a[si], y = b[si];
+      const xn = typeof x === 'number' ? x : cleanNumAt(a, si), yn = typeof y === 'number' ? y : cleanNumAt(b, si);
+      if (isNum(xn) && isNum(yn)) return (yn - xn) * dir;
+      return String(fmtCell(y)).localeCompare(String(fmtCell(x)), 'zh-CN') * dir;
+    });
+    rows = rows.slice(0, item.rows || 20);
+  } else {
+    rows = rows.slice(0, item.rows || 50);
+  }
+  return { headers: hs, rows: rows.map(r => idxs.map(i => r[i])), total: table.rows.length, shown: rows.length };
+}
+
+/** 统一入口 */
+function computeData(item, table, profiles) {
+  switch (item.type) {
+    case 'kpi': return { metrics: item.metrics.map(m => {
+      const r = computeScalar(table, m.column, m.agg, null);
+      return { label: m.label || (m.column + ' ' + (AGG_LABEL[m.agg] || m.agg)), value: r.value, unit: m.unit, percent: m.percent, agg: m.agg, column: m.column, used: r.used };
+    }) };
+    case 'bar': case 'bar_h': case 'line': case 'area': case 'donut': return computeGrouped(item, table, profiles);
+    case 'histogram': return computeHistogram(item, table, profiles);
+    case 'heatmap': return computeHeatmap(item, table, profiles);
+    case 'scatter': return computeScatter(item, table, profiles);
+    case 'ranking_table': return computeTable(item, table, 'ranking');
+    case 'table': return computeTable(item, table, 'raw');
+    default: return { error: '未知类型' };
+  }
+}
+
+/** nice ticks */
+function niceTicks(lo, hi, n) {
+  if (!isNum(lo) || !isNum(hi) || lo === hi) { lo = lo || 0; hi = (hi || 0) + 1; }
+  const span = hi - lo;
+  const rawStep = span / Math.max(1, n);
+  const mag = Math.pow(10, Math.floor(Math.log(rawStep) / Math.LN10));
+  const norm = rawStep / mag;
+  const step = (norm <= 1 ? 1 : norm <= 2 ? 2 : norm <= 2.5 ? 2.5 : norm <= 5 ? 5 : 10) * mag;
+  const start = Math.floor(lo / step) * step;
+  const out = [];
+  for (let v = start; v <= hi + step * 0.5; v += step) out.push(Math.round(v / step) * step);
+  if (out.length < 2) out.push(start + step);
+  return out;
+}
+
+/* =========================================================================
+   11. 固定图表模板（全部手写 SVG，模型不能新增类型）
+   ========================================================================= */
+const TT = $('#tooltip');
+function showTip(html, x, y) {
+  clear(TT);
+  html.forEach(h => {
+    if (typeof h === 'string') TT.appendChild(el('div', { text: h }));
+    else TT.appendChild(el('div', { class: 'r' }, [el('span', { text: h[0] }), el('b', { text: String(h[1]) })]));
+  });
+  TT.style.display = 'block';
+  moveTip(x, y);
+}
+function moveTip(x, y) {
+  const w = TT.offsetWidth, h = TT.offsetHeight;
+  TT.style.left = Math.min(window.innerWidth - w - 8, x + 14) + 'px';
+  TT.style.top = Math.max(8, y - h - 12) + 'px';
+}
+function hideTip() { TT.style.display = 'none'; }
+function bindTip(node, builder) {
+  node.addEventListener('mousemove', ev => { const b = builder(); if (b) showTip(b, ev.clientX, ev.clientY); });
+  node.addEventListener('mouseleave', hideTip);
+}
+
+const CH = { w: 620, pad: { t: 16, r: 18, b: 42, l: 60 } };
+function frame(title, height, w) {
+  const W = w || CH.w, H = height;
+  return { W, H, x0: CH.pad.l, x1: W - CH.pad.r, y0: CH.pad.t, y1: H - (height > 300 ? 56 : 46), svg: sv('svg', { class: 'ct', viewBox: '0 0 ' + W + ' ' + H, preserveAspectRatio: 'xMidYMid meet' }) };
+}
+function drawYAxis(f, ticks, fmt, unit) {
+  const vals = ticks.filter(isNum);
+  const lo = Math.min.apply(null, vals), hi = Math.max.apply(null, vals);
+  const sy = v => f.y1 - (v - lo) / ((hi - lo) || 1) * (f.y1 - f.y0);
+  ticks.forEach(t => {
+    if (!isNum(t)) return;
+    const y = sy(t);
+    f.svg.appendChild(sv('line', { class: 'grid', x1: f.x0, x2: f.x1, y1: y, y2: y }));
+    f.svg.appendChild(sv('text', { class: 'axl', x: f.x0 - 8, y: y + 3.5, 'text-anchor': 'end', text: fmt(t) }));
+  });
+  f.svg.appendChild(sv('line', { class: 'axis', x1: f.x0, x2: f.x0, y1: f.y0, y2: f.y1 }));
+  if (unit) f.svg.appendChild(sv('text', { class: 'axl', x: f.x0 - 8, y: f.y0 - 5, 'text-anchor': 'end', text: unit }));
+  return { sy, lo, hi };
+}
+function drawXLabels(f, labels, positions, opts) {
+  const rot = opts && opts.rotate;
+  const maxChars = Math.max(4, Math.floor((f.x1 - f.x0) / ((labels.length || 1) * 6.2)));
+  let step = 1;
+  while (Math.ceil(labels.length / step) * (maxChars * 6.2 + 10) > (f.x1 - f.x0) && step < labels.length) step++;
+  labels.forEach((lb, i) => {
+    if (i % step !== 0 && i !== labels.length - 1) return;
+    let t = String(lb);
+    if (t.length > maxChars * 1.6) t = t.slice(0, Math.max(2, maxChars)) + '…';
+    const at = { class: 'axl', x: positions[i], y: f.y1 + (rot ? 12 : 16), 'text-anchor': rot ? 'end' : 'middle', text: t };
+    const node = sv('text', at);
+    if (rot) node.setAttribute('transform', 'rotate(-32 ' + positions[i] + ' ' + (f.y1 + 12) + ')');
+    f.svg.appendChild(node);
+  });
+}
+
+/* ---------- 竖向柱状 ---------- */
+function renderBar(item, data, horiz) {
+  const n = data.labels.length;
+  const H = item.height || (horiz ? Math.max(230, 34 + n * 26) : 280);
+  const f = frame(item.title, H);
+  if (horiz) {
+    let maxLen = 0;
+    data.labels.forEach(l => { maxLen = Math.max(maxLen, String(l).length); });
+    f.x0 = Math.min(160, Math.max(56, maxLen * 12 + 10));
+  }
+  const allV = data.series.reduce((a, s) => a.concat(s.values.filter(isNum)), []);
+  if (!allV.length) return emptyMsg(f.svg, '聚合后没有可用数值');
+  const lo = Math.min(0, Math.min.apply(null, allV)), hi = Math.max(0, Math.max.apply(null, allV));
+  const ticks = niceTicks(lo, hi, 5);
+  const tHi = Math.max(hi, Math.max.apply(null, ticks)), tLo = Math.min(lo, Math.min.apply(null, ticks));
+  const span = (tHi - tLo) || 1;
+
+  if (horiz) {
+    const bh = Math.min(30, (f.y1 - f.y0) / Math.max(1, n) / Math.max(1, data.series.length));
+    const sx = v => f.x0 + (v - tLo) / span * (f.x1 - f.x0);
+    niceTicks(tLo, tHi, 4).forEach(t => {
+      const x = sx(t);
+      f.svg.appendChild(sv('line', { class: 'grid', x1: x, x2: x, y1: f.y0, y2: f.y1 }));
+      f.svg.appendChild(sv('text', { class: 'axl', x, y: f.y1 + 15, 'text-anchor': 'middle', text: fmtAxis(t) }));
+    });
+    data.labels.forEach((lb, i) => {
+      const cy = f.y0 + (f.y1 - f.y0) / n * (i + .5);
+      f.svg.appendChild(sv('text', { class: 'axl', x: f.x0 - 8, y: cy + 4, 'text-anchor': 'end', text: String(lb).length > 12 ? String(lb).slice(0, 12) + '…' : lb }));
+      data.series.forEach((s, k) => {
+        const v = s.values[i];
+        if (!isNum(v)) return;
+        const x = sx(v), x0 = sx(Math.max(tLo, 0));
+        const y = cy - (data.series.length * bh) / 2 + k * bh;
+        const r = sv('rect', { x: Math.min(x, x0), y, width: Math.max(1, Math.abs(x - x0)), height: Math.max(2, bh - 2), fill: PALETTE[k % 8], rx: 2, opacity: .92 });
+        bindTip(r, () => [String(lb), [s.name, fmtNum(v, item.value_type === 'percent') + (item.unit || '')]]);
+        f.svg.appendChild(r);
+      });
+    });
+    f.svg.appendChild(sv('line', { class: 'axis', x1: sx(Math.max(tLo, 0)), x2: sx(Math.max(tLo, 0)), y1: f.y0, y2: f.y1 }));
+    return f.svg;
+  }
+
+  const ax = drawYAxis(f, ticks, item.value_type === 'percent' ? (t => fmtAxis(t) + '%') : fmtAxis, item.unit);
+  const gw = (f.x1 - f.x0) / Math.max(1, n);
+  const bw = Math.max(2, Math.min(46, gw * .8 / data.series.length));
+  const xs = [];
+  data.labels.forEach((lb, i) => {
+    const cx = f.x0 + gw * (i + .5);
+    xs.push(cx);
+    data.series.forEach((s, k) => {
+      const v = s.values[i];
+      if (!isNum(v)) return;
+      const y = ax.sy(v), y0 = ax.sy(Math.max(0, ax.lo));
+      const r = sv('rect', { x: cx - (data.series.length * bw) / 2 + k * bw, y: Math.min(y, y0), width: bw, height: Math.max(1, Math.abs(y0 - y)), fill: PALETTE[k % 8], rx: 2, opacity: .92 });
+      bindTip(r, () => [String(lb), [s.name, fmtNum(v, item.value_type === 'percent') + (item.unit || '')]]);
+      f.svg.appendChild(r);
+    });
+  });
+  drawXLabels(f, data.labels, xs, { rotate: n > 8 || data.labels.some(l => String(l).length > 6) });
+  return f.svg;
+}
+
+/* ---------- 折线 / 面积 ---------- */
+function renderLine(item, data, area) {
+  const H = item.height || 290, f = frame(item.title, H);
+  const allV = data.series.reduce((a, s) => a.concat(s.values.filter(isNum)), []);
+  if (!allV.length) return emptyMsg(f.svg, '聚合后没有可用数值');
+  const lo = Math.min(0, Math.min.apply(null, allV)), hi = Math.max.apply(null, allV);
+  const ticks = niceTicks(lo, hi, 5);
+  const ax = drawYAxis(f, ticks, item.value_type === 'percent' ? (t => fmtAxis(t) + '%') : fmtAxis, item.unit);
+  const n = data.labels.length;
+  const step = n > 1 ? (f.x1 - f.x0) / (n - 1) : 0;
+  const xs = data.labels.map((_, i) => n > 1 ? f.x0 + step * i : (f.x0 + f.x1) / 2);
+  data.series.forEach((s, k) => {
+    const col = PALETTE[k % 8];
+    const pts = s.values.map((v, i) => isNum(v) ? [xs[i], ax.sy(v)] : null).filter(Boolean);
+    if (!pts.length) return;
+    if (area && pts.length > 1) {
+      const base = ax.sy(Math.max(ax.lo, 0));
+      const d = 'M' + pts[0][0] + ',' + base + pts.map(p => ' L' + p[0] + ',' + p[1]).join('') + ' L' + pts[pts.length - 1][0] + ',' + base + ' Z';
+      f.svg.appendChild(sv('path', { d, fill: col, 'fill-opacity': .16, stroke: 'none' }));
+    }
+    if (pts.length > 1) f.svg.appendChild(sv('polyline', { points: pts.map(p => p[0] + ',' + p[1]).join(' '), fill: 'none', stroke: col, 'stroke-width': 2, 'stroke-linejoin': 'round' }));
+    const dotR = pts.length > 60 ? 0 : (pts.length > 24 ? 2.2 : 3.2);
+    pts.forEach((p, i) => {
+      const idx = data.labels.indexOf(String(data.labels[i]));
+      if (dotR) f.svg.appendChild(sv('circle', { cx: p[0], cy: p[1], r: dotR, fill: '#fff', stroke: col, 'stroke-width': 1.6 }));
+      const hit = sv('rect', { x: p[0] - Math.max(4, step / 2), y: f.y0, width: Math.max(8, step), height: f.y1 - f.y0, fill: 'transparent' });
+      bindTip(hit, () => {
+        const rows = data.series.map(ss => [ss.name, isNum(ss.values[i]) ? fmtNum(ss.values[i], item.value_type === 'percent') + (item.unit || '') : '—']);
+        return [String(data.labels[i])].concat(rows);
+      });
+      f.svg.appendChild(hit);
+      void idx;
+    });
+  });
+  drawXLabels(f, data.labels, xs, { rotate: n > 8 });
+  return f.svg;
+}
+
+/* ---------- 环形 ---------- */
+function renderDonut(item, data) {
+  const H = item.height || 280, W = 620;
+  const f = frame(item.title, H, W);
+  const vals = data.series[0].values.map(v => (isNum(v) ? Math.max(0, v) : 0));
+  const total = vals.reduce((a, b) => a + b, 0);
+  if (!total) return emptyMsg(f.svg, '总量为 0，环形图没东西可分');
+  const cx = 168, cy = (f.y0 + f.y1) / 2, R = Math.min(96, (f.y1 - f.y0) / 2), r0 = R * .56;
+  let a0 = -Math.PI / 2;
+  const arc = (a1, a2, ro, ri) => {
+    const large = (a2 - a1) > Math.PI ? 1 : 0;
+    return 'M' + (cx + ro * Math.cos(a1)) + ',' + (cy + ro * Math.sin(a1)) +
+      ' A' + ro + ',' + ro + ' 0 ' + large + ' 1 ' + (cx + ro * Math.cos(a2)) + ',' + (cy + ro * Math.sin(a2)) +
+      ' L' + (cx + ri * Math.cos(a2)) + ',' + (cy + ri * Math.sin(a2)) +
+      ' A' + ri + ',' + ri + ' 0 ' + large + ' 0 ' + (cx + ri * Math.cos(a1)) + ',' + (cy + ri * Math.sin(a1)) + ' Z';
+  };
+  vals.forEach((v, i) => {
+    const a1 = a0 + (v / total) * Math.PI * 2;
+    if (v <= 0) return;
+    const p = sv('path', { d: arc(a0, Math.min(a1, a0 + Math.PI * 1.999), R, r0), fill: PALETTE[i % 8], stroke: '#fff', 'stroke-width': 1.5, opacity: .95 });
+    bindTip(p, () => [String(data.labels[i]), ['数值', fmtNum(v, item.value_type === 'percent') + (item.unit || '')], ['占比', fmtPct(v / total)]]);
+    f.svg.appendChild(p);
+    a0 = a1;
+  });
+  f.svg.appendChild(sv('text', { x: cx, y: cy - 4, 'text-anchor': 'middle', class: 'ttl', text: '合计' }));
+  f.svg.appendChild(sv('text', { x: cx, y: cy + 18, 'text-anchor': 'middle', class: 'ttl', text: fmtNum(total, item.value_type === 'percent') + (item.value_type === 'percent' ? '%' : (item.unit || '')) }));
+  // 右侧图例带占比
+  const lx = 300;
+  data.labels.forEach((lb, i) => {
+    const y = Math.max(f.y0 + 6, cy - (Math.min(data.labels.length, 12) * 20) / 2 + i * 20);
+    if (i >= 12) return;
+    f.svg.appendChild(sv('rect', { x: lx, y: y - 8, width: 10, height: 10, rx: 2, fill: PALETTE[i % 8] }));
+    const t = String(lb).length > 14 ? String(lb).slice(0, 14) + '…' : String(lb);
+    f.svg.appendChild(sv('text', { x: lx + 16, y, text: t }));
+    f.svg.appendChild(sv('text', { x: W - CH.pad.r, y, 'text-anchor': 'end', text: fmtPct(vals[i] / total) }));
+  });
+  if (data.labels.length > 12) f.svg.appendChild(sv('text', { x: lx, y: cy + (12 * 20) / 2 + 6, class: 'axl', text: '…共 ' + data.labels.length + ' 类' }));
+  return f.svg;
+}
+
+/* ---------- 散点 ---------- */
+function renderScatter(item, data) {
+  const H = item.height || 300, f = frame(item.title, H);
+  const xs = data.points.map(p => p[0]), ys = data.points.map(p => p[1]);
+  const xLo = Math.min.apply(null, xs), xHi = Math.max.apply(null, xs);
+  const yLo = Math.min.apply(null, ys), yHi = Math.max.apply(null, ys);
+  const ticks = niceTicks(yLo, yHi, 5);
+  const ax = drawYAxis(f, ticks, fmtAxis, item.unit);
+  const sx = v => f.x0 + (v - xLo) / ((xHi - xLo) || 1) * (f.x1 - f.x0);
+  const sy = v => ax.sy(v);
+  const ss = data.points.map(p => p[2]).filter(isNum);
+  const sMax = ss.length ? Math.max.apply(null, ss) : 1;
+  data.points.forEach((p, i) => {
+    const r = ss.length ? 2.5 + 7 * Math.sqrt((p[2] - Math.min.apply(null, ss)) / ((sMax - Math.min.apply(null, ss)) || 1)) : 3.4;
+    const c = sv('circle', { cx: sx(p[0]), cy: sy(p[1]), r, fill: PALETTE[0], 'fill-opacity': .55, stroke: PALETTE[0], 'stroke-opacity': .3, 'stroke-width': 1 });
+    bindTip(c, () => [[item.x, fmtNum(p[0])], [item.y, fmtNum(p[1])]].concat(p[2] != null ? [[data.sizeName || 'size', fmtNum(p[2])]] : [], [['行号', '#' + p[3]]]));
+    f.svg.appendChild(c);
+  });
+  niceTicks(xLo, xHi, 4).forEach(t => f.svg.appendChild(sv('text', { class: 'axl', x: sx(t), y: f.y1 + 16, 'text-anchor': 'middle', text: fmtAxis(t) })));
+  f.svg.appendChild(sv('text', { class: 'axl', x: (f.x0 + f.x1) / 2, y: H - 6, 'text-anchor': 'middle', text: item.x }));
+  return f.svg;
+}
+
+/* ---------- 热力表 ---------- */
+function renderHeatmap(item, data) {
+  const nr = data.rowLabels.length, nc = data.colLabels.length;
+  const cw = Math.max(34, Math.min(76, 470 / nc)), rh = Math.max(20, Math.min(34, 420 / nr));
+  const lw = Math.min(140, Math.max(60, Math.max.apply(null, data.rowLabels.map(s => String(s).length)) * 8));
+  const W = lw + nc * cw + 30, H = 26 + nr * rh + Math.max(40, Math.max.apply(null, data.colLabels.map(s => String(s).length)) * 7);
+  const svg = sv('svg', { class: 'ct', viewBox: '0 0 ' + W + ' ' + H });
+  const flat = [];
+  data.matrix.forEach(row => row.forEach(c => { if (isNum(c.value)) flat.push(c.value); }));
+  if (!flat.length) return emptyMsg(svg, '交叉单元没有数值');
+  const vMin = Math.min.apply(null, flat), vMax = Math.max.apply(null, flat);
+  const heat = v => {
+    const t = vMax === vMin ? .5 : (v - vMin) / (vMax - vMin);
+    const l = 96 - t * 62;
+    return 'hsl(221,' + Math.round(30 + t * 62) + '%,' + Math.round(l) + '%)';
+  };
+  data.colLabels.forEach((cl, j) => {
+    const x = lw + j * cw + cw / 2, y = 22;
+    const t = sv('text', { class: 'axl', x, y, 'text-anchor': 'start', text: String(cl).slice(0, 12) });
+    t.setAttribute('transform', 'rotate(45 ' + x + ' ' + y + ')');
+    svg.appendChild(t);
+  });
+  data.rowLabels.forEach((rl, i) => {
+    svg.appendChild(sv('text', { class: 'axl', x: lw - 8, y: 30 + i * rh + rh / 2 + 4, 'text-anchor': 'end', text: String(rl).slice(0, 16) }));
+    data.matrix[i].forEach((c, j) => {
+      const rect = sv('rect', { x: lw + j * cw + 1, y: 28 + i * rh + 1, width: cw - 2, height: rh - 2, rx: 3, fill: isNum(c.value) ? heat(c.value) : '#f4f6fa' });
+      bindTip(rect, () => [String(rl) + ' × ' + String(data.colLabels[j]), [AGG_LABEL[item.value.agg] || item.value.agg, fmtNum(c.value, item.value_type === 'percent') + (item.unit || '')], ['样本数', c.n]]);
+      svg.appendChild(rect);
+      if (isNum(c.value) && cw >= 46) svg.appendChild(sv('text', { x: lw + j * cw + cw / 2, y: 28 + i * rh + rh / 2 + 4, 'text-anchor': 'middle', style: 'font-size:10.5px;fill:' + (c.value > (vMin + vMax) / 2 ? '#fff' : '#1e3a8a'), text: fmtAxis(item.value_type === 'percent' ? c.value * 100 : c.value) }));
+    });
+  });
+  return svg;
+}
+
+/* ---------- 表格类 ---------- */
+function renderTableNode(data, opts) {
+  const wrap = el('div', { class: 'scroller', style: 'max-height:' + (opts && opts.maxH ? opts.maxH : 360) + 'px' });
+  const tb = el('table', { class: 'tb' });
+  const thead = el('thead');
+  const trh = el('tr');
+  if (opts && opts.rank) trh.appendChild(el('th', { text: '#' }));
+  data.headers.forEach(h => trh.appendChild(el('th', { text: h })));
+  thead.appendChild(trh); tb.appendChild(thead);
+  const tbody = el('tbody');
+  data.rows.forEach((r, i) => {
+    const tr = el('tr');
+    if (opts && opts.rank) tr.appendChild(el('td', { class: 'num dim', text: String(i + 1) }));
+    r.forEach(v => tr.appendChild(el('td', { class: (v instanceof Date || typeof v === 'number') ? 'num' : '', text: fmtCell(v) })));
+    tbody.appendChild(tr);
+  });
+  tb.appendChild(tbody);
+  wrap.appendChild(tb);
+  return wrap;
+}
+
+function emptyMsg(svg, msg) {
+  const box = svg.parentNode;
+  const h = parseFloat(svg.getAttribute('viewBox').split(' ')[3]) || 200;
+  svg.appendChild(sv('text', { x: (parseFloat(svg.getAttribute('viewBox').split(' ')[2]) || 620) / 2, y: h / 2, 'text-anchor': 'middle', class: 'axl', text: msg }));
+  void box;
+  return svg;
+}
+
+/* ---------- KPI ---------- */
+function renderKpis(metrics) {
+  const frag = document.createDocumentFragment();
+  metrics.forEach(m => {
+    const card = el('div', { class: 'kpi' });
+    card.appendChild(el('div', { class: 'lb', text: m.label }));
+    const vl = el('div', { class: 'vl' });
+    if (isNum(m.value)) {
+      vl.appendChild(document.createTextNode(fmtNum(m.percent ? m.value * 100 : m.value)));
+      if (m.percent) vl.appendChild(el('span', { class: 'un', text: '%' }));
+      else if (m.unit) vl.appendChild(el('span', { class: 'un', text: m.unit }));
+    } else vl.textContent = fmtCell(m.value);
+    card.appendChild(vl);
+    card.appendChild(el('div', { class: 'sb', text: (m.column || '') + ' · ' + (AGG_LABEL[m.agg] || m.agg) + (isNum(m.used) ? ' · 有效 ' + m.used + ' 行' : '') }));
+    bindTip(card, () => [[AGG_LABEL[m.agg] || m.agg, fmtNum(m.value, m.percent)], ['来源列', m.column || '—'], ['口径', '本地全量计算']]);
+    frag.appendChild(card);
+  });
+  return frag;
+}
+
+/* ---------- 图表分派 ---------- */
+function renderChart(item) {
+  const table = state.table, profiles = state.profiles;
+  const data = computeData(item, table, profiles);
+  if (data.error) return { error: data.error };
+  item.notes = (item.notes || []).concat(data.notes || []);
+  let node = null, legend = null;
+  switch (item.type) {
+    case 'bar': node = renderBar(item, data, false); break;
+    case 'bar_h': node = renderBar(item, data, true); break;
+    case 'line': node = renderLine(item, data, false); break;
+    case 'area': node = renderLine(item, data, true); break;
+    case 'donut': node = renderDonut(item, data); break;
+    case 'scatter': node = renderScatter(item, data); break;
+    case 'histogram': node = renderBar(item, data, false); break;
+    case 'heatmap': node = renderHeatmap(item, data); break;
+    case 'table':
+      node = renderTableNode({ headers: data.headers, rows: data.rows }, { rank: false, maxH: 420 });
+      break;
+    case 'ranking_table':
+      node = renderTableNode({ headers: data.headers, rows: data.rows }, { rank: true, maxH: 420 });
+      break;
+    default: return { error: '模板里没有「' + item.type + '」这种图表' };
+  }
+  if (data.series && data.series.length > 1) {
+    legend = el('div', { class: 'legend' });
+    data.series.forEach((s, k) => {
+      const sw = el('span', { class: 'sw', style: 'background:' + PALETTE[k % 8] });
+      const btn = el('button', { class: '', title: '点击可屏蔽这条序列' }, [sw, el('span', { text: s.name })]);
+      btn.addEventListener('click', () => {
+        s._off = !s._off;
+        btn.classList.toggle('off', s._off);
+        const copy = Object.assign({}, item);
+        copy.y = data.series.filter(x => !x._off).map(x => x.name);
+        if (!copy.y.length) { s._off = false; btn.classList.remove('off'); return; }
+        const host = node.closest('.card') && $('.card .body', node.closest('.card'));
+        if (host) { const r = renderChart(Object.assign(copy, { _silent: true })); if (host.firstChild) clear(host); host.appendChild(r.node || el('div', { class: 'muted', text: r.error })); }
+      });
+      legend.appendChild(btn);
+    });
+  }
+  const info = [];
+  if (isNum(data.total)) info.push('共 ' + data.total + ' 组');
+  if (item.type === 'scatter' && isNum(data.corr)) info.push('r = ' + data.corr.toFixed(3));
+  if (item.type === 'table' || item.type === 'ranking_table') info.push('显示 ' + data.shown + ' / ' + data.total + ' 行');
+  if (item.agg) info.push('口径：' + (AGG_LABEL[item.agg] || item.agg));
+  return { node, legend, notes: data.notes || [], info };
+}
+
+/* ---------- 卡片包装 ---------- */
+function chartCard(item, idx) {
+  const card = el('div', { class: 'card', 'data-id': item.id });
+  if (item.wide || ['heatmap', 'ranking_table', 'table', 'histogram'].includes(item.type)) card.setAttribute('data-wide', '1');
+  const head = el('header', {}, [
+    el('h3', { text: item.title }),
+    el('span', { class: 'tp', text: item.type }),
+    el('div', { class: 'tools' }, [
+      el('button', { class: 'ghost small', text: '↕', title: '调高度', onclick: () => {
+        const cur = item.height || 290;
+        const next = cur >= 520 ? 240 : cur + 90;
+        item.height = next; state.heights[item.id] = next;
+        refreshCard(item);
+      } }),
+      el('button', { class: 'ghost small', text: '×', title: '隐藏这张图', onclick: () => {
+        state.hidden.add(item.id); card.classList.add('hidden');
+        toast('已隐藏「' + item.title + '」，可用上方“恢复隐藏的图片”找回');
+      } })
+    ])
+  ]);
+  card.appendChild(head);
+  const body = el('div', { class: 'body' });
+  card.appendChild(body);
+  const foot = el('div', { class: 'why' });
+  card.appendChild(foot);
+  void idx;
+  fillCard(card, item);
+  return card;
+}
+function fillCard(card, item) {
+  const body = $('.body', card), foot = $('.why', card);
+  clear(body); clear(foot);
+  let r = null;
+  try { r = renderChart(item); }
+  catch (e) { r = { error: '这张图画不出来：' + (e && e.message ? e.message : e) }; }
+  if (!r || r.error) {
+    card.classList.add('err');
+    body.appendChild(el('div', { text: r ? r.error : '渲染失败' }));
+    foot.appendChild(document.createTextNode('这一项被本地模板拦下或数据不够，不影响其他图表。'));
+    return;
+  }
+  card.classList.remove('err');
+  if (r.node) body.appendChild(r.node);
+  if (r.legend) card.insertBefore(r.legend, foot);
+  const bits = [];
+  if (r.info && r.info.length) bits.push(r.info.join(' · '));
+  (item.notes || []).concat(r.notes || []).forEach(t => { if (t && bits.indexOf(t) < 0) bits.push(t); });
+  if (item.why) foot.appendChild(document.createTextNode(item.why + (bits.length ? '　｜　' + bits.join('　｜　') : '')));
+  else if (bits.length) foot.appendChild(document.createTextNode(bits.join('　｜　')));
+  if (!item.why && !bits.length) { const p = foot.parentNode; if (p) p.removeChild(foot); }
+}
+function refreshCard(item) {
+  const grid = $('#chartGrid');
+  const old = $('[data-id="' + item.id + '"]', grid);
+  const fresh = chartCard(item, 0);
+  if (old) grid.replaceChild(fresh, old);
+  else grid.appendChild(fresh);
+  if (state.hidden.has(item.id)) fresh.classList.add('hidden');
+}
+
+/* =========================================================================
+   12. 配置读写
+   ========================================================================= */
+const CFG_DEFAULT = { baseUrl: '', apiKey: '', model: '', temperature: 0.2, maxTokens: 4096, sampleN: 5, jsonMode: true };
+function loadCfg() {
+  let raw = null;
+  try { raw = localStorage.getItem(LS_KEY); } catch (e) { raw = null; }
+  if (!raw) return Object.assign({}, CFG_DEFAULT);
+  try { return Object.assign({}, CFG_DEFAULT, JSON.parse(raw)); } catch (e) { return Object.assign({}, CFG_DEFAULT); }
+}
+function saveCfg(cfg) {
+  try { localStorage.setItem(LS_KEY, JSON.stringify(cfg)); return true; }
+  catch (e) { toast('localStorage 不可用（浏览器隐私模式？），本次配置只存在内存里', 'bad'); return false; }
+}
+function readCfgDom() {
+  return {
+    baseUrl: $('#cfgBase').value.trim(),
+    apiKey: $('#cfgKey').value.trim(),
+    model: $('#cfgModel').value.trim(),
+    temperature: Math.min(2, Math.max(0, parseFloat($('#cfgTemp').value))),
+    maxTokens: Math.max(512, parseInt($('#cfgMaxTok').value, 10) || 4096),
+    sampleN: Math.min(20, Math.max(1, parseInt($('#cfgSamples').value, 10) || 5)),
+    jsonMode: true
+  };
+}
+function fillCfgDom(cfg) {
+  $('#cfgBase').value = cfg.baseUrl || '';
+  $('#cfgKey').value = cfg.apiKey || '';
+  $('#cfgModel').value = cfg.model || '';
+  $('#cfgTemp').value = isNum(cfg.temperature) ? cfg.temperature : 0.2;
+  $('#cfgMaxTok').value = cfg.maxTokens || 4096;
+  $('#cfgSamples').value = cfg.sampleN || 5;
+  $('#cfgState').textContent = cfg.apiKey ? '已保存：' + (cfg.model || '未填模型') + ' · 密钥尾号 ' + cfg.apiKey.slice(-4) : '尚未配置';
+}
+
+/* =========================================================================
+   13. 步骤导航
+   ========================================================================= */
+function setStep(which) {
+  ['setup', 'data', 'board'].forEach(s => $('#sec' + s[0].toUpperCase() + s.slice(1)).classList.toggle('hidden', s !== which));
+  clear($('#steps'));
+  [['setup', '1 配置'], ['data', '2 读表'], ['board', '3 看板']].forEach(([s, lb]) => {
+    $('#steps').appendChild(el('i', { class: s === which ? 'on' : '', text: lb }));
+  });
+  clear($('#topActions'));
+  if (which === 'board') {
+    $('#topActions').appendChild(el('button', { class: 'small', text: '回数据段', onclick: () => setStep('data') }));
+  } else if (which === 'data') {
+    $('#topActions').appendChild(el('button', { class: 'small', text: '回配置', onclick: () => setStep('setup') }));
+  }
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+/* =========================================================================
+   14. 文件载入与解析
+   ========================================================================= */
+const DEMO = {
+  name: '示例：区域产品销售流水.xlsx',
+  desc: '5 行手算可验证的数据。期望：销售额总量=6120（1200+980+2600+740+600）、单笔均值=1224、按品类求和 家电=3800 / 服饰=1720 / 食品=600（合计 6120）、按月求和 2025-01=2180 / 02=3340 / 03=600、客户编号去重计数=4、总行数=5。',
+  rows: [
+    ['日期', '大区', '品类', '渠道', '销量', '销售额', '成本', '客户编号'],
+    ['2025-01-05', '华东', '家电', '直营', 3, 1200, 780, 'C001'],
+    ['2025-01-11', '华南', '服饰', '经销', 5, 980, 610, 'C002'],
+    ['2025-02-03', '华东', '家电', '直营', 2, 2600, 1700, 'C001'],
+    ['2025-02-18', '华北', '服饰', '线上', 8, 740, 430, 'C003'],
+    ['2025-03-07', '华南', '食品', '线上', 20, 600, 380, 'C004']
+  ]
+};
+function normalizeColName(s) {
+  return String(s == null ? '' : s).trim().toLowerCase().replace(/[\s　]+/g, '');
+}
+function looksLikeDateHeader(name) {
+  const n = normalizeColName(name);
+  return /(日期|时间|年月|月份|date|day|time|month|year|周|季度|录入|创建|更新|成交|下单|生日|入职)/.test(n);
+}
+/** CSV 没有样式提示，靠列名+内容启发式把日期串转成 Date */
+function upgradeDateColumns(table) {
+  table.headers.forEach((h, j) => {
+    if (!looksLikeDateHeader(h)) return;
+    let ok = 0, tot = 0;
+    const sample = table.rows.slice(0, 200);
+    sample.forEach(r => { const v = r[j]; if (v === null || v === undefined || v === '') return; tot++; if (toDateVal(String(v))) ok++; });
+    if (tot && ok / tot >= 0.8) {
+      table.rows.forEach(r => { const d = toDateVal(String(r[j] == null ? '' : r[j])); if (d) r[j] = d; });
+    }
+  });
+}
+
+async function handleFile(file) {
+  const name = file.name || '';
+  const ext = (name.split('.').pop() || '').toLowerCase();
+  if (ext === 'xls') {
+    showDataError('bad', '不支持 .xls（Excel 97-2003 二进制）', '请在 Excel 里另存为 .xlsx 或 .csv 再拖进来。纯网页里解 BIFF 二进制不现实，这一步只能请你动一下手。');
+    setStep('data'); return;
+  }
+  if (!['xlsx', 'xlsm', 'xltx', 'xltm', 'csv', 'txt'].includes(ext)) {
+    showDataError('bad', '不认识这个格式：.' + ext, '目前只支持 .xlsx / .xlsm / .csv。');
+    setStep('data'); return;
+  }
+  const buf = await file.arrayBuffer();
+  state.fileName = name; state.source = ext;
+  if (file.size > 30 * 1024 * 1024) toast('文件超过 30MB，解析会比较慢，请耐心', 'bad');
+  if (ext === 'csv' || ext === 'txt') {
+    const dec = decodeSmart(buf);
+    const rows = parseCsv(dec.text);
+    state.workbook = { kind: 'csv', rows };
+    state.sheetNames = ['（CSV 单表）'];
+    state.sheet = state.sheetNames[0];
+    if (dec.enc && dec.enc.indexOf('utf-8') !== 0) toast('CSV 不是 UTF-8，已用 ' + dec.enc + ' 解码');
+    setStep('data'); renderDataStage();
+  } else {
+    const busy = el('div', { class: 'banner info' }, [el('div', {}, [el('b', { text: '正在本地解析 xlsx…' }), el('div', { class: 'skel', style: 'width:70%;margin-top:8px' })])]);
+    showDataNode(busy);
+    try {
+      const wb = await readWorkbook(new Uint8Array(buf), name);
+      state.workbook = wb; state.sheetNames = wb.sheetNames; state.sheet = wb.sheetNames[0];
+      setStep('data'); renderDataStage();
+    } catch (e) {
+      showDataError('bad', 'xlsx 解析失败', (e && e.message ? e.message : String(e)) + '（文件未上传，只在本地尝试过）');
+      setStep('data');
+    }
+  }
+}
+
+function showDataError(kind, title, detail) {
+  clear($('#dataResult'));
+  $('#dataResult').appendChild(banner(kind, title, detail));
+}
+function showDataNode(node) { clear($('#dataResult')); $('#dataResult').appendChild(node); }
+
+async function renderDataStage() {
+  clear($('#dataResult'));
+  clear($('#sheetSel'));
+  state.sheetNames.forEach(n => $('#sheetSel').appendChild(el('option', { value: n, text: n })));
+  $('#sheetSel').value = state.sheet;
+  $('#chkHeader').checked = state.firstRowHeader;
+  try { await rebuildTable(); }
+  catch (e) { showDataError('bad', '这张表读不出数据', (e && e.message ? e.message : String(e))); }
+}
+
+async function rebuildTable() {
+  state.firstRowHeader = $('#chkHeader').checked;
+  let rawRows;
+  if (state.workbook.kind === 'csv') rawRows = state.workbook.rows;
+  else {
+    const idx = state.sheetNames.indexOf(state.sheet);
+    const r = await state.workbook.readSheet(idx < 0 ? 0 : idx);
+    rawRows = r.rows;
+    rawRows.forEach(row => row.forEach((v, i) => { if (typeof v === 'number' && r.date1904) row[i] = v; }));
+  }
+  const t = finishTable(rawRows, false, state.firstRowHeader);
+  if (state.workbook.kind !== 'xlsx') upgradeDateColumns(t);
+  state.table = { headers: t.headers, rows: t.rows };
+  state.profiles = profileColumns(t.headers, t.rows, loadCfg().sampleN || 5, false);
+  renderProfileTable();
+  renderRawPreview();
+  renderPayloadPreview();
+  const total = t.rows.length;
+  clear($('#dataSummary'));
+  [['文件', state.fileName], ['工作表', state.sheet], ['列数', String(t.headers.length)], ['数据行数', total.toLocaleString('zh-CN')], ['格式', state.workbook.kind]]
+    .forEach(([k, v]) => {
+      $('#dataSummary').appendChild(el('span', {}, [el('span', { class: 'dim', text: k + '：' }), el('b', { text: v })]));
+    });
+  $('#dataSummary').appendChild(el('span', { class: 'sep' }));
+  $('#dataSummary').appendChild(el('span', { class: 'muted', text: '以上全部在本地完成，未上传' }));
+  if (!total) showDataError('warn', '只有表头，没有数据行', '至少需要一行数据才能生成看板。');
+}
+
+function renderProfileTable() {
+  const box = clear($('#profileBox'));
+  const tb = el('table', { class: 'tb' });
+  const th = el('tr');
+  [['列名', ''], ['判定类型', ''], ['建议角色', ''], ['缺失率', 'num'], ['不同值数', 'num'], ['统计摘要', ''], ['样例值', ''], ['判定依据', '']].forEach(([t, c]) => th.appendChild(el('th', { class: c, text: t })));
+  tb.appendChild(el('thead', {}, [th]));
+  const tbody = el('tbody');
+  state.profiles.forEach(p => {
+    const tr = el('tr');
+    tr.appendChild(el('td', { text: p.name }));
+    tr.appendChild(el('td', {}, [el('span', { class: 'tag t-' + p.inferredType, text: TYPE_LABEL[p.inferredType] || p.inferredType })]));
+    tr.appendChild(el('td', {}, [el('span', { class: 'tag', text: ROLE_LABEL[suggestRole(p)] || '' })]));
+    tr.appendChild(el('td', { class: 'num', text: fmtPct(p.nullRate) }));
+    tr.appendChild(el('td', { class: 'num', text: String(p.uniqueCount) }));
+    let stat = '';
+    if (p.numericStats) {
+      const s = p.numericStats;
+      stat = 'min ' + fmtNum(s.min) + ' / 均 ' + fmtNum(s.mean) + ' / 中位 ' + fmtNum(s.median) + ' / max ' + fmtNum(s.max) + ' / σ ' + fmtNum(s.stdev)
+        + (s.hasNegative ? ' / 含负值' : '') + (s.integerOnly ? ' / 全为整数' : '');
+    } else if (p.dateRange) stat = p.dateRange.min + ' → ' + p.dateRange.max + '（跨 ' + Math.round(p.dateRange.spanDays) + ' 天，' + p.dateRange.distinctYears + ' 个年份）';
+    else if (p.topValues) stat = p.topValues.slice(0, 3).map(t => t.value + ' ' + fmtPct(t.share)).join('，') + (p.uniqueCount > 3 ? ' …' : '');
+    tr.appendChild(el('td', { class: 'muted', text: stat || '—' }));
+    tr.appendChild(el('td', { class: 'mono dim', text: p.samples.join(' , ') || '—' }));
+    tr.appendChild(el('td', { class: 'muted', text: p.basis }));
+    tbody.appendChild(tr);
+  });
+  tb.appendChild(tbody);
+  box.appendChild(tb);
+}
+function renderRawPreview() {
+  const box = clear($('#rawPreview'));
+  const shown = state.table.rows.slice(0, 50);
+  box.appendChild(renderTableNode({ headers: state.table.headers, rows: shown }, { maxH: 340 }));
+  box.appendChild(el('div', { class: 'muted', style: 'margin-top:8px', text: '仅显示前 ' + shown.length + ' 行。这段内容不会发给模型，模型只能看到上面“列画像”里的样例值与统计。' }));
+}
+function renderPayloadPreview() {
+  const box = clear($('#payloadPreview'));
+  const payload = buildPromptPayload(state.profiles, state.table.rows.length, loadCfg().sampleN || 5);
+  const text = JSON.stringify(payload, null, 2);
+  box.appendChild(el('div', { class: 'muted', style: 'margin-top:12px', text: '这一段就是 user 消息全文，共 ' + (text.length / 1024).toFixed(1) + ' KB（' + text.length + ' 字符）。列数 ' + payload.column_count + '，每列最多 ' + payload.sample_values_per_column + ' 个样例值，数据行数只以 row_count 数字形式出现。' }));
+  box.appendChild(el('pre', { class: 'raw', text: text }));
+}
+
+/* =========================================================================
+   15. 生成看板
+   ========================================================================= */
+async function generate(boardFromEdit) {
+  const cfg = readCfgDom();
+  if (!state.table) { toast('还没有载入表格', 'bad'); return; }
+  if (!state.table.rows.length) { toast('这张表没有数据行', 'bad'); return; }
+  if (!boardFromEdit && (!cfg.apiKey || !cfg.baseUrl || !cfg.model)) { toast('先把模型配置填好并保存', 'bad'); setStep('setup'); return; }
+
+  const payload = buildPromptPayload(state.profiles, state.table.rows.length, cfg.sampleN);
+  const payloadText = JSON.stringify(payload);
+  state.requestBody = JSON.stringify(payload, null, 2);
+
+  const btn = $('#btnGen');
+  const oldTxt = btn.textContent;
+  btn.disabled = true;
+  clear(btn); btn.appendChild(el('span', { class: 'busy' })); btn.appendChild(document.createTextNode(boardFromEdit ? '应用中…' : '模型读表中…（最多 90 秒）'));
+  showDataNode(el('div', { class: 'banner info' }, [el('div', {}, [el('b', { text: '正在把列画像发给模型' }), el('div', { text: '请求体 ' + (payloadText.length / 1024).toFixed(1) + ' KB，只含列名/样例/统计。原始表格仍在你电脑内存里。' })])]));
+
+  let content = '';
+  try {
+    if (boardFromEdit) content = $('#planText').value;
+    else {
+      try { content = await callModel(cfg, payloadText, { jsonMode: cfg.jsonMode }); }
+      catch (e) {
+        if (e && e.message === 'RETRY_NO_JSONMODE') { toast('该网关不支持强制 JSON 模式，已自动改用提示词约束重试'); content = await callModel(cfg, payloadText, { jsonMode: false }); }
+        else throw e;
+      }
+    }
+    state.rawResponse = content;
+    let raw;
+    try { raw = boardFromEdit ? JSON.parse(content) : extractJson(content); }
+    catch (e) {
+      if (boardFromEdit) throw new Error('你编辑的 JSON 本身读不了：' + e.message);
+      throw new Error('模型没返回合法 JSON。原文前 300 字：' + String(content).slice(0, 300));
+    }
+    let res = validatePlan(raw, state.profiles);
+    res = applyLocalGuards(res, state.profiles, res.roles);
+    if (!res.charts.length) throw new Error('模型给的所有图表项都没通过校验，一个都画不了。展开“被丢弃的计划项”看具体原因。');
+    state.plan = raw; state.charts = res.charts; state.dropped = res.dropped; state.roles = res.roles;
+    state.summary = res.summary; state.confidence = res.confidence;
+    state.hidden = new Set(); state.heights = {};
+    state.generatedAt = new Date().toLocaleString('zh-CN', { hour12: false });
+    renderBoard();
+    setStep('board');
+    toast(res.dropped.length ? ('看板已生成，' + res.charts.length + ' 张图通过，' + res.dropped.length + ' 项被拦下') : ('看板已生成：' + res.charts.length + ' 张图'), 'good');
+  } catch (e) {
+    const msg = e && e.message ? e.message : String(e);
+    if (msg === 'CORS|NETWORK') {
+      showDataNode(banner('bad', '连不上你填的地址（网络或 CORS 被拒）',
+        '本页面从 file:// 直接请求 ' + safeUrl(cfg.baseUrl) + '。失败常见原因：1）网关不允许 Origin 为 null 的跨域请求；2）地址少了 /v1 后缀；3）断网或代理拦截。' +
+        '先点“测试连接”看完整报错，再确认 Base URL 在浏览器里直接能访问。本页不会启动任何本地服务做代理。'));
+    } else showDataNode(banner('bad', '生成失败', msg.length > 900 ? msg.slice(0, 900) + '…' : msg));
+    setStep('data');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  } finally {
+    btn.disabled = false; clear(btn); btn.textContent = oldTxt;
+  }
+}
+function safeUrl(u) { try { return new URL(normalizeBaseUrl(u)).host; } catch (e) { return String(u); } }
+
+function renderBoard() {
+  clear($('#boardMsg')); clear($('#kpiRow')); clear($('#chartGrid'));
+  const bar = clear($('#boardBar'));
+  [['表', state.fileName], ['工作表', state.sheet], ['行数', state.table.rows.length.toLocaleString('zh-CN')], ['列数', String(state.table.headers.length)],
+   ['模型', loadCfg().model || '—'], ['生成时间', state.generatedAt]].forEach(([k, v]) => bar.appendChild(el('span', {}, [el('span', { class: 'dim', text: k + '：' }), el('b', { text: v })])));
+  bar.appendChild(el('span', { class: 'sep' }));
+  if (state.summary) bar.appendChild(el('span', { class: 'muted', text: state.summary }));
+
+  const kpiItems = state.charts.filter(c => c.type === 'kpi');
+  kpiItems.forEach(c => $('#kpiRow').appendChild(renderKpis(computeData(c, state.table, state.profiles).metrics || [])));
+  if (!kpiItems.length) $('#kpiRow').classList.add('hidden'); else $('#kpiRow').classList.remove('hidden');
+
+  state.charts.filter(c => c.type !== 'kpi').forEach((c, i) => {
+    const card = chartCard(c, i);
+    if (state.heights[c.id]) c.height = state.heights[c.id];
+    $('#chartGrid').appendChild(card);
+  });
+
+  // 列最终判定
+  const box = clear($('#clsBox'));
+  const tb = el('table', { class: 'tb' });
+  const tr = el('tr');
+  [['列名', ''], ['类型', ''], ['角色', ''], ['谁定的', ''], ['理由 / 依据', ''], ['缺失率', 'num'], ['不同值', 'num']].forEach(([t, c]) => tr.appendChild(el('th', { class: c, text: t })));
+  tb.appendChild(el('thead', {}, [tr]));
+  const tbody = el('tbody');
+  state.profiles.forEach(p => {
+    const r = state.roles[p.name] || { role: suggestRole(p), reason: '', source: 'local' };
+    const row = el('tr');
+    row.appendChild(el('td', { text: p.name }));
+    row.appendChild(el('td', {}, [el('span', { class: 'tag t-' + p.inferredType, text: TYPE_LABEL[p.inferredType] })]));
+    row.appendChild(el('td', {}, [el('span', { class: 'tag ' + (r.role === 'id' ? 'role-id' : r.role === 'ignore' ? 'role-ignore' : 'role'), text: ROLE_LABEL[r.role] || r.role })]));
+    row.appendChild(el('td', {}, [el('span', { class: 'tag', text: r.source === 'model' ? '模型' : '本地' })]));
+    row.appendChild(el('td', { class: 'muted', text: r.reason || '—' }));
+    row.appendChild(el('td', { class: 'num', text: fmtPct(p.nullRate) }));
+    row.appendChild(el('td', { class: 'num', text: String(p.uniqueCount) }));
+    tbody.appendChild(row);
+  });
+  tb.appendChild(tbody);
+  box.appendChild(tb);
+
+  // 自检面板
+  const size = state.requestBody ? (state.requestBody.length / 1024).toFixed(1) : '0';
+  clear($('#dbgReq')); $('#dbgReq').appendChild(el('div', { class: 'muted', style: 'margin-top:12px', text: 'user 消息全文，' + size + ' KB。搜一下里面有没有完整的行——不应出现跨列拼接的数据。' })); $('#dbgReq').appendChild(el('pre', { class: 'raw', text: state.requestBody }));
+  clear($('#dbgRaw')); $('#dbgRaw').appendChild(el('pre', { class: 'raw', text: state.rawResponse || '（本次未调用模型，直接使用编辑后的计划）' }));
+  clear($('#dbgPlan')); $('#dbgPlan').appendChild(el('div', { class: 'muted', style: 'margin-top:12px', text: '通过校验并参与渲染的 ' + state.charts.length + ' 项。所有数字都来自本地聚合，下方 JSON 里只有“怎么算”，没有结果值。' }));
+  $('#dbgPlan').appendChild(el('pre', { class: 'raw', text: JSON.stringify(state.charts.map(c => { const o = Object.assign({}, c); delete o._xProfile; delete o._yProfile; delete o._profiles; return o; }), null, 2) }));
+  renderDropLog();
+}
+function renderDropLog() {
+  const box = clear($('#dbgDrop'));
+  if (!state.dropped.length) { box.appendChild(el('div', { class: 'muted', style: 'margin-top:12px', text: '没有丢弃项。' })); return; }
+  box.appendChild(el('div', { class: 'muted', style: 'margin-top:12px', text: '共 ' + state.dropped.length + ' 项被拦下。模型写了不存在/越界的内容时，这里会逐条给出原因，其余图表照常渲染。' }));
+  const ul = el('div', { style: 'margin-top:10px' });
+  state.dropped.forEach(d => {
+    ul.appendChild(el('div', { class: 'banner warn', style: 'margin:8px 0' }, [el('div', {}, [el('b', { text: String(d.item).slice(0, 60) }), el('div', { text: d.reason })])]));
+  });
+  box.appendChild(ul);
+}
+
+/* =========================================================================
+   16. 事件
+   ========================================================================= */
+function boot() {
+  const cfg = loadCfg();
+  fillCfgDom(cfg);
+  setStep('setup');
+
+  $('#btnSaveCfg').addEventListener('click', () => {
+    const c = readCfgDom();
+    if (!isNum(c.temperature)) c.temperature = 0.2;
+    if (saveCfg(c)) { fillCfgDom(c); toast('已保存到本机浏览器', 'good'); }
+  });
+  $('#btnClearKey').addEventListener('click', () => {
+    const c = loadCfg(); c.apiKey = '';
+    saveCfg(c); $('#cfgKey').value = ''; fillCfgDom(c);
+    clear($('#cfgResult'));
+    $('#cfgResult').appendChild(banner('good', '密钥已从浏览器移除', '当前 localStorage 内容：' + (localStorage.getItem(LS_KEY) || '（空）')));
+    toast('密钥已清除', 'good');
+  });
+  $('#btnTestCfg').addEventListener('click', async () => {
+    const c = readCfgDom();
+    const box = clear($('#cfgResult'));
+    if (!c.baseUrl || !c.apiKey || !c.model) { box.appendChild(banner('warn', '缺项', 'Base URL / Key / Model 三项都要填。')); return; }
+    const btn = $('#btnTestCfg'); btn.disabled = true;
+    box.appendChild(banner('info', '正在请求 ' + safeUrl(c.baseUrl) + '/chat/completions', '只发一个字符的提问，用来验证地址、密钥、模型名可用。')); 
+    try {
+      const t0 = Date.now();
+      const out = await callModel(c, '只回复两个字：OK', { jsonMode: false });
+      box.appendChild(banner('good', '连接正常（' + (Date.now() - t0) + 'ms）', '模型回答：' + String(out).slice(0, 120)));
+    } catch (e) {
+      const m = e && e.message === 'CORS|NETWORK'
+        ? '请求发不出去：网络不可达，或该网关拒绝了来自 file:// 的跨域请求（Origin 为 null）。'
+        : (e && e.message) || String(e);
+      box.appendChild(banner('bad', '连接失败', m.slice(0, 600)));
+    } finally { btn.disabled = false; }
+  });
+
+  const drop = $('#drop');
+  ['dragenter', 'dragover'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('over'); }));
+  ['dragleave', 'drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('over'); }));
+  drop.addEventListener('drop', e => {
+    const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+    if (!f) { toast('没接收到文件', 'bad'); return; }
+    handleFile(f).catch(err => showDataError('bad', '读文件失败', (err && err.message) || String(err)));
+  });
+  $('#filePicker').addEventListener('change', e => {
+    const f = e.target.files && e.target.files[0];
+    if (f) handleFile(f).catch(err => showDataError('bad', '读文件失败', (err && err.message) || String(err)));
+    e.target.value = '';
+  });
+  $('#btnPick').addEventListener('click', () => $('#filePicker').click());
+  $('#btnDemoData').addEventListener('click', () => {
+    state.fileName = DEMO.name; state.source = 'demo';
+    const t = finishTable(DEMO.rows.map(r => r.slice()), false, true);
+    upgradeDateColumns(t);
+    state.table = { headers: t.headers, rows: t.rows };
+    state.profiles = profileColumns(t.headers, t.rows, loadCfg().sampleN || 5, false);
+    state.workbook = { kind: 'demo', rows: DEMO.rows };
+    state.sheetNames = ['示例数据']; state.sheet = '示例数据';
+    setStep('data');
+    clear($('#sheetSel')); $('#sheetSel').appendChild(el('option', { value: '示例数据', text: '示例数据' }));
+    $('#chkHeader').checked = true; state.firstRowHeader = true;
+    renderProfileTable(); renderRawPreview(); renderPayloadPreview();
+    clear($('#dataSummary'));
+    [['文件', DEMO.name], ['行数', '5'], ['列数', String(t.headers.length)]].forEach(([k, v]) => $('#dataSummary').appendChild(el('span', {}, [el('span', { class: 'dim', text: k + '：' }), el('b', { text: v })])));
+    clear($('#dataResult'));
+    $('#dataResult').appendChild(banner('good', '已载入内置示例（手算可验证）', DEMO.desc + ' 生成看板后，把看板数字和这些手算值逐项对一遍。')); 
+    toast('示例数据已就绪', 'good');
+  });
+
+  $('#sheetSel').addEventListener('change', e => { state.sheet = e.target.value; rebuildTable().catch(err => showDataError('bad', '切表失败', (err && err.message) || String(err))); });
+  $('#chkHeader').addEventListener('change', () => rebuildTable().catch(err => showDataError('bad', '重读失败', (err && err.message) || String(err))));
+  $('#btnBackSetup').addEventListener('click', () => setStep('setup'));
+  $('#btnGen').addEventListener('click', () => generate(false));
+  $('#btnRegen').addEventListener('click', () => generate(false));
+  $('#btnBackData').addEventListener('click', () => setStep('data'));
+  $('#btnEditPlan').addEventListener('click', () => {
+    const box = $('#planEditor');
+    box.classList.toggle('hidden');
+    if (!box.classList.contains('hidden')) {
+      $('#planText').value = JSON.stringify(state.plan || { charts: [] }, null, 2);
+      $('#planText').focus();
+    }
+  });
+  $('#btnApplyPlan').addEventListener('click', () => generate(true));
+  $('#btnShowAll').addEventListener('click', () => {
+    state.hidden.clear();
+    $$('#chartGrid .card').forEach(c => c.classList.remove('hidden'));
+    toast('已恢复隐藏的图片');
+  });
+  $('#btnDropLog').addEventListener('click', () => {
+    const d = $('#dbgDrop').closest('details');
+    d.open = true;
+    d.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  });
+  document.addEventListener('mousemove', e => { if (TT.style.display === 'block') moveTip(e.clientX, e.clientY); });
+  window.addEventListener('beforeunload', () => { state.workbook = null; });
+
+  if (!cfg.baseUrl || !cfg.apiKey) $('#cfgBase').focus();
+}
+
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+else boot();
+</script>
+</body>
+</html>
