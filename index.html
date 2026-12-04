@@ -1,0 +1,3681 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="键盘小英雄" />
+<title>键盘小英雄 · 少儿指法盲打闯关</title>
+<style>
+/* =========================================================
+   键盘小英雄 · base.css
+   视觉基调：糖果色卡通 + 大圆角 + 粗描边 + 软阴影
+   ========================================================= */
+:root{
+  --sky1:#bfe9ff; --sky2:#e9f7ff; --sky3:#fff3d6;
+  --ink:#22304a; --ink-soft:#5a6b8c; --line:#1d2a44;
+  --paper:#ffffff;
+  --brand:#ff5d73; --brand2:#ff8a5b;
+  --blue:#3b82f6; --green:#22c07a; --gold:#ffb703; --purple:#8b5cf6;
+  --shadow:0 10px 0 rgba(29,42,68,.14), 0 18px 30px rgba(29,42,68,.16);
+  --shadow-sm:0 4px 0 rgba(29,42,68,.14);
+  --r-lg:26px; --r-md:18px; --r-sm:12px;
+
+  /* 十指配色（左右手成对同色，便于“看色下指”） */
+  --f-lP:#ef476f; --f-lR:#06d6a0; --f-lM:#ffd166; --f-lI:#118ab2; --f-lT:#a06cf7;
+  --f-rP:#fb6f92; --f-rR:#2ec4b6; --f-rM:#f9c74f; --f-rI:#3a86ff; --f-rT:#c77dff;
+
+  --font-round:"Trebuchet MS","Comic Sans MS","PingFang SC","Microsoft YaHei",
+    "Hiragino Sans GB","Segoe UI",system-ui,sans-serif;
+  --font-mono:"Consolas","SF Mono","Courier New",ui-monospace,monospace;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0; font-family:var(--font-round); color:var(--ink);
+  background:#cfeeff; overflow:hidden;
+  -webkit-font-smoothing:antialiased; text-rendering:optimizeLegibility;
+  user-select:none;
+  /* iOS Safari：100vh 会把工具栏高度也算进去，导致底部（虚拟键盘）被裁掉 */
+  display:flex; flex-direction:column;
+  height:100vh; height:100dvh;
+  padding-top:env(safe-area-inset-top);
+}
+button{font-family:inherit; cursor:pointer; border:0; color:inherit}
+input,select{font-family:inherit; color:inherit}
+h1,h2,h3{margin:0; letter-spacing:.5px}
+/* 关键：hidden 属性必须压过下面各容器的 display 规则 */
+[hidden]{display:none !important}
+
+/* ---------- 背景 ---------- */
+.bg-sky{
+  position:fixed; inset:0; z-index:-2;
+  background:
+    radial-gradient(60% 50% at 12% 8%, #fff8e0 0%, transparent 60%),
+    linear-gradient(180deg, var(--sky1) 0%, var(--sky2) 46%, var(--sky3) 100%);
+}
+.bg-deco{position:fixed; inset:0; z-index:-1; pointer-events:none; overflow:hidden}
+.deco{position:absolute; opacity:.75; animation:drift linear infinite; font-size:34px; filter:saturate(1.2)}
+.deco.cloud{font-size:70px; opacity:.85}
+@keyframes drift{
+  from{transform:translate3d(-14vw,0,0) rotate(-4deg)}
+  to{transform:translate3d(114vw,0,0) rotate(4deg)}
+}
+
+/* ---------- 顶栏 ---------- */
+.topbar{
+  flex:0 0 64px; height:64px; display:flex; align-items:center; gap:14px; padding:0 16px;
+  background:linear-gradient(180deg,#fff 60%,#f3f9ff);
+  border-bottom:4px solid var(--line);
+  box-shadow:0 6px 0 rgba(29,42,68,.08); position:relative; z-index:20;
+}
+.brand{display:flex; align-items:center; gap:10px; background:none; padding:6px 10px; border-radius:14px}
+.brand:hover{background:#eef6ff}
+.brand-mark{font-size:26px}
+.brand-text{font-size:19px; letter-spacing:1px}
+.brand-text b{color:var(--brand)}
+.mainnav{display:flex; gap:8px; margin-left:6px; flex:1}
+.navbtn{
+  padding:9px 15px; border-radius:999px; background:#eef3fb; color:var(--ink);
+  font-size:15px; font-weight:700; border:3px solid transparent; transition:.15s;
+}
+.navbtn:hover{transform:translateY(-2px); background:#e3f0ff}
+.navbtn.is-active{background:var(--ink); color:#fff; border-color:#fff; box-shadow:var(--shadow-sm)}
+.topbar-right{display:flex; align-items:center; gap:8px}
+.chip{
+  display:inline-flex; align-items:center; gap:5px; padding:7px 12px; border-radius:999px;
+  background:#fff; border:3px solid var(--line); font-weight:700; font-size:14px; box-shadow:var(--shadow-sm);
+}
+.chip b{color:var(--brand)}
+.iconbtn{
+  width:40px; height:40px; border-radius:12px; background:#fff; border:3px solid var(--line);
+  font-size:18px; box-shadow:var(--shadow-sm); display:grid; place-items:center;
+}
+.iconbtn:hover{transform:translateY(-2px)}
+.iconbtn.is-off{background:#e9edf4; filter:grayscale(1)}
+
+/* ---------- 舞台 / 屏幕路由 ---------- */
+.stage{flex:1 1 auto; min-height:0; height:calc(100vh - 64px); position:relative}
+@supports (height:100dvh){.stage{height:calc(100dvh - 64px)}}
+.screen{position:absolute; inset:0; display:none; overflow:auto; -webkit-overflow-scrolling:touch; padding:18px 22px 26px; padding-bottom:calc(26px + env(safe-area-inset-bottom))}
+.screen.is-active{display:block; animation:screenIn .28s ease-out}
+.screen.screen-play.is-active{display:flex; flex-direction:column; padding:12px 16px; overflow:hidden}
+@keyframes screenIn{from{opacity:0; transform:translateY(14px) scale(.99)} to{opacity:1; transform:none}}
+
+.sc-head{display:flex; align-items:center; gap:14px; margin-bottom:14px; flex-wrap:wrap}
+.sc-head h2{font-size:26px}
+.sc-head-right{margin-left:auto; display:flex; gap:8px; align-items:center}
+
+/* ---------- 按钮 ---------- */
+.btn{
+  padding:11px 20px; border-radius:16px; font-size:16px; font-weight:800;
+  border:3px solid var(--line); background:#fff; box-shadow:var(--shadow-sm); transition:.14s;
+}
+.btn:hover{transform:translateY(-3px); box-shadow:0 7px 0 rgba(29,42,68,.16)}
+.btn:active{transform:translateY(1px); box-shadow:0 2px 0 rgba(29,42,68,.16)}
+.btn-primary{background:linear-gradient(180deg,#ff7a8f,#ff4f68); color:#fff}
+.btn-ghost{background:#fff}
+.btn-danger{background:#ffe8ec; color:#c0233c}
+.btn-big{font-size:21px; padding:16px 32px; border-radius:22px}
+.btn-sm{font-size:14px; padding:8px 14px; border-radius:13px}
+.btn[disabled]{opacity:.5; pointer-events:none}
+
+/* =========================================================
+   标题屏
+   ========================================================= */
+.boot-hero{max-width:940px; margin:0 auto; text-align:center; padding:12px 0 28px}
+.boot-title h1{font-size:64px; line-height:1.05; text-shadow:0 6px 0 #fff, 0 10px 0 rgba(29,42,68,.12)}
+.tt-line1{font-size:54px; display:block; animation:bounce 1.6s ease-in-out infinite}
+@keyframes bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-14px)}}
+.tt-hl{color:var(--brand)}
+.tt-sub{font-size:19px; color:var(--ink-soft); font-weight:700; letter-spacing:3px; margin:8px 0 0}
+.boot-keys{display:flex; justify-content:center; gap:8px; margin:22px 0 6px; flex-wrap:wrap}
+.bk{
+  width:56px; height:56px; border-radius:14px; background:#fff; border:3px solid var(--line);
+  box-shadow:var(--shadow-sm); display:grid; place-items:center; font-weight:900; font-size:24px;
+  animation:keyPop 2.4s ease-in-out infinite;
+}
+.bk.hot{background:var(--brand); color:#fff; transform:translateY(-8px) rotate(-6deg)}
+@keyframes keyPop{0%,100%{transform:translateY(0)}45%{transform:translateY(-10px) rotate(-3deg)}}
+.boot-cards{display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:12px; margin:22px 0}
+.bcard{
+  background:#fff; border:3px solid var(--line); border-radius:var(--r-md); padding:14px 12px;
+  box-shadow:var(--shadow-sm); text-align:center;
+}
+.bcard-ico{font-size:28px; display:block}
+.bcard b{display:block; margin:6px 0 2px; font-size:16px}
+.bcard i{font-style:normal; color:var(--ink-soft); font-size:13px}
+.boot-actions{display:flex; gap:12px; justify-content:center; margin:16px 0}
+.boot-name{display:flex; align-items:center; justify-content:center; gap:10px; margin-top:6px}
+.boot-name label{font-weight:700; color:var(--ink-soft)}
+.boot-name input{
+  padding:10px 14px; border-radius:14px; border:3px solid var(--line); font-size:16px; width:180px;
+  box-shadow:var(--shadow-sm); background:#fff; text-align:center; font-weight:700;
+}
+.boot-note{margin-top:14px; color:#7b8aa6; font-size:13px}
+
+/* 矮屏（iPad 横屏、小笔记本）：砍装饰、保主题，保证难度选择和开始按钮不用滚动 */
+@media (max-height:820px){
+  .boot-hero{padding:4px 0 12px}
+  .boot-title h1{font-size:46px}
+  .tt-line1{font-size:38px}
+  .tt-sub{font-size:15px; letter-spacing:2px; margin-top:4px}
+  .boot-keys{display:none}
+  .boot-cards{display:none}
+  .boot-diff{margin:10px 0 4px}
+  .boot-actions{margin:10px 0 6px}
+  .boot-note{margin-top:8px}
+  .segbtn{min-width:100px; padding:8px 12px}
+  .segbtn .seg-desc{display:none}
+}
+
+/* =========================================================
+   虚拟键盘（核心指法可视化）
+   ========================================================= */
+.kb-holder{flex:1; display:flex; justify-content:center; align-items:flex-end; min-width:0}
+.keyboard{display:flex; flex-direction:column; gap:6px; padding:14px; background:linear-gradient(180deg,#f7fbff,#e7f0fb);
+  border:4px solid var(--line); border-radius:22px; box-shadow:var(--shadow); width:100%; max-width:860px}
+.keyboard-sm{max-width:720px; padding:10px; gap:5px}
+.kb-row{display:flex; gap:6px; justify-content:center}
+.key{
+  position:relative; flex:0 0 auto; min-width:44px; height:46px; padding:0 4px; border-radius:11px;
+  background:#fff; border:3px solid var(--line); box-shadow:0 3px 0 rgba(29,42,68,.18);
+  display:grid; place-items:center; font-family:var(--font-mono); font-weight:800; font-size:16px;
+  transition:transform .08s, background .12s, box-shadow .08s;
+}
+.key.w-2{min-width:64px} .key.w-3{min-width:88px} .key.w-4{min-width:120px} .key.w-5{min-width:150px}
+.key.w-space{flex:1 1 auto; max-width:340px; min-width:180px}
+.key .kf{position:absolute; top:1px; left:4px; font-size:9px; opacity:.45; font-weight:700}
+.key .kn{font-size:9px; position:absolute; bottom:1px; right:4px; color:#98a6bf; font-weight:700}
+/* 手指归属：顶部色条 */
+.key::after{content:""; position:absolute; top:-3px; left:-3px; right:-3px; height:6px;
+  border-radius:11px 11px 0 0; background:var(--kc,transparent)}
+.key[data-f="lP"]{--kc:var(--f-lP)} .key[data-f="lR"]{--kc:var(--f-lR)} .key[data-f="lM"]{--kc:var(--f-lM)}
+.key[data-f="lI"]{--kc:var(--f-lI)} .key[data-f="lT"]{--kc:var(--f-lT)}
+.key[data-f="rT"]{--kc:var(--f-rT)} .key[data-f="rI"]{--kc:var(--f-rI)} .key[data-f="rM"]{--kc:var(--f-rM)}
+.key[data-f="rR"]{--kc:var(--f-rR)} .key[data-f="rP"]{--kc:var(--f-rP)} .key[data-f="th"]{--kc:#94a3b8}
+.key.is-home{background:#fffdf0}
+.key.is-home::before{content:""; position:absolute; bottom:5px; width:14px; height:3px; border-radius:3px; background:var(--ink)}
+.key.is-target{background:#fff2b2; border-color:#e2a200; transform:translateY(-3px); box-shadow:0 6px 0 rgba(226,162,0,.3)}
+.key.is-press{transform:translateY(2px) scale(.96); box-shadow:0 1px 0 rgba(29,42,68,.2)}
+.key.is-good{background:#c9f7dd; border-color:var(--green)}
+.key.is-bad{background:#ffd4dc; border-color:#e11d48; animation:shake .22s}
+.key.is-wrongpos{background:#ffe9c7; border-color:#e08a00}
+.key.is-hidden .kl{visibility:hidden}
+.key .kl{display:block}
+.key.is-heat1{background:#eaf7ff} .key.is-heat2{background:#d3f2df}
+.key.is-heat3{background:#b7ebcd} .key.is-heat4{background:#8fe0b1}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+
+/* 手指图例 */
+.kb-legend{display:flex; flex-wrap:wrap; gap:6px; justify-content:center; margin-bottom:8px}
+.lg{display:inline-flex; align-items:center; gap:5px; font-size:12px; font-weight:700; background:#fff;
+  border:2px solid var(--line); border-radius:999px; padding:3px 9px}
+.lg i{width:12px; height:12px; border-radius:4px; display:inline-block; background:var(--c)}
+
+/* =========================================================
+   弹层 / 提示
+   ========================================================= */
+.modal{position:fixed; inset:0; background:rgba(20,32,54,.5); display:grid; place-items:center; z-index:60; padding:20px}
+.modal-card{background:#fff; border:4px solid var(--line); border-radius:var(--r-lg); padding:22px; width:min(460px,94vw);
+  box-shadow:var(--shadow); max-height:88vh; max-height:88dvh; overflow:auto}
+.modal-card h3{font-size:22px; margin-bottom:12px}
+.mrow{display:flex; align-items:center; justify-content:space-between; gap:12px; padding:9px 4px;
+  border-bottom:2px dashed #e6edf7; font-weight:700; font-size:15px}
+.mrow input[type=checkbox]{width:24px; height:24px; accent-color:var(--brand)}
+.mrow select{padding:7px 10px; border-radius:11px; border:3px solid var(--line); font-weight:700; background:#fff}
+.mrow-diff{flex-wrap:wrap}
+
+/* ---------- 难度选择器 ---------- */
+.boot-diff{display:flex; gap:12px; justify-content:center; flex-wrap:wrap; margin:18px 0 6px}
+.seg{display:inline-flex; gap:6px; flex-wrap:wrap}
+.segbtn{
+  position:relative; display:flex; flex-direction:column; align-items:center; gap:1px;
+  min-width:112px; padding:11px 14px; border-radius:16px; background:#fff;
+  border:3px solid var(--line); box-shadow:var(--shadow-sm); transition:.15s; text-align:center;
+}
+.segbtn:hover{transform:translateY(-3px)}
+.segbtn .seg-ico{font-size:26px; line-height:1}
+.segbtn .seg-name{font-size:17px; font-weight:900}
+.segbtn .seg-tag{font-size:11px; font-weight:800; color:var(--ink-soft)}
+.segbtn .seg-desc{font-size:10.5px; font-weight:700; color:#9aa8bf; line-height:1.3; max-width:120px}
+.segbtn.is-on{background:linear-gradient(180deg,#fff2b2,#ffd85b); border-color:#e2a200; box-shadow:0 6px 0 rgba(226,162,0,.3)}
+.segbtn.is-on .seg-name{color:#8a5000}
+.segbtn.is-on::after{content:"✓"; position:absolute; top:-11px; right:-11px; width:26px; height:26px;
+  border-radius:50%; background:var(--green); color:#fff; font-weight:900; font-size:15px;
+  display:grid; place-items:center; border:3px solid #fff; box-shadow:var(--shadow-sm)}
+/* 设置弹层里的紧凑版 */
+#setDiff .segbtn{min-width:64px; padding:7px 10px; flex-direction:row; gap:6px}
+#setDiff .segbtn .seg-tag, #setDiff .segbtn .seg-desc{display:none}
+#setDiff .segbtn .seg-name{font-size:15px}
+#setDiff .segbtn.is-on::after{width:20px; height:20px; top:-8px; right:-8px; font-size:12px}
+.chip-diff{cursor:pointer; transition:.14s}
+.chip-diff:hover{transform:translateY(-2px); background:#fff7e6}
+.modal-actions{display:flex; gap:10px; margin-top:16px; align-items:center}
+.modal-note{font-size:12px; color:#8a99b5; margin:8px 0 0}
+.achv-card{width:min(400px,94vw); text-align:center; border-color:#e2a200}
+.achv-pop-ico{font-size:54px; animation:bounce .9s ease-in-out infinite}
+.achv-pop h4{margin:8px 0 4px; font-size:22px; color:#b07d00}
+.achv-pop p{margin:0; color:var(--ink-soft); font-weight:700}
+
+.toast-wrap{position:fixed; left:50%; bottom:22px; transform:translateX(-50%); z-index:80;
+  display:flex; flex-direction:column; gap:8px; align-items:center; pointer-events:none}
+.toast{background:var(--ink); color:#fff; padding:11px 20px; border-radius:999px; font-weight:800;
+  box-shadow:var(--shadow); animation:toastIn .25s ease-out; border:3px solid #fff; font-size:15px}
+.toast.warn{background:#b45309} .toast.bad{background:#be123c} .toast.good{background:#15803d}
+@keyframes toastIn{from{opacity:0; transform:translateY(16px) scale(.9)} to{opacity:1; transform:none}}
+
+</style>
+<style>
+/* =========================================================
+   键盘小英雄 · game.css
+   游戏屏（HUD / 画布 / 文本层）+ 地图 + 课堂 + 档案
+   ========================================================= */
+
+/* =========================================================
+   游戏屏
+   ========================================================= */
+.hud{
+  display:flex; align-items:center; gap:12px; background:#fff; border:4px solid var(--line);
+  border-radius:20px; padding:8px 12px; box-shadow:var(--shadow-sm); flex-wrap:wrap;
+}
+.hud-left{display:flex; align-items:center; gap:10px; min-width:0}
+.hud-level{display:flex; flex-direction:column; line-height:1.15; min-width:0}
+.hud-level b{font-size:17px}
+.hud-level i{font-style:normal; font-size:12px; color:var(--ink-soft); font-weight:700;
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:340px}
+.hud-mid{flex:1; display:flex; flex-direction:column; gap:5px; min-width:180px}
+.hud-lives{display:flex; gap:3px; font-size:17px; height:20px}
+.life{transition:.2s}
+.life.lost{filter:grayscale(1); opacity:.28; transform:scale(.85)}
+.hud-goal{display:flex; align-items:center; gap:8px}
+.goal-bar{flex:1; height:14px; background:#e8eef8; border:3px solid var(--line); border-radius:999px; overflow:hidden}
+.goal-bar span{display:block; height:100%; width:0; background:linear-gradient(90deg,#38bdf8,#22c07a);
+  transition:width .25s; border-radius:999px}
+.goal-txt{font-weight:900; font-size:13px; min-width:74px; text-align:right; font-family:var(--font-mono)}
+.hud-right{display:flex; align-items:center; gap:8px}
+.stat{
+  background:#f2f7ff; border:3px solid var(--line); border-radius:14px; padding:5px 11px; font-weight:900;
+  font-size:15px; font-family:var(--font-mono); min-width:64px; text-align:center;
+}
+.stat small{font-size:10px; font-family:var(--font-round); font-weight:700; opacity:.7}
+.stat-combo{background:#fff3d6; min-width:74px; transition:.15s}
+.stat-combo.big{background:linear-gradient(180deg,#ffd166,#fb8500); color:#fff; transform:scale(1.12) rotate(-2deg)}
+.stat.flash{animation:keyPop .3s}
+
+/* ---------- 竞技场 ---------- */
+.arena-wrap{
+  position:relative; flex:1; margin:10px 0; border-radius:24px; overflow:hidden;
+  border:4px solid var(--line); box-shadow:var(--shadow); background:#0e2a47; min-height:190px;
+}
+#arena{display:block; width:100%; height:100%}
+
+/* 判定飘字 */
+.judge-toast{position:absolute; inset:0; pointer-events:none; overflow:hidden}
+.jt{
+  position:absolute; font-weight:900; font-size:26px; color:#fff; text-shadow:0 3px 0 rgba(0,0,0,.35);
+  animation:jtUp .78s ease-out forwards; white-space:nowrap;
+}
+.jt.perfect{color:#7CFC9B} .jt.good{color:#ffe066} .jt.bad{color:#ff6b81; font-size:22px}
+.jt.combo{color:#ffb703; font-size:32px}
+@keyframes jtUp{0%{opacity:0; transform:translateY(6px) scale(.6)}
+  20%{opacity:1; transform:translateY(-6px) scale(1.15)} 100%{opacity:0; transform:translateY(-64px) scale(1)}}
+
+/* 指法纠正飘字 */
+.finger-toast{position:absolute; left:50%; top:12px; transform:translateX(-50%); pointer-events:none;
+  display:flex; flex-direction:column; gap:6px; align-items:center; width:max-content; max-width:90%}
+.ftip{
+  background:#fff; border:3px solid #e08a00; color:#8a5000; border-radius:999px; padding:7px 16px;
+  font-weight:900; font-size:15px; box-shadow:var(--shadow-sm); animation:ftIn .3s ease-out;
+}
+.ftip.home{border-color:var(--blue); color:#0b4a8f}
+.ftip.out{border-color:#e11d48; color:#9f1239}
+@keyframes ftIn{from{opacity:0; transform:translateY(-12px) scale(.9)} to{opacity:1; transform:none}}
+
+/* ---------- 文本层（节奏/课文） ---------- */
+.text-layer{position:absolute; inset:0; display:flex; flex-direction:column; align-items:center;
+  justify-content:center; gap:16px; padding:14px; background:
+  radial-gradient(80% 60% at 50% 0%, rgba(255,255,255,.16), transparent 70%)}
+.boss-bar{display:flex; align-items:center; gap:12px; width:min(560px,86%)}
+.boss-face{font-size:40px; animation:bounce 1.2s ease-in-out infinite}
+.boss-track{flex:1; height:22px; background:#3b2b2b; border:3px solid #000; border-radius:999px; overflow:hidden}
+.boss-track span{display:block; height:100%; width:100%; background:linear-gradient(90deg,#ff4d6d,#ffb703); transition:width .2s}
+.boss-name{color:#fff; font-weight:900; text-shadow:0 2px 0 #000; font-size:14px}
+.type-card{background:#fff; border:4px solid var(--line); border-radius:20px; padding:18px 22px;
+  width:min(880px,94%); box-shadow:var(--shadow)}
+.type-text{font-family:var(--font-mono); font-size:clamp(20px,3.2vw,32px); line-height:1.75; font-weight:700;
+  letter-spacing:1px; word-break:break-word; min-height:2.2em}
+.type-text .ch{position:relative; display:inline-block; border-radius:6px; padding:0 1px; color:#9aa8bf; transition:.1s}
+.type-text .ch.done{color:#15803d; background:#dcfce7}
+.type-text .ch.fix{color:#9f1239; background:#ffe4e6; text-decoration:underline wavy #e11d48; text-underline-offset:4px}
+.type-text .ch.cur{color:var(--ink); background:#fff3b0; box-shadow:inset 0 -4px 0 #f59e0b; animation:caret .9s step-end infinite}
+.type-text .ch.cur::after{content:""; position:absolute; left:0; right:0; bottom:-2px}
+.type-text .ch.space{min-width:.55em}
+@keyframes caret{0%,49%{box-shadow:inset 0 -4px 0 #f59e0b}50%,100%{box-shadow:inset 0 -4px 0 transparent}}
+.type-meta{display:flex; justify-content:space-between; gap:12px; margin-top:10px; font-size:13px;
+  font-weight:800; color:var(--ink-soft); flex-wrap:wrap}
+.beat-track{position:absolute; left:0; right:0; bottom:0; height:64px; pointer-events:none}
+.beat-hit{position:absolute; left:50%; bottom:6px; transform:translateX(-50%); width:96px; height:44px;
+  border:4px dashed rgba(255,255,255,.85); border-radius:14px; background:rgba(255,255,255,.12)}
+.beat-hit.ok{border-style:solid; border-color:#7CFC9B; animation:keyPop .25s}
+
+/* ---------- 开场倒计时 ---------- */
+.play-intro{position:absolute; inset:0; background:rgba(10,22,40,.72); display:grid; place-items:center;
+  z-index:12; color:#fff; text-align:center; padding:20px}
+.pi-card{max-width:640px}
+.pi-goal{font-size:20px; font-weight:900; background:#fff; color:var(--ink); border-radius:16px;
+  border:4px solid var(--line); padding:12px 18px; display:inline-block; margin-bottom:14px}
+.pi-tip{font-size:16px; font-weight:700; color:#ffe066; margin-bottom:16px; line-height:1.6}
+.pi-count{font-size:96px; font-weight:900; text-shadow:0 8px 0 rgba(0,0,0,.3); animation:cnt .9s ease-out}
+@keyframes cnt{from{transform:scale(1.9); opacity:0} 40%{transform:scale(1); opacity:1} to{transform:scale(.9); opacity:.6}}
+
+/* ---------- 游戏内浮层 ---------- */
+.overlay{position:absolute; inset:0; background:rgba(10,22,40,.7); display:grid; place-items:center; z-index:14}
+.overlay-card{background:#fff; border:4px solid var(--line); border-radius:var(--r-lg); padding:24px;
+  width:min(440px,92%); text-align:center; box-shadow:var(--shadow)}
+.overlay-card h3{font-size:26px}
+.overlay-sub{color:var(--ink-soft); font-weight:700}
+.overlay-actions{display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin-top:14px}
+
+/* ---------- 键盘区 ---------- */
+.kb-zone{display:flex; gap:12px; align-items:flex-end}
+.kb-side{width:210px; flex:0 0 auto; display:flex; flex-direction:column; gap:8px}
+.nextkey{background:#fff; border:4px solid var(--line); border-radius:18px; padding:8px; text-align:center;
+  box-shadow:var(--shadow-sm); display:flex; flex-direction:column; align-items:center; gap:2px}
+.nk-label{font-size:12px; font-weight:800; color:var(--ink-soft); letter-spacing:2px}
+.nk-char{font-family:var(--font-mono); font-size:44px; font-weight:900; line-height:1.05; color:var(--ink);
+  background:#fff3b0; border:3px solid #e2a200; border-radius:12px; width:64px; display:grid; place-items:center}
+.nk-finger{font-size:13px; font-weight:900; padding:3px 10px; border-radius:999px; color:#fff; background:var(--f-lT)}
+.handhint{background:#eef6ff; border:3px solid var(--line); border-radius:16px; padding:9px 11px;
+  font-size:13px; font-weight:700; color:var(--ink-soft); line-height:1.5; box-shadow:var(--shadow-sm)}
+.handhint b{color:var(--ink); font-family:var(--font-mono)}
+.handhint.warn{background:#fff2d6; color:#8a5000; border-color:#e08a00}
+@media (max-width:900px){ .kb-side{display:none} }
+
+/* =========================================================
+   结算屏
+   ========================================================= */
+.result-card{max-width:760px; margin:6px auto; background:#fff; border:4px solid var(--line);
+  border-radius:var(--r-lg); padding:22px 24px 26px; box-shadow:var(--shadow); text-align:center}
+.result-face{font-size:70px; animation:bounce 1.3s ease-in-out infinite}
+.result-card h2{font-size:34px; margin-top:2px}
+.res-sub{color:var(--ink-soft); font-weight:800; margin:2px 0 10px; font-size:16px}
+.res-stars{display:flex; gap:10px; justify-content:center; margin:6px 0 16px}
+.rstar{font-size:44px; color:#dbe4f0; transform:scale(.6); opacity:.5; transition:.3s}
+.rstar.on{color:#ffb703; text-shadow:0 4px 0 rgba(255,183,3,.35)}
+.rstar.pop{animation:starPop .5s cubic-bezier(.2,1.6,.4,1) forwards}
+@keyframes starPop{0%{transform:scale(.2) rotate(-40deg); opacity:0}60%{transform:scale(1.4) rotate(8deg); opacity:1}100%{transform:scale(1) rotate(0); opacity:1}}
+.res-grid{display:grid; grid-template-columns:repeat(4,1fr); gap:10px}
+.rcell{background:#f4f9ff; border:3px solid var(--line); border-radius:16px; padding:10px}
+.rcell i{display:block; font-style:normal; font-size:12px; color:var(--ink-soft); font-weight:800}
+.rcell b{display:block; font-size:26px; font-family:var(--font-mono); margin-top:2px}
+.rcell span{font-size:11px; font-weight:800; color:var(--ink-soft)}
+.cell-wide{grid-column:span 4; background:#fffbea}
+.res-advice{margin:14px auto 0; max-width:620px; background:#eef6ff; border:3px dashed var(--blue);
+  border-radius:16px; padding:12px 14px; font-weight:800; font-size:15px; color:#0b4a8f; line-height:1.6}
+.res-keys{display:flex; gap:8px; justify-content:center; flex-wrap:wrap; margin-top:12px}
+.rk{font-family:var(--font-mono); font-weight:900; background:#ffe4e6; border:3px solid #e11d48;
+  color:#9f1239; border-radius:11px; padding:5px 11px; font-size:17px}
+.rk.good{background:#dcfce7; border-color:var(--green); color:#14532d}
+.result-actions{display:flex; gap:10px; justify-content:center; margin-top:18px; flex-wrap:wrap}
+
+/* =========================================================
+   地图屏
+   ========================================================= */
+.map-scroll{padding-bottom:10px}
+.map-worlds{display:flex; flex-direction:column; gap:16px; max-width:1120px; margin:0 auto}
+.world{
+  background:#fff; border:4px solid var(--line); border-radius:var(--r-lg); padding:14px 16px 18px;
+  box-shadow:var(--shadow-sm); position:relative; overflow:hidden;
+}
+.world::before{content:""; position:absolute; inset:0 0 auto; height:8px; background:var(--wc,var(--blue))}
+.world.locked{filter:grayscale(.75); opacity:.72}
+.w-head{display:flex; align-items:center; gap:12px; margin-bottom:6px; flex-wrap:wrap}
+.w-badge{width:52px; height:52px; border-radius:16px; background:var(--wc,var(--blue)); display:grid;
+  place-items:center; font-size:28px; border:3px solid var(--line); box-shadow:var(--shadow-sm)}
+.w-title b{display:block; font-size:20px}
+.w-title i{font-style:normal; color:var(--ink-soft); font-size:13px; font-weight:700}
+.w-keys{margin-left:auto; display:flex; gap:5px; flex-wrap:wrap}
+.wk{font-family:var(--font-mono); font-weight:900; background:#f1f5fb; border:2px solid var(--line);
+  border-radius:8px; padding:2px 7px; font-size:13px}
+.w-req{font-size:13px; font-weight:800; color:#9f1239}
+.levels{display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:12px; margin-top:10px}
+.level{
+  border:3px solid var(--line); border-radius:18px; padding:12px; background:linear-gradient(180deg,#fff,#f6fbff);
+  text-align:left; box-shadow:var(--shadow-sm); transition:.16s; position:relative; display:flex; flex-direction:column; gap:6px;
+}
+.level:hover{transform:translateY(-4px); box-shadow:0 8px 0 rgba(29,42,68,.14)}
+.level.locked{background:#eef2f7; cursor:not-allowed}
+.level.locked:hover{transform:none}
+.l-top{display:flex; align-items:center; gap:8px}
+.l-no{width:30px; height:30px; border-radius:10px; background:var(--ink); color:#fff; display:grid;
+  place-items:center; font-weight:900; font-size:14px; flex:0 0 auto}
+.l-ico{font-size:22px}
+.l-name{font-weight:900; font-size:16px; margin-right:auto}
+.l-goal{font-size:12.5px; color:var(--ink-soft); font-weight:700; line-height:1.45}
+.l-keys{display:flex; gap:4px; flex-wrap:wrap}
+.l-keys span{font-family:var(--font-mono); font-weight:900; font-size:11px; background:#e8f0fb;
+  border:2px solid #c9d8ec; border-radius:7px; padding:1px 6px}
+.l-foot{display:flex; align-items:center; gap:6px; margin-top:auto}
+.l-stars{letter-spacing:1px; font-size:15px; color:#ffb703; text-shadow:0 2px 0 rgba(0,0,0,.08)}
+.l-best{margin-left:auto; font-size:11px; font-weight:800; color:#8a99b5; font-family:var(--font-mono)}
+.l-lock{position:absolute; inset:0; display:grid; place-items:center; font-size:34px; background:rgba(238,242,247,.6)}
+.mode-tag{font-size:11px; font-weight:900; padding:2px 8px; border-radius:999px; background:#e8f0fb; color:#0b4a8f}
+.mode-tag.boss{background:#ffe4e6; color:#9f1239}
+
+/* =========================================================
+   指法课堂
+   ========================================================= */
+.lesson-list{display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:12px; max-width:1120px; margin:0 auto}
+.licon{font-size:26px}
+.ltitle{font-weight:900; font-size:16px; margin-right:auto}
+.lesson-card{position:relative; text-align:left; background:#fff; border:3px solid var(--line); border-radius:18px;
+  padding:14px; box-shadow:var(--shadow-sm); transition:.16s; display:flex; flex-direction:column; gap:6px}
+.lesson-card:hover{transform:translateY(-4px)}
+.lesson-card.done{background:linear-gradient(180deg,#f2fff7,#e6f9ee); border-color:var(--green)}
+.lc-badge{position:absolute; right:10px; top:10px; font-size:12px; font-weight:900; color:#15803d}
+.lc-keys{display:flex; gap:4px; flex-wrap:wrap}
+.lc-keys span{font-family:var(--font-mono); font-weight:900; background:#fff3b0; border:2px solid #e2a200;
+  border-radius:7px; padding:1px 7px; font-size:13px}
+.lc-desc{font-size:13px; color:var(--ink-soft); font-weight:700; line-height:1.5}
+.lc-poem{font-size:14px; font-weight:900; color:#0b4a8f; background:#eef6ff; border-radius:10px; padding:7px 10px;
+  border:2px dashed var(--blue)}
+.lc-go{margin-top:auto; align-self:flex-start}
+
+.lesson-detail{max-width:1120px; margin:0 auto}
+.lesson-detail h3{font-size:26px; margin:10px 0 4px}
+.ls-goal{color:var(--ink-soft); font-weight:800; margin:0 0 14px}
+.ls-grid{display:grid; grid-template-columns:minmax(280px,1fr) minmax(320px,1.15fr); gap:16px; align-items:start}
+@media (max-width:860px){.ls-grid{grid-template-columns:1fr}}
+.ls-steps{display:flex; flex-direction:column; gap:10px}
+.step{background:#fff; border:3px solid var(--line); border-radius:16px; padding:12px 14px; box-shadow:var(--shadow-sm)}
+.step-n{display:inline-grid; place-items:center; width:26px; height:26px; border-radius:9px; background:var(--brand);
+  color:#fff; font-weight:900; font-size:14px; margin-right:8px}
+.step p{margin:0; font-weight:700; line-height:1.6; display:inline}
+.ls-note{font-size:12px; color:var(--ink-soft); font-weight:700; text-align:center; margin:8px 0 0}
+.ls-try{margin-top:16px; display:flex; justify-content:center}
+
+/* =========================================================
+   自由修炼
+   ========================================================= */
+.dojo-grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:12px; max-width:1120px; margin:0 auto 18px}
+.dojo-card{background:#fff; border:3px solid var(--line); border-radius:18px; padding:16px; text-align:left;
+  box-shadow:var(--shadow-sm); transition:.16s; display:flex; flex-direction:column; gap:6px}
+.dojo-card:hover{transform:translateY(-4px)}
+.dc-ico{font-size:30px}
+.dc-title{font-weight:900; font-size:17px}
+.dc-desc{font-size:13px; color:var(--ink-soft); font-weight:700; line-height:1.5; margin:0}
+.dojo-keys{max-width:1120px; margin:0 auto; background:#fff; border:3px solid var(--line); border-radius:20px;
+  padding:16px; box-shadow:var(--shadow-sm)}
+.dojo-keys h3{font-size:20px; margin-bottom:4px}
+.dojo-tip{font-size:13px; color:var(--ink-soft); font-weight:700; margin:0 0 10px}
+#customKeys{width:100%; max-width:420px; padding:11px 14px; border-radius:14px; border:3px solid var(--line);
+  font-family:var(--font-mono); font-size:17px; font-weight:900; letter-spacing:2px; text-transform:uppercase;
+  background:#f7fbff; margin-bottom:12px}
+.dojo-actions{display:flex; gap:10px; margin-top:12px; justify-content:center}
+
+/* =========================================================
+   档案
+   ========================================================= */
+.pf-grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:14px; max-width:1180px; margin:0 auto}
+.pf-card{background:#fff; border:3px solid var(--line); border-radius:20px; padding:14px 16px 18px; box-shadow:var(--shadow-sm)}
+.pf-card h3{font-size:18px; margin-bottom:10px}
+.pf-card-wide{grid-column:1/-1}
+#pfChart{width:100%; height:160px; background:#f7fbff; border-radius:14px; border:2px dashed #cfdcec}
+.pf-chart-legend{font-size:12px; font-weight:800; color:var(--ink-soft); margin-top:6px}
+.dot{display:inline-block; width:10px; height:10px; border-radius:50%; margin:0 4px 0 10px}
+.dot-blue{background:var(--blue)} .dot-green{background:var(--green)}
+.pf-fingers{display:flex; flex-direction:column; gap:7px}
+.ff-row{display:flex; align-items:center; gap:9px}
+.ff-name{width:96px; font-size:12.5px; font-weight:900; flex:0 0 auto}
+.ff-bar{flex:1; height:16px; background:#eef3fa; border:2px solid var(--line); border-radius:999px; overflow:hidden}
+.ff-bar span{display:block; height:100%; background:linear-gradient(90deg,#fb8500,#ffb703); transition:width .4s}
+.ff-val{width:52px; text-align:right; font-family:var(--font-mono); font-weight:900; font-size:13px}
+.pf-note{font-size:12px; color:var(--ink-soft); font-weight:700; margin:10px 0 0}
+.pf-weak{display:flex; gap:8px; flex-wrap:wrap; min-height:44px; margin-bottom:10px}
+.weak-k{display:flex; flex-direction:column; align-items:center; gap:1px; background:#ffe4e6; border:3px solid #e11d48;
+  border-radius:12px; padding:5px 9px; min-width:52px}
+.weak-k b{font-family:var(--font-mono); font-size:18px; color:#9f1239}
+.weak-k i{font-style:normal; font-size:10px; font-weight:800; color:#9f1239; opacity:.8}
+.weak-empty{color:var(--ink-soft); font-weight:700; font-size:13px}
+.pf-achv{display:grid; grid-template-columns:repeat(auto-fill,minmax(88px,1fr)); gap:9px}
+.achv{background:#f4f9ff; border:3px solid var(--line); border-radius:14px; padding:8px 4px; text-align:center}
+.achv-ico{font-size:24px; display:block}
+.achv-name{font-size:11px; font-weight:900; display:block; margin-top:2px}
+.achv-desc{font-size:9.5px; color:var(--ink-soft); font-weight:700; line-height:1.25; display:block}
+.achv.locked{filter:grayscale(1); opacity:.42; background:#eef2f7}
+.pf-scale{display:flex; gap:12px; justify-content:center; margin-top:10px; font-size:11px; font-weight:800; color:var(--ink-soft)}
+.sclv{padding:2px 9px; border-radius:8px; border:2px solid var(--line)}
+.sclv-0{background:#fff} .sclv-1{background:#eaf7ff} .sclv-2{background:#d3f2df}
+.sclv-3{background:#b7ebcd} .sclv-4{background:#8fe0b1}
+
+/* ---------- 小屏适配 ---------- */
+@media (max-width:760px){
+  .boot-title h1{font-size:44px}
+  .res-grid{grid-template-columns:repeat(2,1fr)}
+  .cell-wide{grid-column:span 2}
+  .mainnav{display:none}
+  .key{min-width:34px; height:38px; font-size:13px}
+}
+
+</style>
+</head>
+<body>
+
+<!-- ============ 背景装饰 ============ -->
+<div class="bg-sky"></div>
+<div class="bg-deco" id="bgDeco" aria-hidden="true"></div>
+
+<!-- ============ 顶栏 ============ -->
+<header class="topbar">
+  <button class="brand" id="btnHome" title="回到标题">
+    <span class="brand-mark">⌨️</span>
+    <span class="brand-text">键盘<b>小英雄</b></span>
+  </button>
+
+  <nav class="mainnav" id="mainnav">
+    <button class="navbtn" data-goto="map">🗺️ 闯关</button>
+    <button class="navbtn" data-goto="lesson">🎓 指法课堂</button>
+    <button class="navbtn" data-goto="dojo">🥋 自由修炼</button>
+    <button class="navbtn" data-goto="profile">🏅 我的档案</button>
+  </nav>
+
+  <div class="topbar-right">
+    <button class="chip chip-diff" id="chipDiff" title="点击切换难度">🎚️ <b id="valDiff">中</b></button>
+    <span class="chip" id="chipCoins" title="能量星星币">🪙 <b id="valCoins">0</b></span>
+    <span class="chip" id="chipStreak" title="连续练习天数">🔥 <b id="valStreak">0</b></span>
+    <button class="iconbtn" id="btnSound" title="声音开关">🔊</button>
+    <button class="iconbtn" id="btnSettings" title="设置">⚙️</button>
+  </div>
+</header>
+
+<main id="stage" class="stage">
+
+  <!-- ==================== 标题屏 ==================== -->
+  <section class="screen is-active" id="sc-boot">
+    <div class="boot-hero">
+      <div class="boot-title">
+        <span class="tt-line1">🚀</span>
+        <h1>键盘<span class="tt-hl">小英雄</span></h1>
+        <p class="tt-sub">十指起舞 · 盲打字飞 · 闯关夺冠</p>
+      </div>
+
+      <div class="boot-keys" id="bootKeys" aria-hidden="true"></div>
+
+      <div class="boot-cards">
+        <div class="bcard"><span class="bcard-ico">🌈</span><b>6 大世界</b><i>18 个关卡，从 F J 凸起开始</i></div>
+        <div class="bcard"><span class="bcard-ico">🖐️</span><b>十指分工</b><i>每根手指一个颜色，看色下指</i></div>
+        <div class="bcard"><span class="bcard-ico">🙈</span><b>盲打训练</b><i>遮住字母，只看屏幕不看手</i></div>
+        <div class="bcard"><span class="bcard-ico">📊</span><b>弱点本</b><i>自动记下你最怕的键，专练它</i></div>
+      </div>
+
+      <div class="boot-diff" id="bootDiff" role="group" aria-label="选择难度"></div>
+
+      <div class="boot-actions">
+        <button class="btn btn-primary btn-big" id="btnStart">▶ 开始冒险</button>
+        <button class="btn btn-ghost" id="btnQuick">⚡ 快速玩一局</button>
+      </div>
+
+      <div class="boot-name">
+        <label for="playerName">给你的小英雄取个名字：</label>
+        <input id="playerName" maxlength="10" placeholder="例如：打字侠" />
+      </div>
+      <p class="boot-note">🔒 所有进度只保存在这台电脑的浏览器里，不需要联网，也不会上传任何东西。</p>
+    </div>
+  </section>
+
+  <!-- ==================== 关卡地图 ==================== -->
+  <section class="screen" id="sc-map">
+    <div class="sc-head">
+      <h2>🗺️ 闯关地图</h2>
+      <div class="sc-head-right">
+        <span class="chip">⭐ <b id="mapStars">0</b>/<b id="mapStarsAll">54</b></span>
+        <button class="btn btn-ghost btn-sm" id="btnWeakDrill">🎯 弱点特训</button>
+      </div>
+    </div>
+    <div class="map-scroll">
+      <div id="mapWorlds" class="map-worlds"></div>
+    </div>
+  </section>
+
+  <!-- ==================== 游戏屏 ==================== -->
+  <section class="screen screen-play" id="sc-play">
+    <div class="hud">
+      <div class="hud-left">
+        <button class="btn btn-ghost btn-sm" id="btnQuit">🚪 退出</button>
+        <div class="hud-level">
+          <b id="hudLevelName">—</b>
+          <i id="hudLevelTip">—</i>
+        </div>
+      </div>
+      <div class="hud-mid">
+        <div class="hud-lives" id="hudLives"></div>
+        <div class="hud-goal">
+          <div class="goal-bar"><span id="goalFill"></span></div>
+          <span class="goal-txt" id="goalTxt">0 / 0</span>
+        </div>
+      </div>
+      <div class="hud-right">
+        <span class="stat stat-combo" id="statCombo">🔥 0</span>
+        <span class="stat" id="statScore">0</span>
+        <span class="stat" id="statSpeed">0 <small>字/分</small></span>
+        <span class="stat" id="statAcc">100<small>%</small></span>
+        <button class="iconbtn" id="btnPause" title="暂停">⏸️</button>
+      </div>
+    </div>
+
+    <div class="arena-wrap">
+      <canvas id="arena"></canvas>
+      <div class="judge-toast" id="judgeToast"></div>
+      <div class="finger-toast" id="fingerToast"></div>
+
+      <!-- 文本/课文模式覆盖层 -->
+      <div class="text-layer" id="textLayer" hidden>
+        <div class="boss-bar" id="bossBar" hidden>
+          <div class="boss-face" id="bossFace">🐲</div>
+          <div class="boss-track"><span id="bossFill"></span></div>
+          <div class="boss-name" id="bossName">错字魔王</div>
+        </div>
+        <div class="type-card">
+          <div class="type-text" id="typeText"></div>
+          <div class="type-meta">
+            <span id="typeHint">按提示打字，别低头看键盘 👀</span>
+            <span id="typeProgress"></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 开场提示 -->
+      <div class="play-intro" id="playIntro" hidden></div>
+      <!-- 暂停 -->
+      <div class="overlay" id="pauseBox" hidden>
+        <div class="overlay-card">
+          <h3>⏸️ 休息一下</h3>
+          <p class="overlay-sub">手指抖一抖，眼睛望远处 20 秒，再继续。</p>
+          <div class="overlay-actions">
+            <button class="btn btn-primary" id="btnResume">▶ 继续</button>
+            <button class="btn btn-ghost" id="btnRestart">🔁 重来</button>
+            <button class="btn btn-ghost" id="btnPauseQuit">🚪 退出</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 指法提示 + 虚拟键盘 -->
+    <div class="kb-zone">
+      <div class="kb-side">
+        <div class="nextkey" id="nextKey">
+          <span class="nk-label">下一键</span>
+          <span class="nk-char" id="nkChar">·</span>
+          <span class="nk-finger" id="nkFinger">—</span>
+        </div>
+        <div class="handhint" id="handHint">✅ 双手放在 <b>A S D F</b> 与 <b>J K L ;</b> 上</div>
+      </div>
+      <div class="kb-holder">
+        <div class="keyboard" id="keyboard"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 结算屏 ==================== -->
+  <section class="screen" id="sc-result">
+    <div class="result-card">
+      <div class="result-face" id="resFace">🤩</div>
+      <h2 id="resTitle">太棒了！</h2>
+      <p class="res-sub" id="resSub">通关成功</p>
+      <div class="res-stars" id="resStars"></div>
+      <div class="res-grid">
+        <div class="rcell"><i>正确率</i><b id="resAcc">0%</b></div>
+        <div class="rcell"><i>速度</i><b id="resWpm">0</b></div>
+        <div class="rcell"><i>最高连击</i><b id="resCombo">0</b></div>
+        <div class="rcell"><i>得分</i><b id="resScore">0</b></div>
+        <div class="rcell cell-wide"><i>指法分（按击键节奏与双手均衡估算）</i><b id="resFinger">0</b><span id="resFingerNote"></span></div>
+      </div>
+      <div class="res-advice" id="resAdvice"></div>
+      <div class="res-keys" id="resKeys"></div>
+      <div class="result-actions">
+        <button class="btn btn-ghost" id="btnResMap">🗺️ 回地图</button>
+        <button class="btn btn-ghost" id="btnResAgain">🔁 再玩一次</button>
+        <button class="btn btn-primary" id="btnResNext">▶ 下一关</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 指法课堂 ==================== -->
+  <section class="screen" id="sc-lesson">
+    <div class="sc-head">
+      <h2>🎓 指法课堂</h2>
+      <div class="sc-head-right"><span class="chip" id="lessonDone">0/0 已学</span></div>
+    </div>
+    <div class="lesson-list" id="lessonList"></div>
+
+    <!-- 课堂详情 -->
+    <div class="lesson-detail" id="lessonDetail" hidden>
+      <button class="btn btn-ghost btn-sm" id="btnLessonBack">← 返回课程表</button>
+      <h3 id="lsTitle">—</h3>
+      <p class="ls-goal" id="lsGoal"></p>
+      <div class="ls-grid">
+        <div class="ls-steps" id="lsSteps"></div>
+        <div class="ls-kb">
+          <div class="kb-legend" id="lsLegend"></div>
+          <div class="keyboard keyboard-sm" id="lsKeyboard"></div>
+          <p class="ls-note">颜色 = 负责这根键的手指。<b>灰底</b>是本课新学的键。</p>
+        </div>
+      </div>
+      <div class="ls-try">
+        <button class="btn btn-primary" id="btnLessonDrill">🕹️ 进入本课练习</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 自由修炼 ==================== -->
+  <section class="screen" id="sc-dojo">
+    <div class="sc-head"><h2>🥋 自由修炼</h2></div>
+    <div class="dojo-grid" id="dojoGrid"></div>
+    <div class="dojo-keys">
+      <h3>🎛️ 自定义键位练习</h3>
+      <p class="dojo-tip">想专练哪些键？点下面的键，或直接打字输入（最多 12 个）。</p>
+      <input id="customKeys" maxlength="24" placeholder="点键盘选键，例如 kfx;" autocomplete="off" />
+      <div class="keyboard keyboard-sm" id="dojoKeyboard"></div>
+      <div class="dojo-actions">
+        <button class="btn btn-primary" id="btnCustomStart">▶ 开始练这些键</button>
+        <button class="btn btn-ghost" id="btnCustomClear">清空</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 我的档案 ==================== -->
+  <section class="screen" id="sc-profile">
+    <div class="sc-head">
+      <h2>🏅 <span id="pfName">小英雄</span> 的档案</h2>
+      <div class="sc-head-right">
+        <button class="btn btn-ghost btn-sm" id="btnExport">💾 导出进度</button>
+        <button class="btn btn-ghost btn-sm" id="btnImport">📥 导入进度</button>
+      </div>
+    </div>
+
+    <div class="pf-grid">
+      <div class="pf-card">
+        <h3>📈 成长曲线</h3>
+        <canvas id="pfChart" width="560" height="160"></canvas>
+        <div class="pf-chart-legend"><span class="dot dot-blue"></span>速度（字/分） <span class="dot dot-green"></span>正确率（%）</div>
+      </div>
+      <div class="pf-card">
+        <h3>🖐️ 十指力量</h3>
+        <div id="pfFingers" class="pf-fingers"></div>
+        <p class="pf-note">每根手指打对的比例。哪根短，就多练哪根。</p>
+      </div>
+      <div class="pf-card">
+        <h3>🐤 弱点本（最怕的键）</h3>
+        <div id="pfWeak" class="pf-weak"></div>
+        <button class="btn btn-primary btn-sm" id="btnWeak2">🎯 立刻特训这些键</button>
+      </div>
+      <div class="pf-card">
+        <h3>🏆 成就墙</h3>
+        <div id="pfAchv" class="pf-achv"></div>
+      </div>
+      <div class="pf-card pf-card-wide">
+        <h3>⌨️ 按键熟练度地图</h3>
+        <div class="kb-legend" id="pfLegend"></div>
+        <div class="keyboard keyboard-sm" id="pfKeyboard"></div>
+        <div class="pf-scale">
+          <span class="sclv sclv-0">没练过</span><span class="sclv sclv-1">很生</span><span class="sclv sclv-2">还行</span><span class="sclv sclv-3">熟</span><span class="sclv sclv-4">盲打</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<!-- ==================== 设置弹层 ==================== -->
+<div class="modal" id="modalSettings" hidden>
+  <div class="modal-card">
+    <h3>⚙️ 设置</h3>
+    <label class="mrow"><span>🔊 音效</span><input type="checkbox" id="setSound" checked /></label>
+    <label class="mrow"><span>🙈 盲打模式（虚拟键盘遮住字母）</span><input type="checkbox" id="setBlind" /></label>
+    <label class="mrow"><span>⌨️ 显示虚拟键盘</span><input type="checkbox" id="showKb" checked /></label>
+    <label class="mrow"><span>🖐️ 显示指法颜色提示</span><input type="checkbox" id="setFingerHint" checked /></label>
+    <label class="mrow"><span>🐢 慢速模式（物体下落更慢）</span><input type="checkbox" id="setSlow" /></label>
+    <label class="mrow"><span>🔠 严格 Shift 指法（大写用对侧小指）</span><input type="checkbox" id="setStrictShift" checked /></label>
+    <div class="mrow mrow-diff"><span>🎚️ 难度等级</span>
+      <div class="seg" id="setDiff"></div>
+    </div>
+    <div class="mrow"><span>⏱️ 每局时长</span>
+      <select id="setDuration"><option value="60">60 秒</option><option value="120" selected>120 秒</option><option value="180">180 秒</option></select>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-primary" id="btnSettingsClose">好</button>
+      <button class="btn btn-danger btn-sm" id="btnResetAll">🗑️ 清空全部进度</button>
+    </div>
+    <p class="modal-note">清空后星星、成就、统计都会消失，且无法恢复。</p>
+  </div>
+</div>
+
+<!-- ==================== 成就弹层 ==================== -->
+<div class="modal" id="modalAchv" hidden>
+  <div class="modal-card achv-card">
+    <div class="achv-pop" id="achvPop"></div>
+  </div>
+</div>
+
+<div class="toast-wrap" id="toastWrap"></div>
+
+<script>
+/* =========================================================
+   js/data.js  ·  静态数据：键位指法表 / 关卡 / 课堂 / 语料 / 成就
+   ========================================================= */
+window.KH = window.KH || {};
+
+/* ---------------------------------------------------------
+   1. 手指定义（左右手成对同色系，便于“看色下指”）
+   --------------------------------------------------------- */
+KH.FINGERS = {
+  lP: { name: '左手小指', short: 'L5', css: '--f-lP', color: '#ef476f', hand: 'L' },
+  lR: { name: '左无名指', short: 'L4', css: '--f-lR', color: '#06d6a0', hand: 'L' },
+  lM: { name: '左中指',   short: 'L3', css: '--f-lM', color: '#ffd166', hand: 'L' },
+  lI: { name: '左食指',   short: 'L2', css: '--f-lI', color: '#118ab2', hand: 'L' },
+  lT: { name: '左拇指',   short: 'L1', css: '--f-lT', color: '#a06cf7', hand: 'L' },
+  rT: { name: '右拇指',   short: 'R1', css: '--f-rT', color: '#c77dff', hand: 'R' },
+  rI: { name: '右食指',   short: 'R2', css: '--f-rI', color: '#3a86ff', hand: 'R' },
+  rM: { name: '右中指',   short: 'R3', css: '--f-rM', color: '#f9c74f', hand: 'R' },
+  rR: { name: '右无名指', short: 'R4', css: '--f-rR', color: '#2ec4b6', hand: 'R' },
+  rP: { name: '右手小指', short: 'R5', css: '--f-rP', color: '#fb6f92', hand: 'R' }
+};
+
+/* ---------------------------------------------------------
+   2. 物理键表：code / 显示 / 普通字符 / 上档字符 / 手指 / 行 / 宽度
+      基准键（home row）额外标 home
+   --------------------------------------------------------- */
+KH.PHYS = [
+  // 第 1 行：数字
+  { code: 'Backquote', a: '`', b: '~', f: 'lP', w: 1 },
+  { code: 'Digit1', a: '1', b: '!', f: 'lP', w: 1 },
+  { code: 'Digit2', a: '2', b: '@', f: 'lR', w: 1 },
+  { code: 'Digit3', a: '3', b: '#', f: 'lM', w: 1 },
+  { code: 'Digit4', a: '4', b: '$', f: 'lI', w: 1 },
+  { code: 'Digit5', a: '5', b: '%', f: 'lI', w: 1 },
+  { code: 'Digit6', a: '6', b: '^', f: 'rI', w: 1 },
+  { code: 'Digit7', a: '7', b: '&', f: 'rI', w: 1 },
+  { code: 'Digit8', a: '8', b: '*', f: 'rM', w: 1 },
+  { code: 'Digit9', a: '9', b: '(', f: 'rR', w: 1 },
+  { code: 'Digit0', a: '0', b: ')', f: 'rP', w: 1 },
+  { code: 'Minus', a: '-', b: '_', f: 'rP', w: 1 },
+  { code: 'Equal', a: '=', b: '+', f: 'rP', w: 1 },
+  { code: 'Backspace', a: '⌫', b: '⌫', f: 'rP', w: 2, fn: 1 },
+  // 第 2 行：上排
+  { code: 'KeyQ', a: 'q', b: 'Q', f: 'lP', w: 1 },
+  { code: 'KeyW', a: 'w', b: 'W', f: 'lR', w: 1 },
+  { code: 'KeyE', a: 'e', b: 'E', f: 'lM', w: 1 },
+  { code: 'KeyR', a: 'r', b: 'R', f: 'lI', w: 1 },
+  { code: 'KeyT', a: 't', b: 'T', f: 'lI', w: 1 },
+  { code: 'KeyY', a: 'y', b: 'Y', f: 'rI', w: 1 },
+  { code: 'KeyU', a: 'u', b: 'U', f: 'rI', w: 1 },
+  { code: 'KeyI', a: 'i', b: 'I', f: 'rM', w: 1 },
+  { code: 'KeyO', a: 'o', b: 'O', f: 'rR', w: 1 },
+  { code: 'KeyP', a: 'p', b: 'P', f: 'rP', w: 1 },
+  { code: 'BracketLeft', a: '[', b: '{', f: 'rP', w: 1 },
+  { code: 'BracketRight', a: ']', b: '}', f: 'rR', w: 1 },
+  { code: 'Backslash', a: '\\', b: '|', f: 'rR', w: 2 },
+  // 第 3 行：基准行
+  { code: 'KeyA', a: 'a', b: 'A', f: 'lP', w: 1, home: 1 },
+  { code: 'KeyS', a: 's', b: 'S', f: 'lR', w: 1, home: 1 },
+  { code: 'KeyD', a: 'd', b: 'D', f: 'lM', w: 1, home: 1 },
+  { code: 'KeyF', a: 'f', b: 'F', f: 'lI', w: 1, home: 1 },
+  { code: 'KeyG', a: 'g', b: 'G', f: 'lI', w: 1 },
+  { code: 'KeyH', a: 'h', b: 'H', f: 'rI', w: 1 },
+  { code: 'KeyJ', a: 'j', b: 'J', f: 'rI', w: 1, home: 1 },
+  { code: 'KeyK', a: 'k', b: 'K', f: 'rM', w: 1, home: 1 },
+  { code: 'KeyL', a: 'l', b: 'L', f: 'rR', w: 1, home: 1 },
+  { code: 'Semicolon', a: ';', b: ':', f: 'rP', w: 1, home: 1 },
+  { code: 'Quote', a: "'", b: '"', f: 'rP', w: 1, home: 1 },
+  { code: 'Enter', a: '⏎', b: '⏎', f: 'rP', w: 2, fn: 1 },
+  // 第 4 行：下排
+  { code: 'ShiftLeft', a: 'Shift', b: 'Shift', f: 'lP', w: 2, fn: 1, shift: 'L' },
+  { code: 'KeyZ', a: 'z', b: 'Z', f: 'lP', w: 1 },
+  { code: 'KeyX', a: 'x', b: 'X', f: 'lR', w: 1 },
+  { code: 'KeyC', a: 'c', b: 'C', f: 'lM', w: 1 },
+  { code: 'KeyV', a: 'v', b: 'V', f: 'lI', w: 1 },
+  { code: 'KeyB', a: 'b', b: 'B', f: 'lI', w: 1 },
+  { code: 'KeyN', a: 'n', b: 'N', f: 'rI', w: 1 },
+  { code: 'KeyM', a: 'm', b: 'M', f: 'rM', w: 1 },
+  { code: 'Comma', a: ',', b: '<', f: 'rM', w: 1 },
+  { code: 'Period', a: '.', b: '>', f: 'rR', w: 1 },
+  { code: 'Slash', a: '/', b: '?', f: 'rP', w: 1 },
+  { code: 'ShiftRight', a: 'Shift', b: 'Shift', f: 'rP', w: 2, fn: 1, shift: 'R' },
+  // 第 5 行：空格
+  { code: 'Space', a: '␣', b: '␣', f: 'lT', w: 5, fn: 1, space: 1 }
+];
+
+KH.ROWS = [
+  ['Backquote', 'Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7', 'Digit8', 'Digit9', 'Digit0', 'Minus', 'Equal', 'Backspace'],
+  ['KeyQ', 'KeyW', 'KeyE', 'KeyR', 'KeyT', 'KeyY', 'KeyU', 'KeyI', 'KeyO', 'KeyP', 'BracketLeft', 'BracketRight', 'Backslash'],
+  ['KeyA', 'KeyS', 'KeyD', 'KeyF', 'KeyG', 'KeyH', 'KeyJ', 'KeyK', 'KeyL', 'Semicolon', 'Quote', 'Enter'],
+  ['ShiftLeft', 'KeyZ', 'KeyX', 'KeyC', 'KeyV', 'KeyB', 'KeyN', 'KeyM', 'Comma', 'Period', 'Slash', 'ShiftRight'],
+  ['Space']
+];
+
+/* ---------------------------------------------------------
+   3. 字符 → 按键需求（含是否需要 Shift、由哪根手指负责）
+   --------------------------------------------------------- */
+KH.BYCODE = {};
+KH.PHYS.forEach(function (p) { KH.BYCODE[p.code] = p; });
+KH.PHYS.forEach(function (p) { if (!p.fn) { KH.BYCODE['char_' + p.a.toLowerCase()] = p; } });
+
+/** 返回 {code, base, shift, finger, alt:[可能手指]}，未知返回 null */
+KH.needFor = function (ch) {
+  if (ch === ' ') return { code: 'Space', base: ' ', shift: false, finger: 'lT', alt: ['lT', 'rT'] };
+  var low = ch.toLowerCase();
+  var p = KH.BYCODE['char_' + low];
+  if (!p) return null;
+  var needShift = (p.b === ch && ch !== p.a);           // 大写或上档符号
+  if (!needShift && p.a !== low && p.a !== ch) return null;
+  return {
+    code: p.code, base: p.a, shift: needShift, finger: p.f,
+    shiftFinger: needShift ? KH.oppFinger(p.f) : null
+  };
+};
+/** 标准指法：字母由左手打时，Shift 用右手小指；右手字母则用左手小指 */
+KH.oppFinger = function (f) {
+  var hand = KH.FINGERS[f] && KH.FINGERS[f].hand;
+  if (hand === 'L') return 'rP';
+  if (hand === 'R') return 'lP';
+  return 'lP';   // 拇指（空格）默认左 Shift 无意义，兜底
+};
+
+/* ---------------------------------------------------------
+   4. 常用键集（关卡取用）
+   --------------------------------------------------------- */
+KH.SETS = {
+  fj: 'fj',
+  home: 'asdfghjkl;',
+  homeWord: 'asdfghjkl',
+  top: 'qwert yuiop'.replace(' ', ''),
+  topL: 'qwert', topR: 'yuiop',
+  bot: 'zxcvbnm',
+  botL: 'zxcvb', botR: 'bnm,.',
+  num15: '12345', num60: '67890', num: '1234567890',
+  punc: ";,'\".,/?", brk: '[]\\-=@#', shiftSym: '!@#$%^&*()_+',
+  letters: 'abcdefghijklmnopqrstuvwxyz',
+  alphaNum: 'abcdefghijklmnopqrstuvwxyz1234567890',
+  all: 'abcdefghijklmnopqrstuvwxyz1234567890;,\'.-/'
+};
+
+/* ---------------------------------------------------------
+   5. 关卡（6 世界 × 3 关）
+   mode: meteor 陨石 / bubble 泡泡 / runner 跑酷 / rhythm 节奏 / text 课文
+   goal: {need: 需完成数, acc: 正确率线, finger: 指法线}
+   --------------------------------------------------------- */
+/* ---------------------------------------------------------
+   难度等级（游戏开始前选择）：难度越高 → 物体越快、正确率要求越高、三星速度门槛越高
+   --------------------------------------------------------- */
+KH.DIFFS = {
+  low:  { id: 'low',  name: '低', icon: '🐢', tag: '轻松', speed: .72, accAdd: -8, wpmStar: 8,  desc: '慢慢来，先认键位' },
+  mid:  { id: 'mid',  name: '中', icon: '⚡', tag: '标准', speed: 1.0,  accAdd: 0,  wpmStar: 16, desc: '标准节奏，攻守兼备' },
+  high: { id: 'high', name: '高', icon: '🔥', tag: '挑战', speed: 1.45, accAdd: 6,  wpmStar: 26, desc: '又快又准，盲打高手' }
+};
+KH.DIFF_ORDER = ['low', 'mid', 'high'];
+
+KH.WORLDS = [
+  { id: 1, name: '基准键岛', icon: '🏝️', color: '#22c07a', desc: '找到 F 和 J 上的两个小凸起，十位朋友就住在这里。' },
+  { id: 2, name: '上排山', icon: '🏔️', color: '#3a86ff', desc: '手指往上够一格，打完立刻回到基准位。' },
+  { id: 3, name: '下排谷', icon: '🌋', color: '#fb8500', desc: '最容易被忽略的一排，摸黑也要找到它们。' },
+  { id: 4, name: '数字高原', icon: '🚀', color: '#8b5cf6', desc: '上面的数字排，用小指和食指分工记住。' },
+  { id: 5, name: '符号森林', icon: '🌲', color: '#ef476f', desc: '标点、Shift 和大写字母都藏在这片林子里。' },
+  { id: 6, name: '盲打宇宙', icon: '🌌', color: '#118ab2', desc: '彻底不看键盘！凭手感与记忆在星际打字。' }
+];
+
+KH.LEVELS = [
+  // ---------- 世界 1 ----------
+  { id: '1-1', w: 1, name: '两兄弟的火球', icon: '🔥', mode: 'meteor', keys: KH.SETS.fj,
+    goal: { need: 14, acc: 70, finger: 0 }, speed: .72,
+    tip: '左手食指管 F，右手食指管 J。键盘上 F、J 有两个小凸起，摸到就对了。',
+    teach: 'f j', desc: '只用 F 和 J 两键，先学会把手稳定放在基准位。' },
+  { id: '1-2', w: 1, name: '八位好朋友', icon: '🤝', mode: 'meteor', keys: KH.SETS.home,
+    goal: { need: 20, acc: 75, finger: 0 }, speed: .8,
+    tip: 'ASDF 靠左手，JKL; 靠右手；G/H 由两只食指看管。',
+    teach: 'a s d f g h j k l ;', desc: '基准行十个键，打完每个手指都要回到自己家。' },
+  { id: '1-3', w: 1, name: '岛内暗号接力', icon: '🛖', mode: 'rhythm', keys: KH.SETS.home,
+    goal: { need: 18, acc: 72, finger: 0 }, speed: .8,
+    tip: '跟着节奏打，手指像跳绳一样有节拍。',
+    words: ['fall', 'glad', 'ask', 'hill', 'dusk', 'half', 'skill', 'flags', 'shall', 'alkali'],
+    desc: '全部由基准行字母组成的小词，卡着节奏依次命中。' },
+
+  // ---------- 世界 2 ----------
+  { id: '2-1', w: 2, name: '热气球的左半边', icon: '🎈', mode: 'bubble', keys: KH.SETS.topL + ' asdf',
+    goal: { need: 20, acc: 75, finger: 0 }, speed: .82,
+    tip: 'QWERT 是从基准位往上“伸一根手指”的距离，别整个手掌抬起来。',
+    teach: 'q w e r t', desc: '左手负责的上排键，配着基准行一起练。' },
+  { id: '2-2', w: 2, name: '顶峰双子星', icon: '✨', mode: 'bubble', keys: KH.SETS.topR + ' jkl;',
+    goal: { need: 22, acc: 75, finger: 0 }, speed: .85,
+    tip: 'Y U I O P 交给右手，注意 P 是小指，别用无名指偷懒。',
+    teach: 'y u i o p', desc: '右手负责的上排键。' },
+  { id: '2-3', w: 2, name: '山间回音', icon: '🏹', mode: 'rhythm', keys: KH.SETS.home + KH.SETS.top,
+    goal: { need: 20, acc: 72, finger: 0 }, speed: .9,
+    words: ['quote', 'water', 'power', 'super', 'tower', 'prior', 'suite', 'out', 'quiet', 'type', 'the', 'your'],
+    tip: '上下移动时手腕保持稳定，指关节像小锤子一样落下。',
+    desc: '基准行 + 上排组合成的英文词，练手指上下跑动。' },
+
+  // ---------- 世界 3 ----------
+  { id: '3-1', w: 3, name: '谷底寻宝', icon: '💎', mode: 'meteor', keys: KH.SETS.botL + ' asdf',
+    goal: { need: 22, acc: 75, finger: 0 }, speed: .86,
+    tip: '下排最容易按错，靠“基准位”当锚，往下滑一格就好。',
+    teach: 'z x c v b', desc: '左手负责的下排键。' },
+  { id: '3-2', w: 3, name: '火山快跑', icon: '🌋', mode: 'runner', keys: KH.SETS.botR + ' jkl;',
+    goal: { need: 24, acc: 75, finger: 0 }, speed: .9,
+    tip: 'N M , . 交给右手，逗号句号就住在 K L 的正下方。',
+    teach: 'n m , .', desc: '右手下排键 + 逗号句号，边跑边打。' },
+  { id: '3-3', w: 3, name: '河谷短文', icon: '📜', mode: 'text', keys: KH.SETS.letters,
+    goal: { need: 60, acc: 78, finger: 0 }, speed: .8,
+    texts: [
+      'the quick brown fox jumps over the lazy dog',
+      'i can type my name and my cat name too',
+      'my friend has five books and one blue pen',
+      'we run and jump and play in the sun all day'
+    ],
+    tip: '眼睛只看屏幕。看错了也没关系，打完一整句才算数。',
+    desc: '第一次连成句子，练“看屏幕、不看手”。' },
+
+  // ---------- 世界 4 ----------
+  { id: '4-1', w: 4, name: '左手机器密码', icon: '🔢', mode: 'rhythm', keys: KH.SETS.num15 + ' asdf',
+    goal: { need: 22, acc: 72, finger: 0 }, speed: .85,
+    tip: '数字排比上排还要再往上伸一点，手臂不要跟着动。',
+    desc: '数字 1 到 5，左手小指到食指的分工。' },
+  { id: '4-2', w: 4, name: '右手机器密码', icon: '📡', mode: 'rhythm', keys: KH.SETS.num60 + ' jkl;',
+    goal: { need: 22, acc: 72, finger: 0 }, speed: .85,
+    tip: '6 和 7 都归食指，中间的分界线就在它们之间。',
+    desc: '数字 6 到 0，右手食指到小指的分工。' },
+  { id: '4-3', w: 4, name: '数字闪电战', icon: '⚡', mode: 'meteor', keys: KH.SETS.num,
+    goal: { need: 26, acc: 75, finger: 0 }, speed: 1.0,
+    tip: '全部数字混战，试着用余光扫虚拟键盘，别低头。',
+    desc: '十个数字打乱，练速度与准确性。' },
+
+  // ---------- 世界 5 ----------
+  { id: '5-1', w: 5, name: '藤蔓与露珠', icon: '🫧', mode: 'bubble', keys: ";,'.,/",
+    goal: { need: 24, acc: 75, finger: 0 }, speed: .9,
+    tip: '分号、引号、逗号、句号、斜杠都住在右手的下方与旁边。',
+    teach: "; , . / ' ;", desc: '标点入门，右手小指很忙哦。' },
+  { id: '5-2', w: 5, name: '括号迷宫', icon: '🌀', mode: 'runner', keys: '[]\\-=/.',
+    goal: { need: 22, acc: 70, finger: 0 }, speed: .95,
+    tip: '这些键住在键盘最右侧，找到它们要用小指“伸手够”。',
+    desc: '方括号、反斜杠、等号、减号、斜杠。' },
+  { id: '5-3', w: 5, name: '大写萤火虫', icon: '🌟', mode: 'meteor', keys: 'AbCdEfGhIjKlMnOpQrStUvWxYz;',
+    goal: { need: 24, acc: 72, finger: 60 }, speed: .92, strictShift: true,
+    tip: '打大写要按 Shift：字母在左手，Shift 就用右手按；反之亦然。',
+    desc: 'Shift 与字母的配合，练“对侧小指按 Shift”。' },
+
+  // ---------- 世界 6 ----------
+  { id: '6-1', w: 6, name: '蒙眼起飞', icon: '🙈', mode: 'meteor', keys: KH.SETS.letters,
+    goal: { need: 28, acc: 78, finger: 0 }, speed: 1.0, blind: true,
+    tip: '虚拟键盘上的字母被遮住了——只靠手感和颜色提示下指。',
+    desc: '盲打第一课：屏幕上看不见字母也能命中目标。' },
+  { id: '6-2', w: 6, name: '彗星雨', icon: '☄️', mode: 'rhythm', keys: KH.SETS.alphaNum,
+    goal: { need: 30, acc: 75, finger: 0 }, speed: 1.05, blind: true,
+    tip: '字母和数字混着来，节奏不要乱，深呼吸，一根手指一根手指地打。',
+    desc: '字母 + 数字混合盲打，考验真正的肌肉记忆。' },
+  { id: '6-3', w: 6, name: '终极 Boss：错字魔王', icon: '🐲', mode: 'boss', keys: KH.SETS.all,
+    goal: { need: 110, acc: 82, finger: 55 }, speed: 1.0, blind: true,
+    texts: [
+      'Practice a little every day and your fingers will remember the way.',
+      'Ten fingers, two hands, one steady rhythm: that is how blind typing works.',
+      'The keyboard is a map; the home row is your base camp; the keys are your friends.',
+      'Do not look down. Trust your fingers, keep the rhythm, and type with joy.'
+    ],
+    tip: '魔王会吐出错字。打完全部句子才能击败它，中途别低头！',
+    desc: '混合长句盲打 Boss 战，通关即成为“盲打小英雄”。' }
+];
+
+/* ---------------------------------------------------------
+   6. 自由修炼模式
+   --------------------------------------------------------- */
+KH.DOJO = [
+  { id: 'd-free', name: '无限陨石雨', icon: '☄️', mode: 'meteor', keys: KH.SETS.all,
+    desc: '没有目标压力，随便打，练速度。打完看统计。' },
+  { id: 'd-home', name: '基准位操', icon: '🧘', mode: 'rhythm', keys: KH.SETS.home, drill: true,
+    desc: 'asdf jkl; 交替，把手送回“家”的肌肉记忆。' },
+  { id: 'd-top', name: '上排冲刺', icon: '🔼', mode: 'meteor', keys: KH.SETS.top + ' asdfgh',
+    desc: '专攻 QWERTYUIOP 与基准行的上下切换。' },
+  { id: 'd-bot', name: '下排攻坚', icon: '🔽', mode: 'bubble', keys: KH.SETS.bot + ' asdfghjkl;,.',
+    desc: 'ZXCVBNM 和标点，最容易记错的一排。' },
+  { id: 'd-num', name: '数字专项', icon: '🔢', mode: 'rhythm', keys: KH.SETS.num,
+    desc: '纯数字流，练小指与食指的数字分工。' },
+  { id: 'd-shift', name: '大小写混合', icon: '🔠', mode: 'meteor', keys: 'aBcDeFgHiJkLmNoPqRsTuVwXyZ',
+    strictShift: true, desc: '带 Shift 的混合，练对侧小指按 Shift。' },
+  { id: 'd-story', name: '短文马拉松', icon: '📖', mode: 'text', keys: KH.SETS.letters,
+    desc: '连着打好几句英文小短文，练节奏与耐力。' },
+  { id: 'd-blind', name: '盲打挑战', icon: '🙈', mode: 'meteor', keys: KH.SETS.letters, blind: true,
+    desc: '字母全部隐藏，测测你真的记住了吗。' }
+];
+
+/** 指力操固定序列（drill 模式使用，保证左右手交替） */
+KH.DRILLS = ['asdf', 'jkl;', 'fff', 'jjj', 'asdfjkl;', 'gg hh', 'aaa ;;;', 'sss lll',
+  'ddd kkk', 'fff jjj fff jjj', 'as as as', 'jl jl jl', 'df df jl jl', 'gh gh gh'];
+
+/* ---------------------------------------------------------
+   7. 指法课堂（先学后练，每课带虚拟键盘高亮 + 口诀）
+   --------------------------------------------------------- */
+KH.LESSONS = [
+  { id: 'l0', icon: '🪑', name: '坐姿与手型', keys: '', goal: '坐对了，手指才跑得动。',
+    steps: [
+      '屏幕正对鼻尖，距离约一臂长；背挺直，脚平放在地上。',
+      '手肘自然弯曲在身体两侧，手腕悬空或轻搭，不要压在桌沿上。',
+      '手指微微弯曲，像握着一个小乒乓球，用指腹（不是指尖指甲）敲键。',
+      '手腕不跟着左右移动——只有手指在动。'
+    ], tryText: '坐正，把手轻轻放在键盘上，感受一下手腕有没有悬起来。' },
+  { id: 'l1', icon: '⛰️', name: '两个小凸起：F 与 J', keys: 'fj', goal: '闭着眼睛也能找到基准位。',
+    steps: [
+      '伸出两只手的食指，摸一摸 F 键和 J 键，上面各有一条小凸起。',
+      '这两条凸起是给盲打用的“路标”，不看键盘也能把手放对。',
+      '练习：双手食指轮流按 F、J，每按一次就把食指放回凸起上。',
+      '任何时候迷路了，两只食指回到凸起，其他手指自然落下。'
+    ], tryText: 'f j f j f j f j' },
+  { id: 'l2', icon: '🏠', name: '左手四兄弟：A S D F', keys: 'asdf', goal: '左手四指各守一家。',
+    steps: [
+      '小指 A、无名指 S、中指 D、食指 F —— 从左到右依次排开。',
+      '食指 F 还额外管 G，因为它最灵活。',
+      '按哪个手指，其他手指就留在原地不动（这叫“不粘手”）。',
+      '打完立刻回到 A S D F，这就是“回家”。'
+    ], tryText: 'a s d f asdf aaa sss ddd fff' },
+  { id: 'l3', icon: '🏠', name: '右手四姊妹：J K L ;', keys: 'jkl;', goal: '右手与左手对称。',
+    steps: [
+      '食指 J、中指 K、无名指 L、小指 ;（分号）。',
+      '食指 J 还额外管 H。',
+      '右手小指很忙：它要管 ; 和 \'（引号），还有 Enter 和 P。',
+      '试着只按右手，逐个键念出手指名字：食指、中指、无名指、小指。'
+    ], tryText: 'j k l ; hjkl ;;; aaa asdf jkl;' },
+  { id: 'l4', icon: '⬆️', name: '上排键：手指往上伸', keys: 'qwert yuiop'.replace(' ', ''), goal: '伸一根手指的距离，不是抬手掌。',
+    steps: [
+      '每根手指负责“斜上方”一个键：小指 Q，无名指 W，中指 E，食指 R 和 T。',
+      '右手同理：Y U 食指，I 中指，O 无名指，P 小指。',
+      '要点：按完马上弹回基准行，手腕保持不动。',
+      '慢就是快——先保证回位，再谈速度。'
+    ], tryText: 'q w e r t y u i o p qaz wsx edc rfv tgb' },
+  { id: 'l5', icon: '⬇️', name: '下排键：手指往下滑', keys: 'zxcvbnm', goal: '下排最容易错，因为它看不见。',
+    steps: [
+      '与上排同样的斜向规律：小指 Z，无名指 X，中指 C，食指 V 和 B。',
+      '右手：N M 由食指和中指分工，M 是右手食指。',
+      '不要“整只手滑下去找”，而是从基准位伸出去。',
+      '练完下排，立刻回到 A S D F J K L ; 确认手还在原位。'
+    ], tryText: 'z x c v b n m zxc vbn mnb asdf jkl;' },
+  { id: 'l6', icon: '🔢', name: '数字排的分工', keys: '1234567890', goal: '数字不是只用食指戳！',
+    steps: [
+      '左半：1 小指、2 无名指、3 中指、4/5 食指。',
+      '右半：6/7 食指、8 中指、9 无名指、0 小指。',
+      '看虚拟键盘顶行颜色，颜色对应你的手指。',
+      '打数字时手掌不要往前推，用食指与小指的开合去够。'
+    ], tryText: '12345 67890 13579 24680 1234567890' },
+  { id: 'l7', icon: '🔠', name: 'Shift 的正确用法', keys: 'AB@#', goal: '对侧小指按 Shift，手指不打结。',
+    steps: [
+      '要打的字母在左手，就用右手小指按 Shift；在右手就用左手小指。',
+      '先按下并按住 Shift，再敲字母，最后松开 Shift。',
+      '千万别用同一个手的小指又按字母又按 Shift，那样会抽筋。',
+      '试试：左手 A + 右 Shift；右手 L + 左 Shift。'
+    ], tryText: 'Ab Cd Ef Gh Ij Kl Mn Op' },
+  { id: 'l8', icon: '🙈', name: '盲打三步法', keys: '', goal: '从“看着打”到“不看也能打”。',
+    steps: [
+      '第一步：眼睛只看屏幕，打错了也不许低头看手（错的会显示出来）。',
+      '第二步：把手放基准位，靠 F/J 凸起确认，其余手指凭记忆找键。',
+      '第三步：想不起来时看屏幕上的虚拟键盘（不低头看实体键盘）。',
+      '坚持一周，你会突然发现手指自己会去找键——这就是肌肉记忆。'
+    ], tryText: '打开设置里的“盲打模式”，把虚拟键盘字母也遮起来试试。' },
+  { id: 'l9', icon: '🏁', name: '节奏与耐力', keys: '', goal: '稳定比快更重要。',
+    steps: [
+      '匀速打：像节拍器一样，每个音之间间隔接近，不要忽快忽慢。',
+      '遇到难键不要停，宁可稍慢也要连贯。',
+      '每练 20 分钟，离开键盘活动手腕和脖子。',
+      '目标：连续 60 秒不打错、不低头，速度稳步上升。'
+    ], tryText: 'the quick brown fox jumps over the lazy dog' }
+];
+
+/* ---------------------------------------------------------
+   8. 短文库（自由修炼 / 课堂试打）
+   --------------------------------------------------------- */
+KH.TEXTS = {
+  easy: [
+    'the sun is up and i am ready to go',
+    'my dog can run and jump very high',
+    'let us read a book and then write a line',
+    'a cat sat on a mat by the door',
+    'i like milk and bread for breakfast'
+  ],
+  mid: [
+    'Practice makes perfect, so type a little every day.',
+    'Keep your fingers on the home row and do not look down.',
+    'The left hand and the right hand work together like a team.',
+    'Every key has its own finger, and every finger has its own home.'
+  ],
+  pinyin: [
+    'ma mi mu mo me', 'ba po mo fo de te ne le', 'ni li ji qi xi shi chi ri',
+    'zhong guo ren min da yi tong', 'xiao peng you ai lao dong',
+    'tian shang xing xing liang ge yan jing'
+  ]
+};
+
+/* ---------------------------------------------------------
+   9. 成就
+   --------------------------------------------------------- */
+KH.ACHV = [
+  { id: 'a-first', icon: '🎉', name: '第一步', desc: '完成任意一局', test: function (s) { return s.stats.games >= 1; } },
+  { id: 'a-star5', icon: '⭐', name: '五星光', desc: '累计 5 颗星', test: function (s) { return KH.starTotal(s) >= 5; } },
+  { id: 'a-star20', icon: '🌟', name: '星光灿烂', desc: '累计 20 颗星', test: function (s) { return KH.starTotal(s) >= 20; } },
+  { id: 'a-star54', icon: '👑', name: '通关王', desc: '全部关卡三星', test: function (s) { return KH.starTotal(s) >= KH.LEVELS.length * 3; } },
+  { id: 'a-c10', icon: '🔥', name: '十连击', desc: '单局连击 10', test: function (s) { return s.stats.bestCombo >= 10; } },
+  { id: 'a-c25', icon: '💥', name: '二十五连', desc: '单局连击 25', test: function (s) { return s.stats.bestCombo >= 25; } },
+  { id: 'a-c50', icon: '🌠', name: '五十连不断', desc: '单局连击 50', test: function (s) { return s.stats.bestCombo >= 50; } },
+  { id: 'a-w15', icon: '🐣', name: '小飞手', desc: '速度达到 15 字/分', test: function (s) { return s.stats.bestWpm >= 15; } },
+  { id: 'a-w30', icon: '🐇', name: '快手', desc: '速度达到 30 字/分', test: function (s) { return s.stats.bestWpm >= 30; } },
+  { id: 'a-w50', icon: '🚀', name: '打字火箭', desc: '速度达到 50 字/分', test: function (s) { return s.stats.bestWpm >= 50; } },
+  { id: 'a-w70', icon: '⚡', name: '闪电手指', desc: '速度达到 70 字/分', test: function (s) { return s.stats.bestWpm >= 70; } },
+  { id: 'a-perfect', icon: '💯', name: '零失误', desc: '一局 100% 正确率', test: function (s) { return s.flags.perfectGame; } },
+  { id: 'a-finger', icon: '🖐️', name: '指法规范', desc: '单局指法分 ≥ 90', test: function (s) { return s.stats.bestFinger >= 90; } },
+  { id: 'a-blind', icon: '🙈', name: '盲打入门', desc: '通关蒙眼起飞', test: function (s) { return (s.levels['6-1'] || 0) > 0; } },
+  { id: 'a-boss', icon: '🐲', name: '击败错字魔王', desc: '通关 6-3', test: function (s) { return (s.levels['6-3'] || 0) > 0; } },
+  { id: 'a-lesson', icon: '🎓', name: '毕业啦', desc: '学完全部课堂', test: function (s) { return Object.keys(s.lessons).length >= KH.LESSONS.length; } },
+  { id: 'a-streak3', icon: '📅', name: '三天打鱼', desc: '连续练习 3 天', test: function (s) { return s.stats.streak >= 3; } },
+  { id: 'a-streak7', icon: '🗓️', name: '七日坚持', desc: '连续练习 7 天', test: function (s) { return s.stats.streak >= 7; } },
+  { id: 'a-time', icon: '⏱️', name: '一小时训练', desc: '累计练习 60 分钟', test: function (s) { return s.stats.totalMs >= 60 * 60000; } },
+  { id: 'a-key26', icon: '⌨️', name: '全键达人', desc: '26 个字母都练熟', test: function (s) { return KH.masteredLetters(s) >= 26; } }
+];
+
+KH.starTotal = function (s) {
+  var n = 0, k;
+  for (k in s.levels) { n += s.levels[k]; }
+  return n;
+};
+/** 熟练度分级 0-4：练习次数与正确率综合 */
+KH.MASTERY = {
+  add: function (m, ok) {
+    var k = m || {};
+    k.n = (k.n || 0) + 1;
+    k.ok = (k.ok || 0) + (ok ? 1 : 0);
+    return k;
+  },
+  level: function (k) {
+    if (!k || !k.n) return 0;
+    var acc = k.ok / k.n;
+    if (k.n >= 25 && acc >= .95) return 4;
+    if (k.n >= 15 && acc >= .9) return 3;
+    if (k.n >= 8 && acc >= .85) return 2;
+    if (k.n >= 3) return 1;
+    return 1;
+  }
+};
+KH.masteredLetters = function (s) {
+  var n = 0, i, c;
+  for (i = 0; i < 26; i++) {
+    c = String.fromCharCode(97 + i);
+    if (KH.MASTERY.level(s.keys[c]) >= 3) n++;
+  }
+  return n;
+};
+
+</script>
+<script>
+/* =========================================================
+   js/core.js  ·  存档 / 设置 / 音效 / 工具 / 统计口径
+   ========================================================= */
+(function (KH) {
+  'use strict';
+
+  var KEY = 'kh.save.v1';
+
+  /* ---------------- 默认存档 ---------------- */
+  function blank() {
+    return {
+      v: 1,
+      name: '小英雄',
+      coins: 0,
+      created: Date.now(),
+      lastDay: '',
+      settings: {
+        sound: true, blind: false, showKb: true, fingerHint: true,
+        slow: false, strictShift: true, duration: 120, difficulty: 'mid'
+      },
+      levels: {},          // levelId -> stars(0..3)
+      best: {},            // levelId -> {score, wpm, acc}
+      lessons: {},         // lessonId -> true
+      achv: {},            // achvId -> timestamp
+      keys: {},            // char -> {n, ok}
+      fingers: {},         // fingerId -> {n, ok}
+      history: [],         // [{t, wpm, acc, mode}]
+      days: {},            // 'YYYY-MM-DD' -> minutes
+      stats: {
+        games: 0, totalMs: 0, hits: 0, miss: 0, bestCombo: 0,
+        bestWpm: 0, bestFinger: 0, streak: 0, perfectGame: false
+      },
+      flags: { perfectGame: false }
+    };
+  }
+
+  var S = blank();
+
+  function load() {
+    try {
+      var raw = localStorage.getItem(KEY);
+      if (!raw) return false;
+      var o = JSON.parse(raw);
+      if (!o || o.v !== 1) return false;
+      var m = merge(blank(), o);
+      // 就地替换，保持 KH.state 引用不变（其它模块缓存了它）
+      for (var k in S) delete S[k];
+      for (var k2 in m) S[k2] = m[k2];
+      return true;
+    } catch (e) { return false; }
+  }
+  function merge(base, over) {
+    var out = {}, k;
+    for (k in base) {
+      if (base[k] && typeof base[k] === 'object' && !Array.isArray(base[k])) {
+        out[k] = merge(base[k], (over && over[k]) || {});
+      } else {
+        out[k] = over && (k in over) ? over[k] : base[k];
+      }
+    }
+    if (over) for (k in over) { if (!(k in out)) out[k] = over[k]; }
+    return out;
+  }
+  var saveTimer = null;
+  function save() {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(function () {
+      try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* 隐私模式：本轮不持久化 */ }
+    }, 220);
+  }
+  function saveNow() {
+    try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {}
+  }
+
+  KH.state = S;
+  KH.load = load;
+  KH.save = save;
+  KH.saveNow = saveNow;
+  KH.reset = function () {
+    try { localStorage.removeItem(KEY); } catch (e) {}
+    var b = blank();
+    for (var k in S) delete S[k];
+    for (var k2 in b) S[k2] = b[k2];
+  };
+
+  /* ---------------- 日期 / 连续天数 ---------------- */
+  KH.today = function () {
+    var d = new Date();
+    return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+  };
+  function pad(n) { return n < 10 ? '0' + n : '' + n; }
+  KH.touchDay = function () {
+    var t = KH.today();
+    if (S.lastDay === t) return;
+    var y = new Date(); y.setDate(y.getDate() - 1);
+    var ys = y.getFullYear() + '-' + pad(y.getMonth() + 1) + '-' + pad(y.getDate());
+    S.stats.streak = (S.lastDay === ys) ? S.stats.streak + 1 : 1;
+    S.lastDay = t;
+    S.days[t] = S.days[t] || 0;
+  };
+  KH.addMinutes = function (min) {
+    KH.touchDay();
+    var t = KH.today();
+    S.days[t] = (S.days[t] || 0) + min;
+  };
+
+  /* ---------------- 小工具 ---------------- */
+  KH.el = function (id) { return document.getElementById(id); };
+  KH.elt = function (tag, cls, txt) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (txt != null) e.textContent = txt;
+    return e;
+  };
+  KH.clamp = function (v, a, b) { return v < a ? a : (v > b ? b : v); };
+  KH.pick = function (arr, rng) { return arr[Math.floor((rng ? rng() : Math.random()) * arr.length) % arr.length]; };
+  KH.shuffle = function (a) {
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  };
+  /** 从键集字符串取样（尽量均匀覆盖每个键） */
+  KH.keyBag = function (chars) {
+    var list = chars.replace(/\s/g, '').split('');
+    var bag = [], i = -1;
+    return {
+      next: function () {
+        if (i >= bag.length - 1) { bag = KH.shuffle(list.slice()); i = 0; }
+        else i++;
+        return bag[i];
+      },
+      has: function (c) { return list.indexOf(c) >= 0; }
+    };
+  };
+
+  /* ---------------- 打字统计口径 ---------------- */
+  /** 净速度：正确字符数 / 分钟（标准 WPM 口径 = 每分钟正确字符数） */
+  KH.speed = function (hits, ms) {
+    if (!ms) return 0;
+    return Math.round((hits / Math.max(ms, 1)) * 60000);
+  };
+  KH.wpm = function (hits, ms) {
+    if (!ms) return 0;
+    return Math.round((hits / 5 / Math.max(ms, 1)) * 60000);
+  };
+  KH.accOf = function (hits, miss) {
+    var t = hits + miss;
+    return t ? Math.round((hits / t) * 100) : 100;
+  };
+
+  /* ---------------- 音效引擎（WebAudio，无外部文件） ---------------- */
+  var AC = null, master = null;
+  function ctx() {
+    if (!AC) {
+      var C = window.AudioContext || window.webkitAudioContext;
+      if (!C) return null;
+      AC = new C();
+      master = AC.createGain();
+      master.gain.value = .28;
+      master.connect(AC.destination);
+    }
+    if (AC.state === 'suspended') AC.resume();
+    return AC;
+  }
+  function tone(o) {
+    if (!S.settings.sound) return;
+    var ac = ctx(); if (!ac) return;
+    var t0 = ac.currentTime + (o.delay || 0);
+    var osc = ac.createOscillator(), g = ac.createGain();
+    osc.type = o.type || 'sine';
+    osc.frequency.setValueAtTime(o.f, t0);
+    if (o.f2) osc.frequency.exponentialRampToValueAtTime(Math.max(o.f2, 1), t0 + o.d);
+    var vol = o.v == null ? .5 : o.v;
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(vol, t0 + .008);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + o.d);
+    osc.connect(g); g.connect(master);
+    osc.start(t0); osc.stop(t0 + o.d + .02);
+  }
+  function noise(d, vol) {
+    if (!S.settings.sound) return;
+    var ac = ctx(); if (!ac) return;
+    var n = Math.floor(ac.sampleRate * d);
+    var buf = ac.createBuffer(1, n, ac.sampleRate), ch = buf.getChannelData(0);
+    for (var i = 0; i < n; i++) ch[i] = (Math.random() * 2 - 1) * (1 - i / n);
+    var src = ac.createBufferSource(); src.buffer = buf;
+    var f = ac.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 900;
+    var g = ac.createGain(); g.gain.value = vol == null ? .3 : vol;
+    src.connect(f); f.connect(g); g.connect(master);
+    src.start();
+  }
+  var SFX = {
+    good: function (combo) {
+      var base = 660 + Math.min(combo || 0, 20) * 26;
+      tone({ f: base, f2: base * 1.5, d: .09, type: 'triangle', v: .45 });
+    },
+    great: function (combo) {
+      var b = 720 + Math.min(combo || 0, 16) * 30;
+      tone({ f: b, f2: b * 2, d: .12, type: 'square', v: .22 });
+      tone({ f: b * 1.5, d: .1, type: 'sine', v: .3, delay: .05 });
+    },
+    bad: function () {
+      tone({ f: 200, f2: 90, d: .22, type: 'sawtooth', v: .32 });
+      noise(.08, .12);
+    },
+    pop: function () { tone({ f: 520, f2: 1200, d: .1, type: 'sine', v: .35 }); noise(.05, .1); },
+    boom: function () { noise(.4, .5); tone({ f: 140, f2: 40, d: .4, type: 'sine', v: .5 }); },
+    click: function () { tone({ f: 900, d: .04, type: 'square', v: .12 }); },
+    star: function (i) { tone({ f: 700 + i * 220, d: .18, type: 'triangle', v: .4, delay: i * .16 }); },
+    win: function () { [523, 659, 784, 1047].forEach(function (f, i) { tone({ f: f, d: .22, type: 'triangle', v: .35, delay: i * .12 }); }); },
+    lose: function () { [440, 370, 294].forEach(function (f, i) { tone({ f: f, d: .3, type: 'sine', v: .34, delay: i * .16 }); }); },
+    achv: function () { [784, 988, 1175, 1568].forEach(function (f, i) { tone({ f: f, d: .16, type: 'square', v: .16, delay: i * .08 }); }); }
+  };
+  KH.sfx = SFX;
+  KH.unlockAudio = function () { ctx(); };
+
+  /* ---------------- 通用弹层控制 ---------------- */
+  KH.show = function (e) { if (e) e.hidden = false; };
+  KH.hide = function (e) { if (e) e.hidden = true; };
+  KH.toast = function (msg, kind) {
+    var wrap = KH.el('toastWrap'); if (!wrap) return;
+    var t = KH.elt('div', 'toast' + (kind ? ' ' + kind : ''), msg);
+    wrap.appendChild(t);
+    setTimeout(function () {
+      t.style.transition = '.3s'; t.style.opacity = '0'; t.style.transform = 'translateY(-10px)';
+      setTimeout(function () { t.remove(); }, 320);
+    }, 1800);
+  };
+
+  /* ---------------- 背景装饰 ---------------- */
+  KH.buildDeco = function () {
+    var box = KH.el('bgDeco'); if (!box) return;
+    var items = ['☁️', '☁️', '🎈', '⭐', '☁️', '🪁', '✨', '☁️', '🌤️', '🎹', '☁️'];
+    var html = '';
+    for (var i = 0; i < items.length; i++) {
+      var top = 4 + Math.random() * 78, dur = 30 + Math.random() * 45, del = -Math.random() * dur;
+      var sc = .6 + Math.random() * .9;
+      html += '<span class="deco' + (items[i] === '☁️' ? ' cloud' : '') + '" style="top:' + top.toFixed(1) +
+        '%;font-size:' + (34 * sc).toFixed(0) + 'px;animation-duration:' + dur.toFixed(0) +
+        's;animation-delay:' + del.toFixed(0) + 's">' + items[i] + '</span>';
+    }
+    box.innerHTML = html;   // 仅静态表情符号，无用户输入
+  };
+
+})(window.KH = window.KH || {});
+
+</script>
+<script>
+/* =========================================================
+   js/keyboard.js  ·  虚拟键盘（指法可视化）
+   可多实例：游戏屏 / 课堂 / 修炼 / 档案各一份
+   ========================================================= */
+(function (KH) {
+  'use strict';
+
+  function labelFor(p) {
+    if (p.fn) return p.a;
+    if (/^Key/.test(p.code)) return p.a.toUpperCase();
+    return p.a;
+  }
+  function altFor(p) {
+    if (p.fn) return '';
+    if (/^Key/.test(p.code)) return '';         // 字母不显示大写变体，避免拥挤
+    return p.b;
+  }
+
+  function Keyboard(container, opts) {
+    opts = opts || {};
+    this.el = container;
+    this.opts = opts;
+    this.map = {};
+    this.build();
+  }
+
+  Keyboard.prototype.build = function () {
+    var c = this.el, self = this;
+    c.innerHTML = '';
+    KH.ROWS.forEach(function (row) {
+      var r = KH.elt('div', 'kb-row');
+      row.forEach(function (code) {
+        var p = KH.BYCODE[code];
+        if (!p) return;
+        var e = KH.elt('div', 'key');
+        e.dataset.code = code;
+        e.dataset.f = p.f;
+        if (p.w > 1) e.classList.add('w-' + p.w);
+        if (p.w === 5) e.classList.add('w-space');
+        if (p.home) e.classList.add('is-home');
+        e.appendChild(KH.elt('span', 'kl', labelFor(p)));
+        var alt = altFor(p);
+        if (alt) e.appendChild(KH.elt('span', 'kn', alt));
+        if (self.opts.showFinger) e.appendChild(KH.elt('span', 'kf', KH.FINGERS[p.f].short));
+        // 点击选键（自由修炼用）
+        if (self.opts.onPick) {
+          e.addEventListener('click', function () { self.opts.onPick(p); });
+        }
+        r.appendChild(e);
+        self.map[code] = e;
+      });
+      c.appendChild(r);
+    });
+    return this;
+  };
+
+  Keyboard.prototype.clearTarget = function () {
+    var old = this.el.querySelectorAll('.is-target,.is-shiftreq');
+    for (var i = 0; i < old.length; i++) old[i].classList.remove('is-target', 'is-shiftreq');
+  };
+
+  /** 高亮下一个要按的键（含所需 Shift） */
+  Keyboard.prototype.setTarget = function (ch, strictShift) {
+    this.clearTarget();
+    var need = KH.needFor(ch);
+    if (!need) return null;
+    var e = this.map[need.code];
+    if (e) e.classList.add('is-target');
+    if (need.shift && strictShift) {
+      var se = this.map[need.shiftFinger === 'lP' ? 'ShiftLeft' : 'ShiftRight'];
+      if (se) se.classList.add('is-shiftreq', 'is-target');
+    }
+    return need;
+  };
+
+  /** 高亮一批键（课堂/预览用） */
+  Keyboard.prototype.setTargets = function (chars, cls) {
+    this.clearTarget();
+    var self = this;
+    (chars || '').split('').forEach(function (ch) {
+      var n = KH.needFor(ch);
+      if (n && self.map[n.code]) self.map[n.code].classList.add(cls || 'is-target');
+    });
+  };
+
+  Keyboard.prototype.press = function (code, down) {
+    var e = this.map[code];
+    if (e) e.classList.toggle('is-press', !!down);
+  };
+  Keyboard.prototype.flash = function (code, kind, ms) {
+    var e = this.map[code];
+    if (!e) return;
+    var cls = kind === 'good' ? 'is-good' : (kind === 'pos' ? 'is-wrongpos' : 'is-bad');
+    e.classList.add(cls);
+    setTimeout(function () { e.classList.remove(cls); }, ms || 240);
+  };
+
+  /** 盲打：隐藏字母标签，只留形状 + 手指颜色 + 基准凸点 */
+  Keyboard.prototype.setBlind = function (on) {
+    for (var code in this.map) {
+      var p = KH.BYCODE[code];
+      this.map[code].classList.toggle('is-hidden', !!(on && p && !p.fn));
+    }
+  };
+  Keyboard.prototype.setFingerLabels = function (on) {
+    var labs = this.el.querySelectorAll('.kf');
+    for (var i = 0; i < labs.length; i++) labs[i].style.display = on ? '' : 'none';
+  };
+  /** 淡出无关键 */
+  Keyboard.prototype.focusChars = function (chars) {
+    var set = {}, self = this;
+    (chars || '').split('').forEach(function (c) {
+      var n = KH.needFor(c); if (n) set[n.code] = 1;
+    });
+    set.Space = 1;
+    for (var code in this.map) {
+      this.map[code].style.opacity = (!chars || set[code]) ? '' : '.3';
+    }
+  };
+  Keyboard.prototype.clearFocus = function () {
+    for (var code in this.map) this.map[code].style.opacity = '';
+  };
+  /** 档案：熟练度热力图 */
+  Keyboard.prototype.heat = function (keys) {
+    for (var code in this.map) {
+      var p = KH.BYCODE[code], e = this.map[code];
+      e.className = e.className.replace(/is-heat\d/g, '').trim();
+      if (!p || p.fn) continue;
+      var lv = KH.MASTERY.level(keys[p.a]);
+      if (lv > 0) e.classList.add('is-heat' + lv);
+    }
+  };
+
+  var instances = {};
+  KH.Keyboard = Keyboard;
+  /** 注册/获取实例：KH.KB('game', el, opts) / KH.KB('game') */
+  KH.KB = function (name, el, opts) {
+    if (el) instances[name] = new Keyboard(el, opts);
+    return instances[name];
+  };
+
+  Keyboard.prototype.of = function (name) { return instances[name]; };
+  KH.instances = instances;
+
+  /* ---------------- 图例 ---------------- */
+  KH.legend = function (container, only) {
+    container.innerHTML = '';
+    (only || Object.keys(KH.FINGERS)).forEach(function (id) {
+      var f = KH.FINGERS[id];
+      var e = KH.elt('span', 'lg');
+      e.style.setProperty('--c', f.color);
+      e.appendChild(KH.elt('i'));
+      e.appendChild(document.createTextNode(f.name));
+      container.appendChild(e);
+    });
+  };
+
+  /* ---------------- 下一键教学文案 ---------------- */
+  KH.tipFor = function (ch, strictShift) {
+    var need = KH.needFor(ch);
+    if (!need) return { char: ch === ' ' ? '␣' : ch, finger: '本关不需要这个键', color: '#94a3b8', need: null };
+    var f = KH.FINGERS[need.finger];
+    var txt = ch === ' ' ? '任意拇指'
+      : (need.shift && strictShift ? f.name + ' ＋ ' + KH.FINGERS[need.shiftFinger].name : f.name);
+    return { char: need.shift ? String(ch).toUpperCase() : (ch === ' ' ? '␣' : ch), finger: txt, color: f.color, need: need };
+  };
+
+})(window.KH = window.KH || {});
+
+</script>
+<script>
+/* =========================================================
+   js/arcade.js  ·  画布玩法引擎
+   四种模式共用一条判定管线：meteor 陨石 / bubble 泡泡 /
+   runner 跑酷 / rhythm 节奏。文本与 Boss 模式见 typer.js
+   ========================================================= */
+(function (KH) {
+  'use strict';
+
+  var cv = null, cx = null, W = 0, H = 0, dpr = 1;
+
+  function ensureCanvas() {
+    if (cv) return;
+    cv = KH.el('arena');
+    resize();
+    window.addEventListener('resize', function () { if (G.active) resize(); });
+  }
+  function resize() {
+    if (!cv) return;
+    var r = cv.parentNode.getBoundingClientRect();
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = Math.max(320, r.width); H = Math.max(160, r.height);
+    cv.width = Math.floor(W * dpr); cv.height = Math.floor(H * dpr);
+    cx = cv.getContext('2d');
+    cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  KH.arenaSize = function () { return { w: W, h: H }; };
+
+  /* ---------------- 主题（每个世界一套配色） ---------------- */
+  var THEMES = {
+    1: { sky: ['#0b3d5c', '#1c7a8c', '#3fc1a9'], ground: '#2b8f6a', deco: '🏝️', accent: '#ffd166' },
+    2: { sky: ['#1e3a8a', '#3b82f6', '#93c5fd'], ground: '#64748b', deco: '⛰️', accent: '#a5f3fc' },
+    3: { sky: ['#3b0764', '#7c2d12', '#f59e0b'], ground: '#7c2d12', deco: '🌋', accent: '#fb923c' },
+    4: { sky: ['#0f172a', '#312e81', '#7c3aed'], ground: '#312e81', deco: '🚀', accent: '#c4b5fd' },
+    5: { sky: ['#052e16', '#14532d', '#65a30d'], ground: '#166534', deco: '🌲', accent: '#fde68a' },
+    6: { sky: ['#020617', '#1e1b4b', '#4c1d95'], ground: '#111827', deco: '🌌', accent: '#67e8f9' }
+  };
+
+  /* ---------------- 引擎 ---------------- */
+  var G = {
+    active: false, paused: false, cfg: null, mode: '',
+    ents: [], parts: [], floats: [], stars: [],
+    hits: 0, miss: 0, combo: 0, bestCombo: 0, score: 0, lives: 3,
+    t0: 0, elapsed: 0, last: 0, spawnT: 0, wordDone: 0,
+    shake: 0, flashT: 0, flashC: '#fff', entitiesKilled: 0,
+    perfect: 0, okHit: 0, leftHits: 0, rightHits: 0,
+    wrongKeys: {}, fingerStats: {}, charStats: {}, violations: 0,
+    intervalLog: [], lastKeyT: 0, raf: 0, theme: THEMES[1],
+    comboMilestone: 0
+
+    /* ======== 启动 ======== */
+    , start: function (cfg) {
+      ensureCanvas(); resize();
+      G.cfg = cfg; G.mode = cfg.mode;
+      G.ents = []; G.parts = []; G.floats = [];
+      G.hits = G.miss = G.combo = G.bestCombo = G.score = 0;
+      G.perfect = G.okHit = G.leftHits = G.rightHits = G.violations = G.wordDone = 0;
+      G.wrongKeys = {}; G.fingerStats = {}; G.charStats = {}; G.intervalLog = [];
+      G.lives = cfg.lives || 3;
+      G.endless = !!cfg.endless;
+      G.timeLimit = (cfg.time || KH.state.settings.duration || 120) * 1000;
+      if (G.endless) G.lives = 999;   // 不会因失血结束
+      G.elapsed = 0; G.last = 0; G.spawnT = 0; G.shake = 0; G.paused = false;
+      G.active = true; G.comboMilestone = 0;
+      G.theme = THEMES[cfg.world] || THEMES[1];
+      G.bag = KH.keyBag(cfg.keys);
+      G.stars = [];
+      for (var i = 0; i < 60; i++) G.stars.push({ x: Math.random(), y: Math.random() * .7, r: Math.random() * 1.8 + .4 });
+
+      // 节奏模式：预生成词队列
+      G.words = (cfg.words && cfg.words.length ? cfg.words : KH.DRILLS).slice();
+      G.wordIdx = 0;
+      G.seq = null; G.seqN = 0;
+
+      if (cv) cv.style.visibility = '';
+      loop(performance.now());
+    }
+
+    /* ======== 结束 ======== */
+    , stop: function (win) {
+      if (!G.active) return;
+      G.active = false;
+      cancelAnimationFrame(G.raf);
+      var s = G.summary(win);
+      if (G.cfg && G.cfg.onEnd) G.cfg.onEnd(s);
+    }
+
+    , summary: function (win) {
+      var ms = Math.max(G.elapsed, 300);
+      var acc = KH.accOf(G.hits, G.miss);
+      var finger = G.fingerScore(acc);
+      return {
+        win: win !== false, mode: G.mode, levelId: G.cfg && G.cfg.id,
+        hits: G.hits, miss: G.miss, acc: acc,
+        wpm: KH.wpm(G.hits, ms), speed: KH.speed(G.hits, ms),
+        score: G.score, combo: G.bestCombo, timeMs: ms,
+        finger: finger, lives: G.lives, violations: G.violations,
+        wrongKeys: G.wrongKeys, fingerStats: G.fingerStats, charStats: G.charStats,
+        perfect: G.perfect, leftHits: G.leftHits, rightHits: G.rightHits
+      };
+    }
+
+    /* 指法分（估算）：命中时机 + 双手均衡 + 准确 + 指法违规 */
+    , fingerScore: function (acc) {
+      var tot = G.hits || 1;
+      var timing = Math.round((G.perfect * 100 + G.okHit * 70) / tot);
+      var l = G.leftHits, r = G.rightHits, bal = (l + r) ? Math.round(100 * Math.min(l, r) / Math.max(l, r)) : 100;
+      var viol = G.violations ? Math.max(0, 100 - G.violations * 12) : 100;
+      return KH.clamp(Math.round(timing * .4 + acc * .25 + bal * .15 + viol * .2), 0, 100);
+    }
+
+    /* ======== 生成实体 ======== */
+    , spawn: function () {
+      var m = G.mode;
+      if (m === 'rhythm') return G.spawnNote();
+      var cap = m === 'meteor' ? 5 : (m === 'bubble' ? 5 : 3);
+      if (G.ents.length >= cap) return;
+      var ch = G.bag.next();
+      var need = KH.needFor(ch); if (!need) return;
+      var sp = (G.cfg.speed || 1) * (KH.state.settings.slow ? .62 : 1);
+      var e = { ch: ch, need: need, dead: false, rot: 0, wob: Math.random() * 6.28, i: ++G.seqN };
+      if (m === 'meteor') {
+        e.x = 60 + Math.random() * Math.max(60, W - 120);
+        e.y = -40; e.vy = (34 + Math.random() * 20) * sp; e.r = 30;
+      } else if (m === 'bubble') {
+        e.x = 60 + Math.random() * Math.max(60, W - 120);
+        e.y = H + 40; e.vy = (28 + Math.random() * 16) * sp; e.r = 30;
+      } else { // runner
+        e.lane = Math.random() < .5 ? 0 : 1;
+        e.x = W + 50; e.vy = (86 + Math.random() * 44) * sp; e.r = 32;
+      }
+      G.ents.push(e);
+    }
+
+    , spawnNote: function () {
+      // 一次只让 1-2 个音符在场，孩子不会手忙脚乱
+      var live = G.ents.filter(function (e) { return !e.dead; }).length;
+      if (live >= 2) return;
+      var word = G.words[G.wordIdx % G.words.length];
+      G.wordIdx++;
+      var sp = (G.cfg.speed || 1) * (KH.state.settings.slow ? .6 : 1);
+      var travel = 3.2 / sp;                       // 秒：飞到判定线所需时间
+      var lane = Math.random() < .5 ? -1 : 1;
+      G.ents.push({
+        ch: word[0], need: KH.needFor(word[0]), word: word, wi: 0,
+        x: W / 2 + lane * (W * .26), y: -70, tx: W / 2, ty: H - 96,
+        t: 0, travel: travel, r: 34, dead: false, i: ++G.seqN, wob: 0, rot: 0
+      });
+    }
+
+    /* ======== 判定线 / 危险线 ======== */
+    , lineY: function () {
+      var m = G.mode;
+      if (m === 'meteor') return H - 62;
+      if (m === 'bubble') return 66;
+      if (m === 'runner') return 104;               // 角色所在的竖线（x）
+      return H - 96;
+    }
+    /** 距离“该打了”还有多远（0 = 完美时机） */
+    , urgency: function (e) {
+      var m = G.mode;
+      if (m === 'meteor') return Math.abs(e.y - (H - 62));
+      if (m === 'bubble') return Math.abs(e.y - 66);
+      if (m === 'runner') return Math.abs(e.x - 104);
+      return 0;
+    }
+
+    /* ======== 键盘输入 ======== */
+    , onKey: function (ch, info) {
+      if (!G.active || G.paused) return false;
+      if (G.mode !== 'rhythm' && !G.ents.length) return false;
+
+      if (G.mode === 'rhythm') return G.hitRhythm(ch, info);
+
+      // 找出最紧急（最接近判定线）的目标
+      var best = null, bd = Infinity;
+      for (var i = 0; i < G.ents.length; i++) {
+        var e = G.ents[i];
+        if (e.dead) continue;
+        var d = G.urgency(e);
+        if (d < bd) { bd = d; best = e; }
+      }
+      if (!best) return false;
+
+      G.logInterval();
+      var want = best.ch;
+      var got = ch;
+
+      if (got === want) {
+        var d0 = G.urgency(best);
+        var perfect = d0 < (G.mode === 'runner' ? 34 : 26);
+        if (perfect) G.perfect++; else G.okHit++;
+        G.register(best.need, true, info);
+        G.hit(want, true);
+        best.dead = true;
+        G.entitiesKilled++;
+        G.hits++; G.combo++;
+        G.bestCombo = Math.max(G.bestCombo, G.combo);
+        G.score += (perfect ? 120 : 80) + G.combo * 6;
+        G.burst(best.x, best.y, perfect ? '#7CFC9B' : '#ffe066', perfect ? 22 : 14);
+        G.float(best.x, best.y, perfect ? 'PERFECT!' : 'GOOD', perfect ? 'perfect' : 'good');
+        if (perfect) KH.sfx.great(G.combo); else KH.sfx.good(G.combo);
+        if (G.combo > 0 && G.combo % 10 === 0) {
+          G.float(W / 2, H / 2, G.combo + ' 连击!', 'combo');
+          G.comboMilestone = G.combo;
+          KH.sfx.star(1); G.shake = 6;
+          G.announce('🔥 ' + G.combo + ' 连击！手指在飞！');
+        }
+        G.flashT = .06; G.flashC = 'rgba(255,255,180,.30)';
+        // 目标键交给下一个最近的实体
+        return true;
+      }
+
+      // 打错
+      G.miss++; G.combo = 0;
+      G.register(KH.needFor(got), false, info);
+      G.hit(want, false);                              // 目标键太难，记一次失误
+      G.wrongKeys[got] = (G.wrongKeys[got] || 0) + 1;
+      G.float(best.x, best.y, '✗ ' + got, 'bad');
+      G.shake = 9; G.flashT = .12; G.flashC = 'rgba(255,60,90,.28)';
+      KH.sfx.bad();
+      G.hintWrong(got, want);
+      return true;
+    }
+
+    , hitRhythm: function (ch, info) {
+      var e = null;
+      for (var i = 0; i < G.ents.length; i++) {
+        if (!G.ents[i].dead && G.ents[i].t / G.ents[i].travel < 1.02) { e = G.ents[i]; break; }
+      }
+      if (!e) { G.miss++; G.combo = 0; KH.sfx.bad(); return false; }
+      G.logInterval();
+      var want = e.word[e.wi], got = ch;
+      if (got === want) {
+        G.register(KH.needFor(want), true, info);
+        G.hit(want, true);
+        e.wi++;
+        G.hits++; G.combo++;
+        G.bestCombo = Math.max(G.bestCombo, G.combo);
+        G.score += 60 + G.combo * 4;
+        KH.sfx.good(G.combo);
+        if (e.wi >= e.word.length) {          // 词打完 → 爆开
+          e.dead = true; G.wordDone++;
+          G.perfect++;
+          G.burst(e.x, e.y, '#7CFC9B', 26);
+          G.float(e.x, e.y, e.word.toUpperCase() + '!', 'perfect');
+          KH.sfx.pop();
+        } else {
+          G.burst(e.x, e.y, '#ffe066', 8);
+        }
+        return true;
+      }
+      G.miss++; G.combo = 0;
+      var n = KH.needFor(got); if (n) G.register(n, false, info);
+      G.hit(want, false);
+      G.wrongKeys[got] = (G.wrongKeys[got] || 0) + 1;
+      G.float(e.x, e.y, '✗', 'bad');
+      G.shake = 8; KH.sfx.bad();
+      G.hintWrong(got, want);
+      return true;
+    }
+
+    , hintWrong: function (got, want) {
+      var wn = KH.needFor(want);
+      var kb = KH.KB('game'); if (kb && wn) kb.flash(wn.code, 'bad', 260);
+    }
+
+    /* 记录每个目标字符的命中/失误（弱点本的真实依据） */
+    , hit: function (c, ok) {
+      if (!c || c === ' ') return;
+      var k = KH.needFor(c); if (!k) return;
+      G.charStats[c] = KH.MASTERY.add(G.charStats[c], ok);
+    }
+
+    /* 记录该次击键的手指归属与准确性 */
+    , register: function (need, ok, info) {
+      if (!need) return;
+      var f = need.finger;
+      // Shift 用错手 → 指法违规（这是可真实检测的指法错误）
+      var viol = false;
+      if (need.shift && KH.effStrict() && info && info.shiftSide &&
+        info.shiftSide !== need.shiftFinger) { viol = true; G.violations++; }
+      var st = G.fingerStats[f] || (G.fingerStats[f] = { n: 0, ok: 0 });
+      st.n++; st.ok += ok ? 1 : 0;
+      if (f === 'lT' || f === 'rT') { /* 拇指不计左右均衡 */ }
+      else if (KH.FINGERS[f].hand === 'L') G.leftHits++; else G.rightHits++;
+      if (viol) { G.fingerToast('用另一只手的小指按 Shift ✋', 'out'); }
+    }
+
+    , logInterval: function () {
+      var t = performance.now();
+      if (G.lastKeyT && t - G.lastKeyT < 2500) G.intervalLog.push(t - G.lastKeyT);
+      G.lastKeyT = t;
+    }
+
+    /* ======== 特效 ======== */
+    , burst: function (x, y, color, n) {
+      for (var i = 0; i < n; i++) {
+        var a = Math.random() * 6.28, s = 60 + Math.random() * 260;
+        G.parts.push({ x: x, y: y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 40,
+          life: .5 + Math.random() * .5, t: 0, c: color, r: 2 + Math.random() * 4 });
+      }
+    }
+    , float: function (x, y, txt, kind) {
+      G.floats.push({ x: x, y: y, txt: txt, kind: kind, t: 0, life: .8 });
+    }
+    , announce: function (txt) { if (KH.playUI) KH.playUI.announce(txt); }
+    , fingerToast: function (txt, kind) { if (KH.playUI) KH.playUI.fingerToast(txt, kind); }
+
+    /* ======== 主循环 ======== */
+    , tick: function (dt) {
+      G.elapsed += dt * 1000;
+      var sp = KH.state.settings.slow ? .62 : 1;
+
+      // 生成
+      G.spawnT -= dt;
+      var gap = G.mode === 'rhythm' ? 1.0 : (G.mode === 'runner' ? 1.5 : 1.25);
+      gap = gap / ((G.cfg.speed || 1) * sp) * (G.mode === 'rhythm' ? 1 : 1);
+      if (G.spawnT <= 0) { G.spawn(); G.spawnT = gap * (.75 + Math.random() * .5); }
+
+      // 更新实体
+      for (var i = 0; i < G.ents.length; i++) {
+        var e = G.ents[i];
+        if (e.dead) continue;
+        e.wob += dt * 2; e.rot += dt * 1.2;
+        if (G.mode === 'meteor') {
+          e.y += e.vy * dt;
+          if (e.y > H - 26) { e.dead = true; G.fail(e, '💥 砸到地面了！'); }
+        } else if (G.mode === 'bubble') {
+          e.y -= e.vy * dt; e.x += Math.sin(e.wob) * 22 * dt;
+          if (e.y < 34) { e.dead = true; G.fail(e, '🫧 泡泡飞走啦'); }
+        } else if (G.mode === 'runner') {
+          e.x -= e.vy * dt;
+          if (e.x < 62) { e.dead = true; G.fail(e, '🚧 撞到障碍！'); }
+        } else {
+          e.t += dt;
+          var k = Math.min(e.t / e.travel, 1.05);
+          e.x = e.x + (e.tx - e.x) * Math.min(1, dt * 2.4);
+          e.y = -70 + (e.ty + 70) * k;
+          if (e.t > e.travel * 1.06) {
+            e.dead = true;
+            G.fail(e, '🎵 错过节拍');
+          }
+        }
+        if (e.x < 20) e.x = 20;
+        if (e.x > W - 20) e.x = W - 20;
+      }
+      // 清理已消灭的实体
+      G.ents = G.ents.filter(function (e) { return !e.dead; });
+
+      // 粒子
+      for (var j = G.parts.length - 1; j >= 0; j--) {
+        var p = G.parts[j]; p.t += dt;
+        if (p.t > p.life) { G.parts.splice(j, 1); continue; }
+        p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 520 * dt;
+      }
+      for (var k2 = G.floats.length - 1; k2 >= 0; k2--) {
+        var f = G.floats[k2]; f.t += dt; f.y -= 46 * dt;
+        if (f.t > f.life) G.floats.splice(k2, 1);
+      }
+      if (G.shake > 0) G.shake = Math.max(0, G.shake - dt * 34);
+      if (G.flashT > 0) G.flashT -= dt;
+
+      // 目标键提示
+      G.updateTarget();
+
+      // 进度条
+      if (KH.playUI) {
+        if (G.endless) {
+          var pct = KH.clamp(Math.round(G.elapsed / G.timeLimit * 100), 0, 100);
+          var secs = Math.max(0, Math.ceil((G.timeLimit - G.elapsed) / 1000));
+          KH.playUI.setGoal(G.hits, 0, pct, secs + ' 秒');
+        } else {
+          var nd = (G.cfg.goal && G.cfg.goal.need) || 20;
+          var dn = G.mode === 'rhythm' ? G.wordDone : G.hits;
+          KH.playUI.setGoal(dn, nd, Math.round(dn / nd * 100));
+        }
+      }
+
+      // 通关 / 失败
+      if (G.endless) {
+        if (G.elapsed >= G.timeLimit) { G.draw(); G.stop(true); return; }
+      } else {
+        var need = (G.cfg.goal && G.cfg.goal.need) || 20;
+        var done = G.mode === 'rhythm' ? G.wordDone : G.hits;
+        if (done >= need) { G.draw(); G.stop(true); return; }
+        if (G.lives <= 0) { G.draw(); G.stop(false); return; }
+      }
+    }
+
+    , fail: function (e, msg) {
+      G.lives--; G.combo = 0; G.miss++;
+      if (e.ch) G.wrongKeys[e.ch] = (G.wrongKeys[e.ch] || 0) + 1;
+      G.burst(e.x, e.y, '#ff6b81', 18);
+      G.float(e.x, e.y, msg, 'bad');
+      G.shake = 12; G.flashT = .16; G.flashC = 'rgba(255,50,80,.3)';
+      KH.sfx.boom();
+      if (KH.playUI) KH.playUI.setLives(G.lives);
+    }
+
+    , updateTarget: function () {
+      var kb = KH.KB('game');
+      var target = null;
+      if (G.mode === 'rhythm') {
+        for (var i = 0; i < G.ents.length; i++) {
+          if (!G.ents[i].dead) { var e = G.ents[i]; target = e.word[e.wi]; break; }
+        }
+      } else {
+        var bd = Infinity;
+        for (var j = 0; j < G.ents.length; j++) {
+          if (G.ents[j].dead) continue;
+          var d = G.urgency(G.ents[j]);
+          if (d < bd) { bd = d; target = G.ents[j].ch; }
+        }
+      }
+      if (KH.playUI) KH.playUI.setNext(target, target);
+      if (kb && target) kb.setTarget(target, KH.effStrict());
+      else if (kb && !target) kb.clearTarget();
+    }
+
+    /* ======== 绘制 ======== */
+    , draw: function () {
+      if (!cx) return;
+      var t = G.theme;
+      cx.save();
+      if (G.shake > 0) cx.translate((Math.random() - .5) * G.shake, (Math.random() - .5) * G.shake);
+
+      // 天空
+      var g = cx.createLinearGradient(0, 0, 0, H);
+      g.addColorStop(0, t.sky[0]); g.addColorStop(.55, t.sky[1]); g.addColorStop(1, t.sky[2]);
+      cx.fillStyle = g; cx.fillRect(0, 0, W, H);
+
+      // 星星/装饰
+      cx.fillStyle = 'rgba(255,255,255,.75)';
+      for (var i = 0; i < G.stars.length; i++) {
+        var s = G.stars[i];
+        var tw = .5 + .5 * Math.sin((G.elapsed / 400) + i);
+        cx.globalAlpha = .18 + tw * .5;
+        cx.beginPath(); cx.arc(s.x * W, s.y * H, s.r, 0, 6.283); cx.fill();
+      }
+      cx.globalAlpha = 1;
+      cx.font = '30px serif'; cx.textAlign = 'center'; cx.textBaseline = 'middle';
+      cx.globalAlpha = .3;
+      cx.fillText(t.deco, W * .12, H * .2 + Math.sin(G.elapsed / 900) * 8);
+      cx.fillText(t.deco, W * .88, H * .3 + Math.cos(G.elapsed / 1100) * 10);
+      cx.globalAlpha = 1;
+
+      if (G.mode === 'runner') drawGround();
+      drawLine();
+
+      // 实体
+      for (var e2 = 0; e2 < G.ents.length; e2++) {
+        var e = G.ents[e2];
+        if (e.dead) continue;
+        if (G.mode === 'rhythm') drawNote(e);
+        else if (G.mode === 'bubble') drawBubble(e);
+        else if (G.mode === 'runner') drawObs(e);
+        else drawMeteor(e);
+      }
+
+      // 粒子
+      for (var j = 0; j < G.parts.length; j++) {
+        var p = G.parts[j], a = 1 - p.t / p.life;
+        cx.globalAlpha = Math.max(a, 0);
+        cx.fillStyle = p.c;
+        cx.beginPath(); cx.arc(p.x, p.y, p.r * a + .5, 0, 6.283); cx.fill();
+      }
+      cx.globalAlpha = 1;
+
+      // 主角（跑酷）
+      if (G.mode === 'runner') drawHero();
+
+      // 飘字
+      for (var k = 0; k < G.floats.length; k++) {
+        var f = G.floats[k], fa = 1 - f.t / f.life;
+        cx.globalAlpha = Math.max(fa, 0);
+        cx.font = '900 ' + (f.kind === 'combo' ? 34 : 24) + 'px ' + FONT;
+        cx.lineWidth = 5; cx.strokeStyle = 'rgba(0,0,0,.45)';
+        cx.strokeText(f.txt, f.x, f.y);
+        cx.fillStyle = f.kind === 'bad' ? '#ff6b81' : (f.kind === 'combo' ? '#ffb703' : (f.kind === 'perfect' ? '#7CFC9B' : '#ffe066'));
+        cx.fillText(f.txt, f.x, f.y);
+      }
+      cx.globalAlpha = 1;
+
+      // 命中闪屏
+      if (G.flashT > 0) { cx.fillStyle = G.flashC; cx.fillRect(0, 0, W, H); }
+
+      // 连击火焰条
+      if (G.combo >= 5) {
+        var bw = Math.min(W - 40, 220 + G.combo * 6);
+        cx.fillStyle = 'rgba(0,0,0,.3)';
+        rr(W / 2 - bw / 2, 12, bw, 26, 13); cx.fill();
+        cx.fillStyle = '#ffb703';
+        cx.font = '900 16px ' + FONT;
+        cx.fillText('🔥 连击 × ' + G.combo + '   分数 ×' + (1 + Math.min(G.combo, 50) / 50).toFixed(1), W / 2, 26);
+      }
+      cx.restore();
+    }
+  };
+
+  var FONT = '"Trebuchet MS","Segoe UI",sans-serif';
+
+  function rr(x, y, w, h, r) {
+    cx.beginPath();
+    cx.moveTo(x + r, y);
+    cx.arcTo(x + w, y, x + w, y + h, r);
+    cx.arcTo(x + w, y + h, x, y + h, r);
+    cx.arcTo(x, y + h, x, y, r);
+    cx.arcTo(x, y, x + w, y, r);
+    cx.closePath();
+  }
+
+  function drawLine() {
+    var y = G.lineY();
+    if (G.mode === 'runner') {
+      cx.save();
+      cx.strokeStyle = 'rgba(255,255,255,.85)'; cx.lineWidth = 4; cx.setLineDash([10, 8]);
+      cx.beginPath(); cx.moveTo(104, 40); cx.lineTo(104, H - 30); cx.stroke();
+      cx.restore();
+      cx.fillStyle = 'rgba(255,255,255,.7)'; cx.font = '700 12px ' + FONT;
+      cx.textAlign = 'center'; cx.fillText('打击线', 104, 30);
+      return;
+    }
+    cx.save();
+    cx.strokeStyle = 'rgba(255,255,255,.7)'; cx.lineWidth = 4; cx.setLineDash([12, 10]);
+    cx.beginPath(); cx.moveTo(0, y); cx.lineTo(W, y); cx.stroke();
+    cx.restore();
+    cx.fillStyle = 'rgba(255,255,255,.65)';
+    cx.font = '700 12px ' + FONT; cx.textAlign = 'left';
+    cx.fillText(G.mode === 'bubble' ? '☝️ 到这里就要打' : '🎯 到这里就要打', 10, y - 8);
+  }
+
+  function drawGround() {
+    var g = cx.createLinearGradient(0, H - 90, 0, H);
+    g.addColorStop(0, G.theme.ground); g.addColorStop(1, 'rgba(0,0,0,.55)');
+    cx.fillStyle = g; cx.fillRect(0, H - 90, W, 90);
+    cx.fillStyle = 'rgba(255,255,255,.12)';
+    var off = (G.elapsed / 12) % 60;
+    for (var x = -off; x < W; x += 60) cx.fillRect(x, H - 90, 30, 6);
+  }
+
+  function drawHero() {
+    var bob = Math.sin(G.elapsed / 120) * 4;
+    cx.font = '44px serif'; cx.textAlign = 'center';
+    cx.fillText(G.lives > 1 ? '🦸' : '😵', 62, H - 56 + bob);
+  }
+
+  /** 键帽风格实体 */
+  function keyCap(e, label, color, size) {
+    var s = size || e.r;
+    cx.save();
+    cx.translate(e.x, e.y);
+    if (G.mode === 'meteor') cx.rotate(Math.sin(e.wob) * .12);
+    // 阴影
+    cx.fillStyle = 'rgba(0,0,0,.28)';
+    rr(-s, -s * .8 + 5, s * 2, s * 1.6, 12); cx.fill();
+    // 键帽
+    var g = cx.createLinearGradient(0, -s, 0, s);
+    g.addColorStop(0, '#ffffff'); g.addColorStop(1, color);
+    cx.fillStyle = g;
+    rr(-s, -s * .8, s * 2, s * 1.6, 12); cx.fill();
+    cx.lineWidth = 3.5; cx.strokeStyle = '#1d2a44'; cx.stroke();
+    // 手指色条
+    cx.fillStyle = color;
+    rr(-s, -s * .8 - 8, s * 2, 7, 4); cx.fill();
+    // 字符
+    cx.fillStyle = '#16233d';
+    cx.font = '900 ' + Math.round(s * .95) + 'px ' + FONT;
+    cx.textAlign = 'center'; cx.textBaseline = 'middle';
+    cx.fillText(label, 0, 2);
+    cx.restore();
+  }
+
+  function fingerColor(need) { return need ? KH.FINGERS[need.finger].color : '#94a3b8'; }
+
+  function drawMeteor(e) {
+    // 火尾
+    cx.save();
+    var g = cx.createLinearGradient(e.x, e.y - 70, e.x, e.y);
+    g.addColorStop(0, 'rgba(255,180,40,0)'); g.addColorStop(1, 'rgba(255,140,40,.55)');
+    cx.fillStyle = g;
+    cx.beginPath(); cx.moveTo(e.x - 14, e.y - 20); cx.lineTo(e.x, e.y - 78); cx.lineTo(e.x + 14, e.y - 20);
+    cx.closePath(); cx.fill();
+    cx.restore();
+    keyCap(e, e.ch.toUpperCase(), fingerColor(e.need));
+    if (e.need && e.need.shift) {
+      cx.font = '700 13px ' + FONT; cx.fillStyle = '#fff'; cx.textAlign = 'center';
+      cx.fillText('⇧ Shift', e.x, e.y - 34);
+    }
+  }
+
+  function drawBubble(e) {
+    cx.save();
+    cx.beginPath(); cx.arc(e.x, e.y, e.r, 0, 6.283);
+    var g = cx.createRadialGradient(e.x - 10, e.y - 12, 4, e.x, e.y, e.r);
+    g.addColorStop(0, 'rgba(255,255,255,.95)');
+    g.addColorStop(.45, fingerColor(e.need) + 'cc');
+    g.addColorStop(1, fingerColor(e.need));
+    cx.fillStyle = g; cx.fill();
+    cx.lineWidth = 3; cx.strokeStyle = '#1d2a44'; cx.stroke();
+    cx.beginPath(); cx.ellipse(e.x - 11, e.y - 13, 6, 4, -.6, 0, 6.283);
+    cx.fillStyle = 'rgba(255,255,255,.9)'; cx.fill();
+    cx.fillStyle = '#16233d'; cx.font = '900 ' + Math.round(e.r) + 'px ' + FONT;
+    cx.textAlign = 'center'; cx.textBaseline = 'middle';
+    cx.fillText(e.ch === ' ' ? '␣' : e.ch.toUpperCase(), e.x, e.y + 2);
+    cx.restore();
+  }
+
+  function drawObs(e) {
+    var laneY = e.lane ? H - 58 : H - 108;
+    e.y = laneY;
+    cx.save();
+    cx.fillStyle = 'rgba(0,0,0,.25)';
+    cx.beginPath(); cx.ellipse(e.x, laneY + 26, 26, 7, 0, 0, 6.283); cx.fill();
+    var g = cx.createLinearGradient(e.x, laneY - 26, e.x, laneY + 26);
+    g.addColorStop(0, '#fff'); g.addColorStop(1, fingerColor(e.need));
+    cx.fillStyle = g;
+    rr(e.x - 28, laneY - 26, 56, 52, 12); cx.fill();
+    cx.lineWidth = 3.5; cx.strokeStyle = '#1d2a44'; cx.stroke();
+    cx.fillStyle = '#16233d'; cx.font = '900 26px ' + FONT;
+    cx.textAlign = 'center'; cx.textBaseline = 'middle';
+    cx.fillText(e.ch.toUpperCase(), e.x, laneY + 1);
+    cx.restore();
+  }
+
+  function drawNote(e) {
+    var k = Math.min(e.t / e.travel, 1);
+    var doneRatio = e.wi / e.word.length;
+    // 节拍虚线
+    cx.save();
+    cx.globalAlpha = .5; cx.strokeStyle = '#fff'; cx.lineWidth = 2; cx.setLineDash([6, 8]);
+    cx.beginPath(); cx.moveTo(e.x, e.y); cx.lineTo(e.tx, G.lineY()); cx.stroke();
+    cx.restore();
+    // 判定框
+    cx.save();
+    var pulse = 1 + Math.sin(G.elapsed / 160) * .04;
+    cx.strokeStyle = 'rgba(255,255,255,.9)'; cx.lineWidth = 3;
+    cx.setLineDash([9, 7]);
+    rr(e.tx - 62 * pulse, G.lineY() - 34 * pulse, 124 * pulse, 68 * pulse, 16);
+    cx.stroke();
+    cx.restore();
+    // 音符卡
+    var w = Math.max(58, e.word.length * 22 + 26);
+    cx.save();
+    cx.translate(e.x, e.y);
+    cx.fillStyle = 'rgba(0,0,0,.3)'; rr(-w / 2, -28 + 5, w, 56, 16); cx.fill();
+    var g = cx.createLinearGradient(0, -28, 0, 28);
+    g.addColorStop(0, '#fff'); g.addColorStop(1, k > .82 ? '#ffe066' : '#cfe9ff');
+    cx.fillStyle = g; rr(-w / 2, -28, w, 56, 16); cx.fill();
+    cx.lineWidth = 3.5; cx.strokeStyle = '#1d2a44'; cx.stroke();
+    // 已打部分着色
+    cx.textAlign = 'center'; cx.textBaseline = 'middle';
+    cx.font = '900 24px ' + FONT;
+    var total = e.word, wid = cx.measureText(total).width, sx = -wid / 2;
+    for (var i = 0; i < total.length; i++) {
+      var cw = cx.measureText(total[i]).width;
+      cx.fillStyle = i < e.wi ? '#15803d' : (i === e.wi ? '#b45309' : '#64748b');
+      cx.textAlign = 'left';
+      cx.fillText(total[i], sx, 1);
+      if (i === e.wi) {
+        cx.fillStyle = 'rgba(255,200,40,.35)';
+        cx.fillRect(sx - 2, -16, cw + 4, 32);
+        cx.fillStyle = '#16233d';
+        cx.fillText(total[i], sx, 1);
+      }
+      sx += cw;
+    }
+    cx.textAlign = 'center';
+    cx.fillStyle = fingerColor(KH.needFor(e.word[e.wi]));
+    rr(-w / 2, -34, w * doneRatio, 5, 3); cx.fill();
+    cx.restore();
+  }
+
+  /* ---------------- 循环 ---------------- */
+  function loop(ts) {
+    if (!G.active) return;
+    G.raf = requestAnimationFrame(loop);
+    if (!G.last) G.last = ts;
+    var dt = Math.min((ts - G.last) / 1000, .05);
+    G.last = ts;
+    if (G.paused) return;
+    G.tick(dt);
+    if (!G.active) return;
+    G.draw();
+  }
+
+  KH.Game = G;
+  KH.stopGame = function () { if (G.active) G.stop(false); };
+  KH.arenaVisible = function (on) { if (cv) cv.style.visibility = on ? '' : 'hidden'; };
+
+})(window.KH = window.KH || {});
+
+</script>
+<script>
+/* =========================================================
+   js/typer.js  ·  课文 / Boss 打字模式（DOM 逐字着色）
+   与 arcade.js 共用 HUD、结算、成就接口
+   ========================================================= */
+(function (KH) {
+  'use strict';
+
+  var T = {
+    active: false, paused: false, cfg: null,
+    chars: [], idx: 0, hits: 0, miss: 0, combo: 0, bestCombo: 0, score: 0,
+    t0: 0, elapsed: 0, lives: 3, fingerStats: {}, wrongKeys: {}, charStats: {},
+    violations: 0, leftHits: 0, rightHits: 0, perfect: 0, okHit: 0,
+    lastKeyT: 0, intervalLog: [], isBoss: false, bossHp: 100
+
+    , start: function (cfg) {
+      T.cfg = cfg; T.isBoss = cfg.mode === 'boss';
+      T.chars = []; T.idx = 0; T.hits = T.miss = T.combo = T.bestCombo = T.score = 0;
+      T.fingerStats = {}; T.wrongKeys = {}; T.charStats = {}; T.violations = 0;
+      T.leftHits = T.rightHits = T.perfect = T.okHit = 0;
+      T.elapsed = 0; T.t0 = performance.now(); T.lastKeyT = 0; T.intervalLog = [];
+      T.lives = cfg.lives || (T.isBoss ? 5 : 3);
+      T.bossHp = 100;
+      T.paused = false; T.active = true;
+
+      // 组装文本
+      var texts = cfg.texts && cfg.texts.length ? cfg.texts : KH.TEXTS.easy;
+      var s;
+      if (T.isBoss) s = texts.join(' ');
+      else s = KH.pick(texts.slice());
+      T.text = s;
+      T.render();
+      if (KH.playUI) { KH.playUI.setLives(T.lives); KH.playUI.showText(true); }
+      var bb = KH.el('bossBar');
+      if (bb) bb.hidden = !T.isBoss;
+      if (T.isBoss) {
+        var bn = KH.el('bossName'); if (bn) bn.textContent = cfg.bossName || '错字魔王';
+        T.updateBoss();
+      }
+      T.updateTarget();
+      T.updateProgress();
+    }
+
+    , render: function () {
+      var box = KH.el('typeText'); if (!box) return;
+      box.innerHTML = '';
+      T.chars = [];
+      for (var i = 0; i < T.text.length; i++) {
+        var ch = T.text[i];
+        var sp = KH.elt('span', 'ch' + (ch === ' ' ? ' space' : ''), ch === ' ' ? ' ' : ch);
+        box.appendChild(sp);
+        T.chars.push({ ch: ch, el: sp, state: 0 });   // 0待打 1对 2错
+      }
+      if (T.chars[0]) T.chars[0].el.classList.add('cur');
+    }
+
+    , onKey: function (ch, info) {
+      if (!T.active || T.paused) return false;
+      if (T.idx >= T.chars.length) return false;
+      var now = performance.now();
+      if (T.lastKeyT && now - T.lastKeyT < 2500) T.intervalLog.push(now - T.lastKeyT);
+      T.lastKeyT = now;
+
+      var cell = T.chars[T.idx];
+      var want = cell.ch, got = (ch || '');
+      var need = KH.needFor(want);
+
+      // Backspace 不允许回退改分（养成一次打对的习惯），只作忽略
+      if (got === '\b') return true;
+
+      if (got === want) {
+        cell.state = 1; cell.el.classList.remove('cur'); cell.el.classList.add('done');
+        var fast = T.lastGap() && T.lastGap() < 900;
+        if (fast) T.perfect++; else T.okHit++;
+        T.hits++; T.combo++; T.bestCombo = Math.max(T.bestCombo, T.combo);
+        T.score += (fast ? 40 : 26) + Math.min(T.combo, 40) * 2;
+        T.register(need, true, info);
+        T.hit(want, true);
+        if (need) KH.KB('game') && KH.KB('game').flash(need.code, 'good', 200);
+        if (T.combo > 0 && T.combo % 10 === 0 && KH.playUI) KH.playUI.announce('🔥 ' + T.combo + ' 连击！');
+        KH.sfx.good(T.combo);
+        if (T.isBoss) { T.bossHp = Math.max(0, 100 - (T.hits / T.chars.length) * 100); T.updateBoss(); }
+        T.idx++;
+      } else {
+        cell.state = 2; cell.el.classList.remove('cur'); cell.el.classList.add('fix');
+        T.miss++; T.combo = 0;
+        T.register(need, false, info);
+        var wn = KH.needFor(got); T.register(wn, false, info);
+        T.hit(want, false);
+        T.wrongKeys[got] = (T.wrongKeys[got] || 0) + 1;
+        KH.sfx.bad();
+        if (KH.playUI) KH.playUI.flashArena('bad');
+        if (need && KH.KB('game')) KH.KB('game').flash(need.code, 'bad', 260);
+        // 打错前进一格（把错的标记保留为红色），Boss 模式扣血
+        if (T.isBoss) { T.bossHp = Math.min(100, T.bossHp + 2); T.updateBoss(); }
+        T.lives--; if (KH.playUI) KH.playUI.setLives(T.lives);
+        T.idx++;
+        if (T.lives <= 0 && T.isBoss) { T.stop(false); return true; }
+      }
+      // 光标
+      if (T.idx >= T.chars.length) { T.stop(T.acc() >= (T.cfg.goal.acc || 70)); return true; }
+      T.chars[T.idx].el.classList.add('cur');
+      T.ensureVisible();
+      T.updateTarget();
+      T.updateProgress();
+      return true;
+    }
+
+    , lastGap: function () { return T.intervalLog[T.intervalLog.length - 1]; }
+
+    , hit: function (c, ok) {
+      if (!c || c === ' ') return;
+      if (!KH.needFor(c)) return;
+      T.charStats[c] = KH.MASTERY.add(T.charStats[c], ok);
+    }
+
+    , register: function (need, ok, info) {
+      if (!need) return;
+      var f = need.finger;
+      var viol = false;
+      if (need.shift && KH.effStrict() && info && info.shiftSide &&
+        info.shiftSide !== need.shiftFinger) { viol = true; T.violations++; }
+      var st = T.fingerStats[f] || (T.fingerStats[f] = { n: 0, ok: 0 });
+      st.n++; st.ok += ok ? 1 : 0;
+      if (f !== 'lT' && f !== 'rT') {
+        if (KH.FINGERS[f].hand === 'L') T.leftHits++; else T.rightHits++;
+      }
+      if (viol && KH.playUI) KH.playUI.fingerToast('用另一只手的小指按 Shift ✋', 'out');
+    }
+
+    , updateTarget: function () {
+      if (T.idx >= T.chars.length) return;
+      var ch = T.chars[T.idx].ch;
+      var kb = KH.KB('game');
+      if (kb) kb.setTarget(ch, KH.effStrict());
+      if (KH.playUI) KH.playUI.setNext(ch, ch);
+    }
+
+    , ensureVisible: function () {
+      var cell = T.chars[T.idx];
+      if (cell && cell.el && cell.el.scrollIntoView) {
+        cell.el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      }
+    }
+
+    , updateProgress: function () {
+      if (!KH.playUI) return;
+      var total = T.chars.length, p = Math.round((T.idx / total) * 100);
+      KH.playUI.setGoal(T.idx, total, p);
+    }
+
+    , updateBoss: function () {
+      var f = KH.el('bossFill'); if (f) f.style.width = T.bossHp + '%';
+    }
+
+    , acc: function () { return KH.accOf(T.hits, T.miss); }
+
+    , tick: function () {
+      if (!T.active || T.paused) return;
+      T.elapsed = performance.now() - T.t0;
+      if (KH.playUI) KH.playUI.tickLive(T.live());
+    }
+
+    , live: function () {
+      var acc = T.acc();
+      var sp = Math.max(T.elapsed, 1);
+      return {
+        combo: T.combo, score: T.score, acc: acc,
+        wpm: KH.wpm(T.hits, sp), speed: KH.speed(T.hits, sp)
+      };
+    }
+
+    , stop: function (win) {
+      if (!T.active) return;
+      T.active = false;
+      var s = T.summary(win);
+      if (T.cfg && T.cfg.onEnd) T.cfg.onEnd(s);
+    }
+
+    , summary: function (win) {
+      var ms = Math.max(T.elapsed, 300);
+      var acc = T.acc();
+      return {
+        win: win !== false, mode: T.cfg.mode, levelId: T.cfg.id,
+        hits: T.hits, miss: T.miss, acc: acc,
+        wpm: KH.wpm(T.hits, ms), speed: KH.speed(T.hits, ms),
+        score: T.score, combo: T.bestCombo, timeMs: ms,
+        finger: T.fingerScore(acc), lives: T.lives, violations: T.violations,
+        wrongKeys: T.wrongKeys, fingerStats: T.fingerStats, charStats: T.charStats,
+        perfect: T.perfect, leftHits: T.leftHits, rightHits: T.rightHits,
+        doneAll: T.idx >= T.chars.length
+      };
+    }
+
+    , fingerScore: function (acc) {
+      var tot = T.hits || 1;
+      var timing = Math.round((T.perfect * 100 + T.okHit * 72) / tot);
+      var l = T.leftHits, r = T.rightHits;
+      var bal = (l + r) ? Math.round(100 * Math.min(l, r) / Math.max(l, r)) : 100;
+      var viol = T.violations ? Math.max(0, 100 - T.violations * 10) : 100;
+      return KH.clamp(Math.round(timing * .35 + acc * .3 + bal * .15 + viol * .2), 0, 100);
+    }
+  };
+
+  KH.Typer = T;
+
+})(window.KH = window.KH || {});
+
+</script>
+<script>
+/* =========================================================
+   js/screens.js  ·  路由 / playUI(HUD 胶水) / 关卡编排 / 结算
+                     / 地图 / 课堂 / 修炼 / 档案 渲染
+   ========================================================= */
+(function (KH) {
+  'use strict';
+
+  var S = KH.state;
+
+  /* ---------------- 路由 ---------------- */
+  var screens = ['boot', 'map', 'play', 'result', 'lesson', 'dojo', 'profile'];
+  var current = 'boot';
+  function go(id) {
+    screens.forEach(function (s) {
+      var e = KH.el('sc-' + s);
+      if (e) e.classList.toggle('is-active', s === id);
+    });
+    current = id;
+    var nav = document.querySelectorAll('.mainnav .navbtn');
+    for (var i = 0; i < nav.length; i++) {
+      nav[i].classList.toggle('is-active', nav[i].dataset.goto === id);
+    }
+    if (id === 'map') renderMap();
+    if (id === 'lesson') renderLessons();
+    if (id === 'dojo') renderDojo();
+    if (id === 'profile') renderProfile();
+    window.scrollTo(0, 0);
+  }
+  KH.go = go;
+  KH.current = function () { return current; };
+
+  /* ---------------- 难度选择器 ---------------- */
+  // 构建一组难度按钮到容器
+  function buildSeg(container, onPick) {
+    if (!container) return;
+    container.innerHTML = '';
+    KH.DIFF_ORDER.forEach(function (id) {
+      var d = KH.DIFFS[id];
+      var b = KH.elt('button', 'segbtn');
+      b.dataset.diff = id;
+      b.appendChild(KH.elt('span', 'seg-ico', d.icon));
+      b.appendChild(KH.elt('span', 'seg-name', d.name));
+      b.appendChild(KH.elt('span', 'seg-tag', d.tag));
+      if (d.desc) b.appendChild(KH.elt('span', 'seg-desc', d.desc));
+      b.addEventListener('click', function () {
+        KH.setDifficulty(id);
+        if (onPick) onPick(id);
+      });
+      container.appendChild(b);
+    });
+    syncSeg(container);
+  }
+  function syncSeg(container) {
+    if (!container) return;
+    var bs = container.querySelectorAll('.segbtn');
+    for (var i = 0; i < bs.length; i++) {
+      bs[i].classList.toggle('is-on', bs[i].dataset.diff === S.settings.difficulty);
+    }
+  }
+  KH.setDifficulty = function (id) {
+    if (!KH.DIFFS[id]) return;
+    S.settings.difficulty = id;
+    KH.save();
+    KH.sfx.click();
+    KH.refreshTop();   // 同步顶栏 chip 与所有选择器高亮
+  };
+  /* 启动时构建一次难度选择器 */
+  KH.buildDiffPickers = function () {
+    var bd = KH.el('bootDiff'); if (bd) buildSeg(bd);
+    var sd = KH.el('setDiff'); if (sd) buildSeg(sd);
+  };
+
+  /* ---------------- 顶栏刷新 ---------------- */
+  KH.refreshTop = function () {
+    KH.el('valCoins').textContent = S.coins;
+    KH.el('valStreak').textContent = S.stats.streak;
+    KH.el('btnSound').classList.toggle('is-off', !S.settings.sound);
+    KH.el('btnSound').textContent = S.settings.sound ? '🔊' : '🔇';
+    var vd = KH.el('valDiff');
+    if (vd) { var d = KH.diff(); vd.textContent = d.name; KH.el('chipDiff').title = '当前难度：' + d.name + '（' + d.tag + '）' + d.desc; }
+    var pn = KH.el('pfName'); if (pn) pn.textContent = S.name || '小英雄';
+    var pi = KH.el('playerName'); if (pi && document.activeElement !== pi) pi.value = S.name || '';
+    // 难度选择器高亮
+    syncSeg(KH.el('bootDiff')); syncSeg(KH.el('setDiff'));
+  };
+
+  /* =========================================================
+     游戏屏胶水：把 arcade / typer 的 UI 需求接到 DOM
+     ========================================================= */
+  var liveTimer = null;
+  var activeStrict = KH.state.settings.strictShift;
+  KH.effStrict = function () { return activeStrict; };
+  KH.playUI = {
+    setLives: function (n) {
+      var box = KH.el('hudLives'); if (!box) return;
+      if (n >= 99) { box.innerHTML = '<span class="life">❤️</span><span style="font-size:13px;font-weight:800;color:#5a6b8c"> 自由模式·不会失败</span>'; return; }
+      var max = Math.max(n, activeLivesMax || 3);
+      var html = '';
+      for (var i = 0; i < max; i++) html += '<span class="life' + (i < n ? '' : ' lost') + '">❤️</span>';
+      box.innerHTML = html;
+    },
+    setGoal: function (done, total, pct, label) {
+      var f = KH.el('goalFill'), t = KH.el('goalTxt');
+      if (f) f.style.width = KH.clamp(pct, 0, 100) + '%';
+      if (t) t.textContent = label != null ? label : (done + ' / ' + total);
+    },
+    setNext: function (ch, want) {
+      var cc = KH.el('nkChar'), cf = KH.el('nkFinger');
+      if (!cc) return;
+      if (!ch) { cc.textContent = '·'; cf.textContent = '—'; cf.style.background = '#94a3b8'; return; }
+      var tip = KH.tipFor(ch, activeStrict);
+      cc.textContent = tip.char;
+      cf.textContent = tip.finger;
+      cf.style.background = S.settings.fingerHint ? tip.color : '#94a3b8';
+    },
+    tickLive: function (lv) {
+      setStat('statCombo', '🔥 ' + lv.combo);
+      KH.el('statCombo').classList.toggle('big', lv.combo >= 10);
+      setStat('statScore', lv.score);
+      setStat('statSpeed', lv.wpm + ' <small>字/分</small>');
+      setStat('statAcc', lv.acc + '<small>%</small>');
+    },
+    showText: function (on) { var t = KH.el('textLayer'); if (t) t.hidden = !on; },
+    announce: function (txt) { judge(txt, 'combo'); },
+    fingerToast: function (txt, kind) {
+      var box = KH.el('fingerToast'); if (!box) return;
+      var e = KH.elt('div', 'ftip ' + (kind || ''), txt);
+      box.appendChild(e);
+      setTimeout(function () { e.style.transition = '.4s'; e.style.opacity = '0'; setTimeout(function () { e.remove(); }, 400); }, 1400);
+    },
+    flashArena: function () { }
+  };
+  function setStat(id, html) { var e = KH.el(id); if (e) e.innerHTML = html; }
+  function judge(txt, kind) {
+    var box = KH.el('judgeToast'); if (!box) return;
+    var e = KH.elt('div', 'jt ' + (kind || ''), txt);
+    e.style.left = (20 + Math.random() * 55) + '%';
+    e.style.top = (28 + Math.random() * 30) + '%';
+    box.appendChild(e);
+    setTimeout(function () { e.remove(); }, 800);
+  }
+  var activeLivesMax = 3;
+
+  /* =========================================================
+     关卡编排
+     ========================================================= */
+  var pending = null;   // 当前关卡配置
+  function isTextMode(m) { return m === 'text' || m === 'boss'; }
+
+  /* ---------------- 难度 ---------------- */
+  KH.diff = function () { return KH.DIFFS[S.settings.difficulty] || KH.DIFFS.mid; };
+  /* 将难度作用到关卡配置（幂等：保留 baseSpeed/baseAcc，重复应用结果一致） */
+  function applyDiff(cfg) {
+    if (!cfg) return cfg;
+    var d = KH.diff();
+    var out = Object.assign({}, cfg);
+    var baseSpeed = cfg.baseSpeed != null ? cfg.baseSpeed : (cfg.speed || 1);
+    out.baseSpeed = baseSpeed;
+    out.speed = +(baseSpeed * d.speed).toFixed(3);
+    if (cfg.goal) {
+      var g = Object.assign({}, cfg.goal);
+      var baseAcc = cfg.baseAcc != null ? cfg.baseAcc : (cfg.goal.acc || 70);
+      out.baseAcc = baseAcc;
+      g.acc = KH.clamp(Math.round(baseAcc + d.accAdd), 50, 97);
+      g.wpm = d.wpmStar;                 // 三星速度门槛
+      out.goal = g;
+    }
+    out.diff = d.id;
+    return out;
+  }
+  KH.applyDiff = applyDiff;
+
+  KH.play = function (cfg) {
+    cfg = applyDiff(cfg);   // 按当前难度调整速度与目标
+    // 复位两块区域
+    KH.playUI.showText(false);
+    KH.hide(KH.el('pauseBox'));
+    var jt = KH.el('judgeToast'); if (jt) jt.innerHTML = '';
+    var ft = KH.el('fingerToast'); if (ft) ft.innerHTML = '';
+
+    var strict = cfg.strictShift || S.settings.strictShift;
+    activeStrict = strict;   // 供引擎与提示统一使用（关卡强制 strictShift 时优先）
+    var blind = cfg.blind || S.settings.blind;
+    activeLivesMax = cfg.endless ? 99 : (cfg.lives || (cfg.mode === 'boss' ? 5 : 3));
+
+    // 关卡信息
+    var d = KH.diff();
+    KH.el('hudLevelName').textContent = (cfg.icon || '🎯') + ' ' + (cfg.name || '练习') +
+      (cfg.endless ? '' : '  ·  ' + d.icon + d.name + '难度');
+    KH.el('hudLevelTip').textContent = cfg.tip || cfg.desc || '';
+    KH.el('goalTxt').textContent = cfg.endless
+      ? ((cfg.time || S.settings.duration || 120) + ' 秒')
+      : ('0 / ' + ((cfg.goal && cfg.goal.need) || 0));
+    setStat('statCombo', '🔥 0'); setStat('statScore', 0);
+    setStat('statSpeed', '0 <small>字/分</small>'); setStat('statAcc', '100<small>%</small>');
+    KH.playUI.setLives(activeLivesMax);
+
+    // 虚拟键盘
+    var kb = KH.KB('game', KH.el('keyboard'), { showFinger: true });
+    kb.setBlind(blind);
+    kb.setFingerLabels(S.settings.fingerHint);
+    kb.focusChars(cfg.previewKeys || cfg.keys);
+
+    // 手部提示
+    var hh = KH.el('handHint');
+    if (hh) {
+      hh.className = 'handhint';
+      hh.innerHTML = blind
+        ? '🙈 <b>盲打中</b>：眼睛只看屏幕，别低头看手！'
+        : '✅ 双手食指放 <b>F J</b> 凸起，其余手指自然搭在基准行。';
+    }
+
+    cfg.onEnd = onFinish;
+    pending = cfg;
+
+    // 开场引导 → 倒计时 → 开始
+    runIntro(cfg, function () {
+      if (isTextMode(cfg.mode)) { KH.arenaVisible(false); KH.Typer.start(cfg); }
+      else { KH.arenaVisible(true); KH.Game.start(cfg); }
+      startLiveTicker();
+    });
+    go('play');
+  };
+
+  function startLiveTicker() {
+    stopLiveTicker();
+    liveTimer = setInterval(function () {
+      if (KH.Typer.active && !KH.Typer.paused) KH.Typer.tick();
+    }, 200);
+  }
+  function stopLiveTicker() { if (liveTimer) { clearInterval(liveTimer); liveTimer = null; } }
+
+  /* 开场引导 + 倒计时 */
+  function runIntro(cfg, then) {
+    var box = KH.el('playIntro');
+    if (!box) { then(); return; }
+    box.hidden = false;
+    var teach = cfg.teach ? '本课新键：' + cfg.teach : '';
+    box.innerHTML =
+      '<div class="pi-card">' +
+      '<div class="pi-goal">' + (cfg.icon || '🎯') + ' ' + esc(cfg.name || '') + '</div>' +
+      '<div class="pi-tip">' + esc(cfg.tip || '') + (teach ? '<br>🔑 ' + esc(teach) : '') + '</div>' +
+      '<div class="pi-count" id="piCount">3</div>' +
+      '</div>';
+    var n = 3, cEl = KH.el('piCount');
+    var iv = setInterval(function () {
+      n--;
+      if (n > 0) { if (cEl) { cEl.textContent = n; cEl.style.animation = 'none'; void cEl.offsetWidth; cEl.style.animation = 'cnt .9s ease-out'; } KH.sfx.click(); }
+      else { clearInterval(iv); KH.hide(box); KH.sfx.star(0); then(); }
+    }, 800);
+  }
+
+  /* 结束 → 结算 */
+  function onFinish(s) {
+    stopLiveTicker();
+    KH.Typer.active = false;
+    KH.arenaVisible(true);
+    KH.hide(KH.el('pauseBox'));
+
+    var lvl = pending && pending.id && pending.id.indexOf('-') > 0 ? KH.levelById(pending.id) : null;
+    var stars = s.win ? starsFor(s, pending) : 0;
+
+    // 写入存档
+    S.stats.games++;
+    S.stats.totalMs += s.timeMs;
+    S.stats.hits += s.hits;
+    S.stats.miss += s.miss;
+    S.stats.bestCombo = Math.max(S.stats.bestCombo, s.combo);
+    S.stats.bestWpm = Math.max(S.stats.bestWpm, s.wpm);
+    S.stats.bestFinger = Math.max(S.stats.bestFinger, s.finger);
+    if (s.acc === 100 && s.hits >= 10) S.flags.perfectGame = true;
+    KH.touchDay(); KH.addMinutes(Math.max(1, Math.round(s.timeMs / 60000)));
+
+    if (lvl) {
+      var prev = S.levels[lvl.id] || 0;
+      S.levels[lvl.id] = Math.max(prev, stars);
+      var pb = S.best[lvl.id] || { score: 0, wpm: 0, acc: 0 };
+      pb.score = Math.max(pb.score, s.score); pb.wpm = Math.max(pb.wpm, s.wpm); pb.acc = Math.max(pb.acc, s.acc);
+      S.best[lvl.id] = pb;
+    }
+    // 键熟练度：用本局真实的每键命中/失误累计
+    var c;
+    for (c in s.charStats) {
+      var cs = s.charStats[c];
+      if (!KH.needFor(c)) continue;
+      var rec0 = S.keys[c] || (S.keys[c] = { n: 0, ok: 0 });
+      rec0.n += cs.n; rec0.ok += cs.ok;
+    }
+    // 手指记录
+    for (c in s.fingerStats) {
+      var fs = s.fingerStats[c];
+      var rec = S.fingers[c] || (S.fingers[c] = { n: 0, ok: 0 });
+      rec.n += fs.n; rec.ok += fs.ok;
+    }
+    // 历史
+    S.history.push({ t: Date.now(), wpm: s.wpm, acc: s.acc, mode: s.mode, finger: s.finger });
+    if (S.history.length > 120) S.history = S.history.slice(-120);
+    if (s.win) S.coins += stars * 6 + 4;
+
+    KH.checkAchv();
+    KH.save();
+    KH.refreshTop();
+    showResult(s, stars, lvl);
+    go('result');
+  }
+
+  function starsFor(s, cfg) {
+    var g = (cfg && cfg.goal) || { acc: 70, finger: 0 };
+    var wpmStar = g.wpm != null ? g.wpm : KH.diff().wpmStar;
+    var st = 1;
+    if (s.acc >= (g.acc || 70) + 8 && s.finger >= (g.finger || 0)) st = 2;
+    // 三星：正确率 + 不丢命 + 指法 + 速度达到难度门槛（难度越高越快）
+    if (s.acc >= (g.acc || 70) + 15 && s.lives > 0 && s.finger >= ((g.finger || 0) + 10) && s.wpm >= wpmStar) st = 3;
+    if (s.acc < (g.acc || 70)) st = 1;
+    return st;
+  }
+  KH.starsFor = starsFor;
+
+  /* 结算屏 */
+  function showResult(s, stars, lvl) {
+    var pend = KH._pending() || {};
+    var isSprint = !!pend.endless;
+    var isPractice = !lvl;                 // 修炼/自定义/弱点/课堂：非关卡
+    var okTitle = isSprint ? '时间到！' : isPractice ? '练习完成！' : (stars === 3 ? '完美通关！' : '通关啦！');
+    KH.el('resFace').textContent = !s.win ? '😖' : (isSprint || isPractice ? '🤩' : (stars === 3 ? '🤩' : stars === 2 ? '😄' : '🙂'));
+    KH.el('resTitle').textContent = !s.win ? '再试一次！' : okTitle;
+    KH.el('resSub').textContent = !s.win
+      ? (s.mode === 'boss' ? '魔王还没被打败，注意提高正确率～' : '目标没达成或生命用完了，慢一点也没关系。')
+      : (isSprint ? '本次冲刺 ' + s.hits + ' 个键' : isPractice ? '自由练习，不计星级' : (lvl ? '关卡「' + lvl.name + '」' : ''))
+        + ' 获得能量币 🪙 ' + (s.win ? stars * 6 + 4 : 0);
+
+    var sb = KH.el('resStars'); sb.innerHTML = '';
+    sb.style.display = isPractice ? 'none' : '';
+    for (var i = 0; i < 3; i++) {
+      var e = KH.elt('span', 'rstar' + (i < stars ? ' on' : ''), '★');
+      sb.appendChild(e);
+      if (i < stars) (function (idx) {
+        setTimeout(function () { e.classList.add('pop'); KH.sfx.star(idx); }, 320 + idx * 380);
+      })(i);
+    }
+    KH.el('resAcc').textContent = s.acc + '%';
+    KH.el('resWpm').textContent = s.wpm + ' 字/分';
+    KH.el('resCombo').textContent = s.combo;
+    KH.el('resScore').textContent = s.score;
+    KH.el('resFinger').textContent = s.finger + ' 分';
+    var fn = KH.el('resFingerNote');
+    fn.textContent = s.violations ? '（Shift/回位问题 ' + s.violations + ' 次）' : '（节奏稳、双手均衡）';
+
+    KH.el('resAdvice').innerHTML = adviceFor(s, lvl);
+
+    // 失误键
+    var rk = KH.el('resKeys'); rk.innerHTML = '';
+    var wrong = Object.keys(s.wrongKeys).sort(function (a, b) { return s.wrongKeys[b] - s.wrongKeys[a]; }).slice(0, 6);
+    if (wrong.length) {
+      rk.appendChild(KH.elt('div', '', '这次最容易错的键：'));
+      wrong.forEach(function (c) { rk.appendChild(KH.elt('span', 'rk', c === ' ' ? '␣' : c)); });
+    } else {
+      rk.appendChild(KH.elt('span', 'rk good', '没有一个键打错，太强了！'));
+    }
+    // 下一关按钮
+    var next = lvl ? KH.nextLevel(lvl.id) : null;
+    KH.el('btnResNext').style.display = (s.win && next) ? '' : 'none';
+    KH.el('btnResNext').dataset.next = next ? next.id : '';
+  }
+
+  function adviceFor(s, lvl) {
+    var msgs = [];
+    if (s.acc < 70) msgs.push('🐢 先别求快：准确率低于 70% 时，慢打更容易记住键位。');
+    else if (s.acc >= 92) msgs.push('🎯 正确率很棒！下一局试着把速度提上去。');
+    if (s.finger < 60) msgs.push('🖐️ 指法分偏低：注意每个手指打完要回到基准行，别整只手移动。');
+    else if (s.finger >= 85) msgs.push('✨ 指法很规范，继续保持“回家”的好习惯！');
+    if (s.violations > 0) msgs.push('⇧ 打大写字母时，用<b>另一只手的小指</b>按 Shift 会更顺手。');
+    var bal = (s.leftHits + s.rightHits) ? Math.abs(s.leftHits - s.rightHits) / (s.leftHits + s.rightHits) : 0;
+    if (bal > .35) msgs.push('⚖️ 两只手用得不太均衡，试着让较弱的那只手多练练。');
+    if (lvl && lvl.teach) msgs.push('🔑 本关记住的键：<b>' + esc(lvl.teach) + '</b>，随时回指法课堂复习。');
+    if (!msgs.length) msgs.push('👍 稳！挑战更高星级或去自由修炼提速吧。');
+    return msgs.join('<br>');
+  }
+
+  /* =========================================================
+     地图
+     ========================================================= */
+  function renderMap() {
+    var box = KH.el('mapWorlds'); if (!box) return;
+    box.innerHTML = '';
+    var starSum = KH.starTotal(S);
+    KH.el('mapStars').textContent = starSum;
+    KH.el('mapStarsAll').textContent = KH.LEVELS.length * 3;
+
+    KH.WORLDS.forEach(function (w) {
+      var lvls = KH.LEVELS.filter(function (l) { return l.w === w.id; });
+      var unlocked = worldUnlocked(w.id);
+      var wd = KH.elt('div', 'world' + (unlocked ? '' : ' locked'));
+      wd.style.setProperty('--wc', w.color);
+
+      var head = KH.elt('div', 'w-head');
+      var badge = KH.elt('div', 'w-badge', w.icon);
+      var title = KH.elt('div', 'w-title');
+      title.appendChild(KH.elt('b', null, '世界 ' + w.id + ' · ' + w.name));
+      title.appendChild(KH.elt('i', null, w.desc));
+      head.appendChild(badge); head.appendChild(title);
+
+      var keys = KH.elt('div', 'w-keys');
+      var uniq = {};
+      lvls.forEach(function (l) { l.keys.replace(/\s/g, '').split('').forEach(function (c) { uniq[c] = 1; }); });
+      Object.keys(uniq).slice(0, 12).forEach(function (c) { keys.appendChild(KH.elt('span', 'wk', c === ' ' ? '␣' : c)); });
+      head.appendChild(keys);
+      if (!unlocked) {
+        head.appendChild(KH.elt('div', 'w-req', '🔒 需先通关上一世界'));
+      }
+      wd.appendChild(head);
+
+      var grid = KH.elt('div', 'levels');
+      lvls.forEach(function (l) { grid.appendChild(levelCard(l, unlocked)); });
+      wd.appendChild(grid);
+      box.appendChild(wd);
+    });
+  }
+  function levelCard(l, unlocked) {
+    var stars = S.levels[l.id] || 0;
+    var best = S.best[l.id];
+    var card = KH.elt('button', 'level' + (unlocked ? '' : ' locked'));
+    var top = KH.elt('div', 'l-top');
+    top.appendChild(KH.elt('span', 'l-no', l.id.split('-')[1]));
+    top.appendChild(KH.elt('span', 'l-ico', l.icon));
+    top.appendChild(KH.elt('span', 'l-name', l.name));
+    var tag = KH.elt('span', 'mode-tag' + (l.mode === 'boss' ? ' boss' : ''), modeName(l.mode));
+    top.appendChild(tag);
+    card.appendChild(top);
+
+    var d = KH.diff();
+    var g = l.goal;
+    var accNeed = KH.clamp(Math.round((g.acc || 70) + d.accAdd), 50, 97);
+    var goalTxt = KH.elt('div', 'l-goal',
+      '🎯 命中 ' + g.need + '　✅ 正确率 ≥ ' + accNeed + '%' +
+      (g.finger ? '　🖐️ 指法 ≥ ' + g.finger : '') +
+      '　🚀 ⭐⭐⭐ ≥ ' + d.wpmStar + '字/分' + (l.blind ? '　🙈 盲打' : ''));
+    card.appendChild(goalTxt);
+
+    var ks = KH.elt('div', 'l-keys');
+    l.keys.replace(/\s/g, '').split('').slice(0, 10).forEach(function (c) {
+      ks.appendChild(KH.elt('span', null, c === ' ' ? '␣' : c));
+    });
+    card.appendChild(ks);
+
+    var foot = KH.elt('div', 'l-foot');
+    var st = '';
+    for (var i = 0; i < 3; i++) st += i < stars ? '★' : '☆';
+    foot.appendChild(KH.elt('span', 'l-stars', st));
+    if (best) foot.appendChild(KH.elt('span', 'l-best', '最佳 ' + best.wpm + '字/分 · ' + best.acc + '%'));
+    card.appendChild(foot);
+
+    if (!unlocked) { card.appendChild(KH.elt('div', 'l-lock', '🔒')); }
+    else card.addEventListener('click', function () { KH.unlockAudio(); KH.sfx.click(); KH.play(Object.assign({}, l)); });
+    return card;
+  }
+  function modeName(m) {
+    return { meteor: '陨石', bubble: '泡泡', runner: '跑酷', rhythm: '节奏', text: '课文', boss: 'BOSS' }[m] || m;
+  }
+  function worldUnlocked(id) {
+    if (id === 1) return true;
+    var prev = KH.LEVELS.filter(function (l) { return l.w === id - 1; });
+    // 上一世界至少通过 2 关即可解锁下一世界
+    var passed = prev.filter(function (l) { return (S.levels[l.id] || 0) >= 1; }).length;
+    return passed >= Math.min(2, prev.length);
+  }
+  KH.worldUnlocked = worldUnlocked;
+
+  KH.levelById = function (id) {
+    for (var i = 0; i < KH.LEVELS.length; i++) if (KH.LEVELS[i].id === id) return KH.LEVELS[i];
+    return null;
+  };
+  KH.nextLevel = function (id) {
+    var idx = -1;
+    for (var i = 0; i < KH.LEVELS.length; i++) if (KH.LEVELS[i].id === id) idx = i;
+    var nx = KH.LEVELS[idx + 1];
+    return nx && worldUnlocked(nx.w) ? nx : null;
+  };
+
+  /* 弱点特训 */
+  KH.weakDrill = function () {
+    var weak = KH.weakKeys(8);
+    if (!weak.length) { KH.toast('还没有明显的弱点键，先去闯关吧！', 'good'); return; }
+    KH.play({
+      id: 'weak', name: '弱点特训', icon: '🎯', mode: 'meteor', keys: weak.join(''),
+      goal: { need: 20, acc: 78, finger: 0 }, speed: .9, lives: 4,
+      tip: '专练你最怕的键：' + weak.join(' '), teach: weak.join(' ')
+    });
+  };
+  KH.weakKeys = function (n) {
+    var list = [];
+    for (var c in S.keys) {
+      var k = S.keys[c];
+      if (!k || !k.n) continue;
+      var acc = k.ok / k.n;
+      if (acc < .9 || KH.MASTERY.level(k) <= 1) list.push({ c: c, w: (1 - acc) * Math.min(k.n, 30) + (3 - KH.MASTERY.level(k)) });
+    }
+    list.sort(function (a, b) { return b.w - a.w; });
+    var out = list.slice(0, n || 8).map(function (x) { return x.c; });
+    return out;
+  };
+
+  /* =========================================================
+     指法课堂
+     ========================================================= */
+  var lsKb = null;
+  function renderLessons() {
+    var box = KH.el('lessonList'); if (!box) return;
+    KH.hide(KH.el('lessonDetail'));
+    box.style.display = '';
+    box.innerHTML = '';
+    var done = 0;
+    KH.LESSONS.forEach(function (ls) {
+      if (S.lessons[ls.id]) done++;
+      var card = KH.elt('button', 'lesson-card' + (S.lessons[ls.id] ? ' done' : ''));
+      var top = KH.elt('div', 'l-top');
+      top.appendChild(KH.elt('span', 'licon', ls.icon));
+      top.appendChild(KH.elt('span', 'ltitle', ls.name));
+      card.appendChild(top);
+      if (ls.keys) {
+        var ks = KH.elt('div', 'lc-keys');
+        ls.keys.split('').forEach(function (c) { ks.appendChild(KH.elt('span', null, c === ' ' ? '␣' : c)); });
+        card.appendChild(ks);
+      }
+      card.appendChild(KH.elt('div', 'lc-desc', ls.goal));
+      card.appendChild(KH.elt('div', 'lc-poem', '🗣️ ' + ls.tryText));
+      card.appendChild(KH.elt('span', 'lc-go', '查看 ›'));
+      if (S.lessons[ls.id]) card.appendChild(KH.elt('div', 'lc-badge', '✓ 已学'));
+      card.addEventListener('click', function () { KH.unlockAudio(); KH.sfx.click(); openLesson(ls); });
+      box.appendChild(card);
+    });
+    KH.el('lessonDone').textContent = done + '/' + KH.LESSONS.length + ' 已学';
+  }
+  function openLesson(ls) {
+    KH.el('lessonList').style.display = 'none';
+    var d = KH.el('lessonDetail'); KH.show(d);
+    KH.el('lsTitle').textContent = ls.icon + ' ' + ls.name;
+    KH.el('lsGoal').textContent = '目标：' + ls.goal;
+    var steps = KH.el('lsSteps'); steps.innerHTML = '';
+    ls.steps.forEach(function (p, i) {
+      var s = KH.elt('div', 'step');
+      s.appendChild(KH.elt('span', 'step-n', String(i + 1)));
+      s.appendChild(KH.elt('p', null, p));
+      steps.appendChild(s);
+    });
+    KH.legend(KH.el('lsLegend'));
+    lsKb = KH.KB('lesson', KH.el('lsKeyboard'), { showFinger: true });
+    lsKb.setBlind(false);
+    lsKb.focusChars(ls.keys);
+    lsKb.setTargets(ls.keys, 'is-target');
+
+    var go = KH.el('btnLessonDrill');
+    go.onclick = function () {
+      S.lessons[ls.id] = 1; KH.save(); KH.checkAchv(); KH.refreshTop();
+      if (ls.keys) {
+        KH.play({ id: 'ls-' + ls.id, name: ls.name, icon: ls.icon, mode: 'rhythm',
+          keys: ls.keys, words: KH.DRILLS, goal: { need: 12, acc: 70, finger: 0 },
+          speed: .7, lives: 4, drill: true, tip: ls.goal, teach: ls.keys });
+      } else {
+        KH.play({ id: 'ls-' + ls.id, name: ls.name + ' · 试打', icon: ls.icon, mode: 'text',
+          keys: KH.SETS.letters, texts: [ls.tryText.replace(/[^\x00-\x7F]/g, '').trim() || 'practice makes perfect'],
+          goal: { need: 10, acc: 60, finger: 0 }, speed: .8, lives: 4, tip: ls.goal });
+      }
+    };
+    d.scrollTop = 0;
+  }
+  KH.openLesson = openLesson;
+
+  /* =========================================================
+     自由修炼
+     ========================================================= */
+  var dojoKb = null, customSet = '';
+  function renderDojo() {
+    var box = KH.el('dojoGrid'); if (!box) return;
+    box.innerHTML = '';
+    KH.DOJO.forEach(function (d) {
+      var card = KH.elt('button', 'dojo-card');
+      card.appendChild(KH.elt('span', 'dc-ico', d.icon));
+      card.appendChild(KH.elt('span', 'dc-title', d.name));
+      card.appendChild(KH.elt('p', 'dc-desc', d.desc));
+      card.addEventListener('click', function () {
+        KH.unlockAudio(); KH.sfx.click();
+        var cfg = Object.assign({}, d, { goal: { need: d.mode === 'text' ? 60 : 24, acc: 70, finger: 0 }, speed: 1, endless: true });
+        if (d.mode === 'text') cfg.texts = KH.TEXTS.easy.concat(KH.TEXTS.mid).concat(KH.TEXTS.pinyin);
+        if (d.drill) { cfg.mode = 'rhythm'; cfg.words = KH.DRILLS; }
+        KH.play(cfg);
+      });
+      box.appendChild(card);
+    });
+    if (!dojoKb) {
+      dojoKb = KH.KB('dojo', KH.el('dojoKeyboard'), {
+        showFinger: true,
+        onPick: function (p) {
+          if (p.fn) return;
+          if (customSet.length >= 12) { KH.toast('最多选 12 个键哦', 'warn'); return; }
+          if (customSet.indexOf(p.a) < 0) { customSet += p.a; syncCustom(); }
+        }
+      });
+      dojoKb.setBlind(false);
+    }
+    KH.legend(KH.el('lsLegend'));
+  }
+  function syncCustom() {
+    var i = KH.el('customKeys'); if (i) i.value = customSet;
+    if (dojoKb) dojoKb.setTargets(customSet, 'is-target');
+  }
+  KH.customStart = function () {
+    if (!customSet) { KH.toast('先点几个键，或在输入框里打字', 'warn'); return; }
+    KH.play({ id: 'custom', name: '自定义键位', icon: '🎛️', mode: 'meteor', keys: customSet,
+      goal: { need: 22, acc: 72, finger: 0 }, speed: .95, lives: 5,
+      tip: '只练你选的键：' + customSet, teach: customSet });
+  };
+
+  /* =========================================================
+     档案
+     ========================================================= */
+  var pfKb = null;
+  function renderProfile() {
+    KH.el('pfName').textContent = S.name || '小英雄';
+    drawChart();
+    drawFingers();
+    drawWeak();
+    drawAchv();
+    KH.legend(KH.el('pfLegend'));
+    if (!pfKb) pfKb = KH.KB('pf', KH.el('pfKeyboard'), { showFinger: true });
+    pfKb.setBlind(false);
+    pfKb.heat(S.keys);
+  }
+
+  function drawChart() {
+    var c = KH.el('pfChart'); if (!c) return;
+    var x = c.getContext('2d'), w = c.width, h = c.height;
+    x.clearRect(0, 0, w, h);
+    var H2 = S.history.slice(-30);
+    if (H2.length < 2) {
+      x.fillStyle = '#94a3b8'; x.font = '700 14px sans-serif'; x.textAlign = 'center';
+      x.fillText('再玩几局，这里会出现你的成长曲线 📈', w / 2, h / 2);
+      return;
+    }
+    var maxW = 1, i;
+    for (i = 0; i < H2.length; i++) maxW = Math.max(maxW, H2[i].wpm);
+    maxW = Math.ceil(maxW / 10) * 10 + 10;
+    var pad = 12, bw = (w - pad * 2) / (H2.length - 1);
+    // 网格
+    x.strokeStyle = '#e2e8f0'; x.lineWidth = 1;
+    for (var gy = 0; gy <= 4; gy++) {
+      var yy = pad + (h - pad * 2) * gy / 4;
+      x.beginPath(); x.moveTo(pad, yy); x.lineTo(w - pad, yy); x.stroke();
+    }
+    function line(get, color) {
+      x.beginPath(); x.strokeStyle = color; x.lineWidth = 3; x.lineJoin = 'round';
+      for (var j = 0; j < H2.length; j++) {
+        var v = get(H2[j]);
+        var px = pad + j * bw, py = h - pad - (h - pad * 2) * v;
+        if (j === 0) x.moveTo(px, py); else x.lineTo(px, py);
+      }
+      x.stroke();
+    }
+    line(function (d) { return d.wpm / maxW; }, '#3b82f6');
+    line(function (d) { return d.acc / 100; }, '#22c07a');
+    // 最新点标注
+    var last = H2[H2.length - 1];
+    x.fillStyle = '#3b82f6'; x.font = '900 13px sans-serif'; x.textAlign = 'right';
+    x.fillText(last.wpm + ' 字/分', w - pad, pad + 12);
+  }
+
+  function drawFingers() {
+    var box = KH.el('pfFingers'); if (!box) return;
+    box.innerHTML = '';
+    Object.keys(KH.FINGERS).forEach(function (id) {
+      var f = KH.FINGERS[id], r = S.fingers[id] || { n: 0, ok: 0 };
+      var pct = r.n ? Math.round(r.ok / r.n * 100) : 0;
+      var row = KH.elt('div', 'ff-row');
+      var nm = KH.elt('div', 'ff-name', f.name);
+      nm.style.color = f.color;
+      var bar = KH.elt('div', 'ff-bar');
+      var fill = KH.elt('span');
+      fill.style.width = (r.n ? pct : 0) + '%';
+      fill.style.background = f.color;
+      bar.appendChild(fill);
+      var val = KH.elt('div', 'ff-val', r.n ? pct + '%' : '—');
+      row.appendChild(nm); row.appendChild(bar); row.appendChild(val);
+      box.appendChild(row);
+    });
+  }
+
+  function drawWeak() {
+    var box = KH.el('pfWeak'); if (!box) return;
+    box.innerHTML = '';
+    var weak = KH.weakKeys(10);
+    if (!weak.length) { box.appendChild(KH.elt('div', 'weak-empty', '暂时还没有明显的弱点键，太棒了！🎉')); return; }
+    weak.forEach(function (c) {
+      var k = S.keys[c];
+      var e = KH.elt('div', 'weak-k');
+      e.appendChild(KH.elt('b', null, c === ' ' ? '␣' : c));
+      e.appendChild(KH.elt('i', null, (k ? Math.round(k.ok / k.n * 100) : 0) + '%'));
+      box.appendChild(e);
+    });
+  }
+
+  function drawAchv() {
+    var box = KH.el('pfAchv'); if (!box) return;
+    box.innerHTML = '';
+    KH.ACHV.forEach(function (a) {
+      var got = !!S.achv[a.id];
+      var e = KH.elt('div', 'achv' + (got ? '' : ' locked'));
+      e.title = a.desc + (got ? '（已获得）' : '');
+      e.appendChild(KH.elt('span', 'achv-ico', a.icon));
+      e.appendChild(KH.elt('span', 'achv-name', a.name));
+      e.appendChild(KH.elt('span', 'achv-desc', a.desc));
+      box.appendChild(e);
+    });
+  }
+
+  KH.checkAchv = function () {
+    var newly = [];
+    KH.ACHV.forEach(function (a) {
+      if (!S.achv[a.id] && a.test(S)) { S.achv[a.id] = Date.now(); newly.push(a); }
+    });
+    if (newly.length) {
+      KH.save();
+      newly.slice(0, 2).forEach(function (a, i) { setTimeout(function () { popAchv(a); }, i * 1700); });
+    }
+  };
+  function popAchv(a) {
+    var box = KH.el('achvPop');
+    box.innerHTML = '';
+    box.appendChild(KH.elt('div', 'achv-pop-ico', a.icon));
+    var h = KH.elt('h4', null, '成就解锁 · ' + a.name);
+    box.appendChild(h);
+    box.appendChild(KH.elt('p', null, a.desc));
+    var m = KH.el('modalAchv'); KH.show(m);
+    KH.sfx.achv();
+    clearTimeout(popAchv._t);
+    popAchv._t = setTimeout(function () { KH.hide(m); }, 2100);
+  }
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
+    });
+  }
+
+  KH.renderMap = renderMap;
+  KH.renderLessons = renderLessons;
+  KH.renderDojo = renderDojo;
+  KH.renderProfile = renderProfile;
+  KH._pending = function () { return pending; };
+
+})(window.KH = window.KH || {});
+
+</script>
+<script>
+/* =========================================================
+   js/main.js  ·  全局按键路由 / 菜单 / 设置 / 启动
+   ========================================================= */
+(function (KH) {
+  'use strict';
+
+  var S = KH.state;
+
+  /* ---------------- 按键 → 字符 + 指法信息 ---------------- */
+  function keyInfo(e) {
+    var code = e.code;
+    var p = KH.BYCODE[code];
+    var ch = null;
+    if (p) {
+      if (p.space) ch = ' ';
+      else if (p.code === 'Backspace') ch = '\b';
+      else if (p.fn) ch = null;                 // Shift / Enter 本身不作目标
+      else ch = e.shiftKey ? p.b : p.a;         // 依据是否按 Shift 得出大小写/符号
+    } else if (e.key && e.key.length === 1) {
+      ch = e.key;                               // 兜底（非美式布局）
+    }
+    var shiftSide = null;
+    if (e.shiftKey) {
+      // 只有真按下右 Shift 才算右手；右 Shift 被浏览器报告时 e.code 为 ShiftRight
+      shiftSide = (e.code === 'ShiftRight') ? 'rP' : 'lP';
+    }
+    return { ch: ch, code: code, shiftSide: shiftSide };
+  }
+
+  /* ---------------- 游戏内输入处理 ---------------- */
+  function onDown(e) {
+    // 输入框里不打断
+    var ae = document.activeElement;
+    if (ae && (ae.tagName === 'INPUT' || ae.tagName === 'SELECT' || ae.tagName === 'TEXTAREA')) return;
+    if (KH.current() !== 'play') return;
+    if (paused) return;                       // 暂停时忽略打字
+
+    // 功能键
+    if (e.code === 'Escape') { e.preventDefault(); togglePause(); return; }
+    if (e.code === 'Space') e.preventDefault();   // 防滚动
+    if (e.code === 'Tab') e.preventDefault();
+
+    KH.unlockAudio();
+
+    var info = keyInfo(e);
+    // 虚拟键盘按下动画
+    var kb = KH.KB('game');
+    if (kb) kb.press(e.code, true);
+    if (info.ch === null || info.ch === undefined) {
+      // 只按了 Shift 等修饰键：显示 Shift 键提示
+      if (/Shift/.test(e.code) && kb) kb.press(e.code, true);
+      return;
+    }
+    e.preventDefault();
+
+    var handled = false;
+    if (KH.Game.active && !isTextMode(KH.Game.mode)) handled = KH.Game.onKey(info.ch, info);
+    else if (KH.Typer.active) handled = KH.Typer.onKey(info.ch, info);
+
+    if (!handled && (KH.Game.active || KH.Typer.active)) {
+      // 无目标时乱按也计一次失误，鼓励瞄准
+      if (KH.Game.active) { KH.Game.miss++; KH.Game.combo = 0; KH.sfx.bad(); }
+    }
+  }
+  function onUp(e) {
+    var kb = KH.KB('game');
+    if (kb) kb.press(e.code, false);
+  }
+  function isTextMode(m) { return m === 'text' || m === 'boss'; }
+
+  /* ---------------- 暂停 / 继续 / 退出 ---------------- */
+  var paused = false;
+  function togglePause(force) {
+    if (!KH.Game.active && !KH.Typer.active) return;
+    paused = force == null ? !paused : force;
+    KH.Game.paused = paused; KH.Typer.paused = paused;
+    if (paused) KH.show(KH.el('pauseBox')); else KH.hide(KH.el('pauseBox'));
+  }
+  function quitGame() {
+    KH.Game.active = false; KH.Typer.active = false; KH.Typer.paused = false;
+    paused = false; KH.Game.paused = false; KH.hide(KH.el('pauseBox'));
+    KH.arenaVisible(true);
+    KH.playUI.showText(false);
+    var jt = KH.el('judgeToast'); if (jt) jt.innerHTML = '';
+    var ft = KH.el('fingerToast'); if (ft) ft.innerHTML = '';
+    KH.go('map');
+  }
+
+  /* ---------------- 设置面板 ---------------- */
+  function openSettings() {
+    bindSetting('setSound', 'sound');
+    bindSetting('setBlind', 'blind');
+    bindSetting('showKb', 'showKb');
+    bindSetting('setFingerHint', 'fingerHint');
+    bindSetting('setSlow', 'slow');
+    bindSetting('setStrictShift', 'strictShift');
+    KH.el('setDuration').value = String(S.settings.duration);
+    KH.show(KH.el('modalSettings'));
+  }
+  function bindSetting(id, key) {
+    var e = KH.el(id); if (!e) return;
+    e.checked = !!S.settings[key];
+    e.onchange = function () {
+      S.settings[key] = e.checked; KH.save(); applySettings();
+      KH.sfx.click();
+    };
+  }
+  function applySettings() {
+    KH.refreshTop();
+    var kb = KH.KB('game');
+    if (kb) { kb.setBlind(S.settings.blind); kb.setFingerLabels(S.settings.fingerHint); }
+    var zone = KH.el('keyboard');
+    if (zone && zone.closest('.kb-zone')) zone.closest('.kb-zone').style.display = S.settings.showKb ? '' : 'none';
+  }
+
+  /* ---------------- 绑定 ---------------- */
+  function bind() {
+    // 导航
+    document.querySelectorAll('.mainnav .navbtn').forEach(function (b) {
+      b.addEventListener('click', function () { KH.unlockAudio(); KH.sfx.click(); KH.go(b.dataset.goto); });
+    });
+    KH.el('btnHome').addEventListener('click', function () { KH.go('boot'); });
+    KH.el('btnStart').addEventListener('click', function () { KH.unlockAudio(); KH.sfx.click(); KH.go('map'); });
+    KH.el('btnQuick').addEventListener('click', function () {
+      KH.unlockAudio();
+      var w = KH.LEVELS.filter(function (l) { return l.w === 1 && !S.levels[l.id]; })[0] || KH.LEVELS[0];
+      KH.play(Object.assign({}, w));
+    });
+    KH.el('playerName').addEventListener('change', function (e) {
+      S.name = (e.target.value || '小英雄').slice(0, 10); KH.save(); KH.refreshTop();
+    });
+
+    // 游戏控制
+    KH.el('btnPause').addEventListener('click', function () { togglePause(true); });
+    KH.el('btnResume').addEventListener('click', function () { togglePause(false); });
+    KH.el('btnRestart').addEventListener('click', function () {
+      var cfg = KH._pending(); if (!cfg) return quitGame();
+      togglePause(false); KH.play(Object.assign({}, cfg));
+    });
+    KH.el('btnQuit').addEventListener('click', quitGame);
+    KH.el('btnPauseQuit').addEventListener('click', quitGame);
+
+    // 结算
+    KH.el('btnResMap').addEventListener('click', function () { KH.go('map'); });
+    KH.el('btnResAgain').addEventListener('click', function () { var c = KH._pending(); if (c) KH.play(Object.assign({}, c)); });
+    KH.el('btnResNext').addEventListener('click', function () {
+      var id = this.dataset.next; var l = KH.levelById(id); if (l) KH.play(Object.assign({}, l));
+    });
+
+    // 地图 / 课堂 / 修炼
+    KH.el('btnWeakDrill').addEventListener('click', KH.weakDrill);
+    KH.el('btnWeak2').addEventListener('click', KH.weakDrill);
+    KH.el('btnLessonBack').addEventListener('click', function () { KH.renderLessons(); });
+
+    KH.el('customKeys').addEventListener('input', function (e) {
+      custom(e.target.value);
+    });
+    KH.el('customKeys').addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') { e.preventDefault(); KH.customStart(); }
+      e.stopPropagation();
+    });
+    KH.el('btnCustomStart').addEventListener('click', KH.customStart);
+    KH.el('btnCustomClear').addEventListener('click', function () { custom(''); KH.el('customKeys').value = ''; });
+
+    // 设置
+    KH.el('btnSettings').addEventListener('click', openSettings);
+    KH.el('btnSettingsClose').addEventListener('click', function () { KH.hide(KH.el('modalSettings')); });
+    // 顶栏难度 chip：点击循环 低→中→高
+    KH.el('chipDiff').addEventListener('click', function () {
+      var order = KH.DIFF_ORDER, cur = KH.state.settings.difficulty;
+      var next = order[(order.indexOf(cur) + 1) % order.length];
+      KH.setDifficulty(next);
+      KH.toast('难度已切为 ' + KH.DIFFS[next].icon + ' ' + KH.DIFFS[next].name + '（' + KH.DIFFS[next].tag + '）', 'good');
+    });
+    KH.el('btnSound').addEventListener('click', function () {
+      S.settings.sound = !S.settings.sound; KH.save(); KH.refreshTop();
+      if (S.settings.sound) KH.sfx.click();
+    });
+    KH.el('setDuration').addEventListener('change', function (e) {
+      S.settings.duration = +e.target.value; KH.save();
+    });
+    KH.el('modalSettings').addEventListener('click', function (e) {
+      if (e.target === this) KH.hide(this);
+    });
+    KH.el('modalAchv').addEventListener('click', function () { KH.hide(this); });
+    KH.el('btnResetAll').addEventListener('click', function () {
+      if (!confirm('确定清空全部进度、星星与统计吗？无法恢复。')) return;
+      KH.reset(); KH.saveNow(); location.reload();
+    });
+
+    // 导入 / 导出
+    KH.el('btnExport').addEventListener('click', function () {
+      var blob = new Blob([JSON.stringify(S, null, 2)], { type: 'application/json' });
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = '键盘小英雄-存档.json'; a.click();
+      setTimeout(function () { URL.revokeObjectURL(a.href); }, 500);
+      KH.toast('已导出存档文件 💾', 'good');
+    });
+    KH.el('btnImport').addEventListener('click', function () {
+      var inp = document.createElement('input');
+      inp.type = 'file'; inp.accept = '.json';
+      inp.onchange = function () {
+        var f = inp.files[0]; if (!f) return;
+        var r = new FileReader();
+        r.onload = function () {
+          try {
+            var o = JSON.parse(r.result);
+            if (!o || o.v !== 1) throw 0;
+            // 就地替换，保持 KH.state 引用不变（其它模块缓存了它）
+            for (var k in KH.state) delete KH.state[k];
+            Object.assign(KH.state, o);
+            KH.saveNow(); KH.refreshTop(); KH.go('profile');
+            KH.toast('存档已导入 📥', 'good');
+          } catch (e) { KH.toast('这个文件不是有效的存档', 'bad'); }
+        };
+        r.readAsText(f);
+      };
+      inp.click();
+    });
+
+    // 全局键盘
+    window.addEventListener('keydown', onDown);
+    window.addEventListener('keyup', onUp);
+    // 实时 HUD 刷新（两种引擎统一，不依赖 RAF）
+    setInterval(hudTick, 200);
+    // 点画面也能继续（移动端友好）
+    document.addEventListener('click', function () { KH.unlockAudio(); }, { once: true });
+  }
+
+  /* 读取当前引擎的实时数据刷新 HUD */
+  function hudTick() {
+    var lv = null;
+    if (KH.Typer.active) lv = KH.Typer.live();
+    else if (KH.Game.active) lv = liveFromGame();
+    if (lv && KH.playUI) KH.playUI.tickLive(lv);
+  }
+  function liveFromGame() {
+    var g = KH.Game;
+    var ms = Math.max(g.elapsed, 1);
+    return {
+      combo: g.combo, score: g.score, acc: KH.accOf(g.hits, g.miss),
+      wpm: KH.wpm(g.hits, ms), speed: KH.speed(g.hits, ms)
+    };
+  }
+
+  function custom(v) {
+    var clean = (v || '').replace(/\s/g, '').toLowerCase();
+    KH.setCustom ? KH.setCustom(clean) : (window.__custom = clean);
+    if (KH.KB('dojo')) { KH.KB('dojo').clearFocus(); KH.KB('dojo').setTargets(clean, 'is-target'); }
+  }
+
+  /* ---------------- 标题屏装饰键 ---------------- */
+  function bootKeys() {
+    var box = KH.el('bootKeys'); if (!box) return;
+    var chars = ['F', 'J', 'A', 'K', ';', 'S', 'L', 'D'];
+    var html = '';
+    for (var i = 0; i < chars.length; i++) {
+      html += '<div class="bk" style="animation-delay:' + (i * .12) + 's">' + chars[i] + '</div>';
+    }
+    box.innerHTML = html;
+    setInterval(function () {
+      var ks = box.querySelectorAll('.bk');
+      for (var j = 0; j < ks.length; j++) ks[j].classList.remove('hot');
+      if (ks.length) ks[Math.floor(Math.random() * ks.length)].classList.add('hot');
+    }, 1000);
+  }
+
+  /* ---------------- 启动 ---------------- */
+  function boot() {
+    KH.load();
+    bootKeys();
+    KH.buildDeco();
+    if (KH.buildDiffPickers) KH.buildDiffPickers();
+    bind();
+    applySettings();
+    KH.refreshTop();
+    KH.go('boot');
+    // 首次提示
+    if (!S.stats.games) {
+      setTimeout(function () { KH.toast('👋 先从「指法课堂」或直接点「开始冒险」吧！', 'good'); }, 700);
+    }
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+
+})(window.KH = window.KH || {});
+
+</script>
+</body>
+</html>
