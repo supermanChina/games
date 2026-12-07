@@ -69,9 +69,9 @@ A touch-typing campaign that teaches correct finger placement.
 
 ## Implementation notes
 
-- Vanilla ES5-style JavaScript, no frameworks, each file under `<script>` in one IIFE per
-  concern (save/settings, engine, config, UI). Engines are DOM-free and callable from the
-  console, which keeps them easy to test.
+- Vanilla ES5-style JavaScript, no frameworks. Each file is split into one IIFE per
+  concern (save/settings, engine, config, UI); the puzzle and AI engines are DOM-free and
+  reachable from the console (`window.SDENG`, `window.GKAI`), which keeps them easy to test.
 - Sound effects are synthesised live with the Web Audio API; spoken encouragement uses
   `SpeechSynthesis`. Both can be muted from the top bar (nothing is downloaded).
 - Progress is stored in `localStorage` under `gk.save.v1`, `sd.save.v1`, and `kh.save.v1`
