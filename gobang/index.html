@@ -1,0 +1,1635 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="五子小达人" />
+<title>五子小达人 · 儿童趣味五子棋</title>
+<style>
+/* =========================================================
+   五子小达人 · 单文件版
+   视觉基调：糖果色卡通 + 大圆角 + 粗描边 + 软阴影
+   ========================================================= */
+:root{
+  --ink:#22304a; --ink-soft:#5a6b8c; --line:#1d2a44;
+  --paper:#ffffff; --wood:#ffe0b2; --wood2:#ffcc80;
+  --brand:#ff5d73; --blue:#3b82f6; --green:#22c07a;
+  --gold:#ffb703; --purple:#8b5cf6;
+  --shadow:0 10px 0 rgba(29,42,68,.14), 0 18px 30px rgba(29,42,68,.16);
+  --shadow-sm:0 4px 0 rgba(29,42,68,.14);
+  --r-lg:26px; --r-md:18px; --r-sm:12px;
+  --font-round:"Trebuchet MS","Comic Sans MS","PingFang SC","Microsoft YaHei",
+    "Hiragino Sans GB","Segoe UI",system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0; font-family:var(--font-round); color:var(--ink);
+  background:linear-gradient(180deg,#bfe9ff 0%,#e9f7ff 46%,#fff3d6 100%);
+  -webkit-font-smoothing:antialiased; user-select:none;
+  -webkit-tap-highlight-color:transparent; overflow:hidden;
+  display:flex; flex-direction:column;
+  height:100vh; height:100dvh;
+  padding-top:env(safe-area-inset-top);
+}
+button{font-family:inherit; cursor:pointer; border:0; color:inherit; background:none}
+h1,h2,h3{margin:0; letter-spacing:.5px}
+[hidden]{display:none !important}
+
+/* ---------------- 背景装饰 ---------------- */
+.bg-deco{position:fixed; inset:0; pointer-events:none; z-index:0; overflow:hidden}
+.bg-deco i{position:absolute; display:block; opacity:.20; font-size:44px;
+  animation:float 12s ease-in-out infinite}
+.bg-deco i:nth-child(1){left:5%;  top:14%; animation-delay:-1s}
+.bg-deco i:nth-child(2){left:86%; top:9%;  animation-delay:-4s; font-size:56px}
+.bg-deco i:nth-child(3){left:78%; top:72%; animation-delay:-7s}
+.bg-deco i:nth-child(4){left:12%; top:78%; animation-delay:-2s; font-size:60px}
+.bg-deco i:nth-child(5){left:46%; top:88%; animation-delay:-9s}
+@keyframes float{0%,100%{transform:translateY(0) rotate(-6deg)}50%{transform:translateY(-22px) rotate(8deg)}}
+
+/* ---------------- 顶栏 ---------------- */
+.topbar{
+  position:relative; z-index:3; flex:0 0 auto;
+  display:flex; align-items:center; gap:10px;
+  padding:8px 14px;
+}
+.brand{
+  display:flex; align-items:center; gap:8px;
+  font-size:20px; font-weight:700;
+  background:var(--paper); border:3px solid var(--line);
+  border-radius:999px; padding:6px 16px 6px 12px; box-shadow:var(--shadow-sm);
+  transition:transform .12s;
+}
+.brand:active{transform:translateY(3px) scale(.98)}
+.brand b{color:var(--brand)}
+.topbar-right{margin-left:auto; display:flex; align-items:center; gap:8px}
+.chip{
+  display:inline-flex; align-items:center; gap:4px;
+  background:var(--paper); border:3px solid var(--line);
+  border-radius:999px; padding:5px 12px; font-size:15px; font-weight:700;
+  box-shadow:var(--shadow-sm); white-space:nowrap;
+}
+.chip b{color:var(--brand); font-size:16px}
+.iconbtn{
+  width:42px; height:42px; border-radius:50%;
+  background:var(--paper); border:3px solid var(--line);
+  font-size:19px; box-shadow:var(--shadow-sm); transition:transform .12s;
+}
+.iconbtn:active{transform:translateY(3px)}
+.iconbtn.off{opacity:.5; filter:grayscale(1)}
+
+/* ---------------- 舞台 / 屏 ---------------- */
+.stage{position:relative; z-index:2; flex:1 1 auto; min-height:0}
+.screen{position:absolute; inset:0; display:none; overflow:auto;
+  -webkit-overflow-scrolling:touch}
+.screen.is-active{display:flex}
+
+/* =========================================================
+   标题屏
+   ========================================================= */
+#scHome{flex-direction:column; align-items:center; justify-content:center;
+  gap:14px; padding:14px 16px 28px}
+.home-title{text-align:center}
+.home-title .tt-emoji{font-size:56px; line-height:1; display:block;
+  animation:bounce 2.2s ease-in-out infinite}
+@keyframes bounce{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-12px) rotate(6deg)}}
+.home-title h1{font-size:clamp(34px,8vw,58px); line-height:1.05;
+  text-shadow:0 4px 0 #fff, 0 8px 0 rgba(29,42,68,.16)}
+.home-title h1 span{color:var(--brand)}
+.home-title .tt-sub{margin:6px 0 0; font-size:clamp(14px,3.4vw,18px);
+  font-weight:700; color:var(--ink-soft)}
+
+.diff-cards{display:flex; gap:14px; flex-wrap:wrap; justify-content:center; width:100%}
+.dcard{
+  width:210px; max-width:44vw; padding:16px 14px 18px;
+  background:var(--paper); border:4px solid var(--line); border-radius:var(--r-lg);
+  box-shadow:var(--shadow); text-align:center; color:inherit;
+  transition:transform .14s, border-color .14s;
+  position:relative;
+}
+.dcard:hover{transform:translateY(-6px)}
+.dcard:active{transform:translateY(2px)}
+.dcard .dc-ico{font-size:44px; line-height:1}
+.dcard h3{font-size:23px; margin:6px 0 2px}
+.dcard .dc-star{font-size:15px; letter-spacing:2px; color:var(--gold)}
+.dcard p{margin:6px 0 0; font-size:13.5px; line-height:1.5; color:var(--ink-soft); font-weight:600}
+.dcard .dc-size{display:inline-block; margin-top:8px; font-size:12.5px; font-weight:800;
+  background:#fff3d6; border:2px dashed var(--line); border-radius:999px; padding:2px 10px}
+.dcard.is-easy{border-color:#1f7a4d} .dcard.is-easy .dc-badge{background:var(--green)}
+.dcard.is-mid {border-color:#b46a00} .dcard.is-mid  .dc-badge{background:var(--gold)}
+.dcard.is-hard{border-color:var(--brand)} .dcard.is-hard .dc-badge{background:var(--brand)}
+.dc-badge{position:absolute; top:-14px; right:-8px; color:#fff; font-size:12.5px;
+  font-weight:800; padding:4px 12px; border-radius:999px; border:3px solid var(--line);
+  transform:rotate(8deg); background:var(--purple)}
+
+.home-note{font-size:14px; font-weight:700; color:var(--ink-soft); text-align:center;
+  background:rgba(255,255,255,.7); border:3px solid var(--line); border-radius:var(--r-md);
+  padding:8px 16px; box-shadow:var(--shadow-sm)}
+.home-btns{display:flex; gap:12px; flex-wrap:wrap; justify-content:center}
+
+/* ---------------- 通用按钮 ---------------- */
+.btn{
+  display:inline-flex; align-items:center; gap:7px; justify-content:center;
+  font-size:17px; font-weight:800; padding:11px 22px;
+  background:var(--paper); border:4px solid var(--line); border-radius:999px;
+  box-shadow:var(--shadow-sm); transition:transform .12s, filter .12s;
+}
+.btn:hover{filter:brightness(1.05)}
+.btn:active{transform:translateY(4px); box-shadow:0 1px 0 rgba(29,42,68,.14)}
+.btn[disabled]{opacity:.45; cursor:not-allowed; transform:none}
+.btn-primary{background:var(--brand); color:#fff}
+.btn-green{background:var(--green); color:#fff}
+.btn-gold{background:var(--gold); color:#4a3000}
+.btn-sm{font-size:14.5px; padding:8px 15px; border-width:3px}
+.btn-block{width:100%}
+
+/* =========================================================
+   对局屏
+   ========================================================= */
+#scPlay{align-items:center; justify-content:flex-start; gap:16px; padding:8px 14px 22px}
+@media (min-width:900px){ #scPlay{flex-direction:row; align-items:flex-start; justify-content:center} }
+
+.board-wrap{position:relative; flex:0 0 auto; width:min(94vw, 58vh, 600px);
+  max-width:600px}
+@media (min-width:900px){ .board-wrap{width:min(56vh, 600px)} }
+.board-frame{
+  position:relative; width:100%; aspect-ratio:1/1;
+  background:linear-gradient(150deg,var(--wood) 0%,var(--wood2) 100%);
+  border:5px solid var(--line); border-radius:var(--r-lg); box-shadow:var(--shadow);
+  overflow:hidden;
+}
+canvas{display:block; width:100%; height:100%; touch-action:manipulation}
+.think{
+  position:absolute; left:50%; top:12px; transform:translateX(-50%);
+  background:rgba(255,255,255,.95); border:3px solid var(--line);
+  border-radius:999px; padding:5px 16px; font-size:14.5px; font-weight:800;
+  box-shadow:var(--shadow-sm); white-space:nowrap;
+}
+.think .dots i{display:inline-block; animation:blink 1.1s infinite}
+.think .dots i:nth-child(2){animation-delay:.18s}
+.think .dots i:nth-child(3){animation-delay:.36s}
+@keyframes blink{0%,100%{opacity:.2}50%{opacity:1}}
+
+/* 台词气泡 */
+.bubble{
+  position:absolute; left:50%; bottom:-6px; transform:translateX(-50%);
+  max-width:88%; text-align:center;
+  background:#fff; border:3px solid var(--line); border-radius:var(--r-md);
+  padding:7px 14px; font-size:14.5px; font-weight:700;
+  box-shadow:var(--shadow-sm); opacity:0; transition:opacity .25s, transform .25s;
+  pointer-events:none;
+}
+.bubble.show{opacity:1; transform:translateX(-50%) translateY(-8px)}
+.bubble::after{content:""; position:absolute; left:50%; top:100%; margin-left:-9px;
+  border:9px solid transparent; border-top-color:#fff}
+
+/* ---------------- 侧边面板 ---------------- */
+.panel{
+  flex:0 0 auto; width:min(94vw, 58vh, 600px); max-width:600px;
+  display:flex; flex-direction:column; gap:10px;
+}
+@media (min-width:900px){ .panel{width:290px} }
+.card{background:var(--paper); border:4px solid var(--line); border-radius:var(--r-md);
+  padding:12px 14px; box-shadow:var(--shadow)}
+.card h4{margin:0 0 8px; font-size:14px; color:var(--ink-soft); letter-spacing:1px}
+
+.turn{display:flex; align-items:center; gap:12px}
+.turn-face{
+  width:56px; height:56px; flex:0 0 auto; border-radius:50%;
+  border:4px solid var(--line); display:grid; place-items:center; font-size:30px;
+  background:#eef6ff; transition:background .2s, transform .2s;
+}
+.turn-face.ai{background:#fff0e6}
+.turn-face.thinking{animation:shake .6s ease-in-out infinite}
+@keyframes shake{0%,100%{transform:rotate(-7deg)}50%{transform:rotate(7deg)}}
+.turn-info{min-width:0}
+.turn-name{font-size:19px; font-weight:800}
+.turn-sub{font-size:13px; font-weight:700; color:var(--ink-soft); margin-top:2px}
+
+.pips{display:flex; gap:6px; margin-top:6px; flex-wrap:wrap}
+.pip{width:20px; height:20px; border-radius:50%; border:3px solid var(--line); background:#fff}
+.pip.me{background:var(--blue)}
+.pip.pc{background:var(--brand)}
+
+.diff-row{display:flex; gap:6px}
+.diff-row .btn{flex:1; padding:8px 4px; font-size:14px; border-width:3px; opacity:.55}
+.diff-row .btn.on{opacity:1; background:var(--gold); color:#4a3000}
+
+.act-row{display:grid; grid-template-columns:1fr 1fr; gap:8px}
+.act-row .btn{font-size:14.5px; padding:9px 6px; border-width:3px}
+.badge{display:inline-block; min-width:18px; font-size:12px; background:var(--line);
+  color:#fff; border-radius:999px; padding:1px 5px; font-weight:800}
+
+/* 主题选择 */
+.themes{display:flex; gap:8px; flex-wrap:wrap}
+.theme{
+  position:relative; width:52px; height:52px; border-radius:14px;
+  background:#f4f9ff; border:3px solid var(--line); font-size:22px; line-height:1;
+  display:grid; place-items:center; transition:transform .12s;
+}
+.theme:active{transform:translateY(3px)}
+.theme.on{background:var(--gold)}
+.theme.locked{opacity:.5}
+.theme .lock{position:absolute; right:-6px; top:-8px; font-size:15px}
+.theme-cap{font-size:12.5px; font-weight:700; color:var(--ink-soft); margin-top:2px}
+
+/* =========================================================
+   弹层
+   ========================================================= */
+.overlay{
+  position:fixed; inset:0; z-index:20; display:none;
+  align-items:center; justify-content:center; padding:18px;
+  background:rgba(29,42,68,.42); backdrop-filter:blur(3px);
+}
+.overlay.show{display:flex; animation:fade .2s}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+.dialog{
+  width:min(94vw, 430px); max-height:88vh; overflow:auto;
+  background:var(--paper); border:5px solid var(--line); border-radius:var(--r-lg);
+  box-shadow:var(--shadow); padding:20px 18px; text-align:center;
+  animation:pop .3s cubic-bezier(.2,1.5,.4,1);
+}
+@keyframes pop{from{transform:scale(.7) translateY(30px); opacity:0}to{transform:none; opacity:1}}
+.dialog .dg-ico{font-size:60px; line-height:1}
+.dialog h2{font-size:28px; margin:6px 0 2px}
+.dialog p{margin:6px 0; font-size:15px; font-weight:700; color:var(--ink-soft); line-height:1.6}
+.dialog .stars{font-size:40px; letter-spacing:4px; margin:6px 0}
+.dialog .stars i{display:inline-block; opacity:.25; transform:scale(.8)}
+.dialog .stars i.on{opacity:1; animation:star .5s cubic-bezier(.2,1.6,.4,1) both}
+.dialog .stars i:nth-child(2){animation-delay:.14s}
+.dialog .stars i:nth-child(3){animation-delay:.28s}
+@keyframes star{from{transform:scale(0) rotate(-90deg)}to{transform:scale(1)}}
+.dialog .dg-btns{display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin-top:14px}
+.dialog .loot{display:inline-block; background:#fff3d6; border:3px dashed var(--line);
+  border-radius:999px; padding:5px 14px; font-weight:800; font-size:15px; margin-top:4px}
+
+/* 规则说明 */
+.rules{text-align:left; font-size:14.5px; line-height:1.75; font-weight:600; color:var(--ink)}
+.rules li{margin-bottom:6px}
+.rules ol,.rules ul{margin:6px 0; padding-left:22px}
+.rules .hint{background:#eef6ff; border:3px solid var(--line); border-radius:var(--r-sm);
+  padding:8px 12px; margin-top:8px; color:var(--ink-soft)}
+
+/* 星星雨 */
+.rain{position:fixed; inset:0; z-index:25; pointer-events:none; overflow:hidden}
+.rain i{position:absolute; top:-8vh; font-size:26px; animation:drop linear forwards}
+@keyframes drop{to{transform:translateY(118vh) rotate(540deg); opacity:.1}}
+
+/* 小屏优化 */
+@media (max-width:899px){
+  .turn-face{width:48px;height:48px;font-size:25px}
+  .card{padding:10px 12px}
+  #scPlay{gap:12px}
+}
+</style>
+</head>
+<body>
+
+<div class="bg-deco" aria-hidden="true"><i>⭕</i><i>🔵</i><i>⭐</i><i>🎈</i><i>🌈</i></div>
+
+<!-- ==================== 顶栏 ==================== -->
+<header class="topbar">
+  <button class="brand" id="btnHome" title="回到首页">🎯 五子<b>小达人</b></button>
+  <div class="topbar-right">
+    <span class="chip" title="累计胜场">🏆 <b id="valWins">0</b></span>
+    <span class="chip" title="当前连胜">🔥 <b id="valStreak">0</b></span>
+    <span class="chip" title="智慧星星">🪙 <b id="valCoins">0</b></span>
+    <button class="iconbtn" id="btnSound" title="声音开关">🔊</button>
+  </div>
+</header>
+
+<main class="stage" id="stage">
+
+  <!-- ========== 标题屏 ========== -->
+  <section class="screen is-active" id="scHome">
+    <div class="home-title">
+      <span class="tt-emoji">🐱 🆚 🤖</span>
+      <h1>五子<span>小达人</span></h1>
+      <p class="tt-sub">连成五子就能赢 · 越玩越聪明的儿童五子棋</p>
+    </div>
+
+    <div class="diff-cards">
+      <button class="dcard is-easy" data-diff="low">
+        <span class="dc-badge">超好赢</span>
+        <span class="dc-ico">🐣</span>
+        <h3>新手村</h3>
+        <div class="dc-star">★</div>
+        <p>电脑会常常走神，<br>容易连成五条线</p>
+        <span class="dc-size">11 × 11 棋盘</span>
+      </button>
+
+      <button class="dcard is-mid" data-diff="mid">
+        <span class="dc-badge">推荐</span>
+        <span class="dc-ico">🐯</span>
+        <h3>练习场</h3>
+        <div class="dc-star">★★</div>
+        <p>电脑会认真堵你，<br>要动脑筋才能赢</p>
+        <span class="dc-size">13 × 13 棋盘</span>
+      </button>
+
+      <button class="dcard is-hard" data-diff="hard">
+        <span class="dc-badge">高手来</span>
+        <span class="dc-ico">🦁</span>
+        <h3>挑战赛</h3>
+        <div class="dc-star">★★★</div>
+        <p>电脑会设陷阱，<br>小心被它反杀哦</p>
+        <span class="dc-size">15 × 15 棋盘</span>
+      </button>
+    </div>
+
+    <p class="home-note" id="homeNote">🌟 先从「新手村」开始，赢 5 场就能解锁新棋子脸谱！</p>
+  </section>
+
+  <!-- ========== 对局屏 ========== -->
+  <section class="screen" id="scPlay">
+    <div class="board-wrap">
+      <div class="board-frame">
+        <canvas id="board"></canvas>
+        <div class="think" id="think" hidden>🤖 想一想<span class="dots"><i>.</i><i>.</i><i>.</i></span></div>
+      </div>
+      <div class="bubble" id="bubble" aria-live="polite"></div>
+    </div>
+
+    <div class="panel">
+      <div class="card turn">
+        <div class="turn-face" id="turnFace">🐱</div>
+        <div class="turn-info">
+          <div class="turn-name" id="turnName">轮到你啦</div>
+          <div class="turn-sub" id="turnSub">难度：新手村 · 你执蓝棋先走</div>
+          <div class="pips" id="pips"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h4>🎚️ 难度（切换会重开一局）</h4>
+        <div class="diff-row" id="diffRow">
+          <button class="btn" data-diff="low">🐣 新手</button>
+          <button class="btn" data-diff="mid">🐯 练习</button>
+          <button class="btn" data-diff="hard">🦁 挑战</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h4>🎮 小工具</h4>
+        <div class="act-row">
+          <button class="btn btn-gold btn-sm" id="btnHint">💡 提示</button>
+          <button class="btn btn-sm" id="btnUndo">↩️ 悔棋 <span class="badge" id="valUndo">3</span></button>
+          <button class="btn btn-sm" id="btnRestart">🔄 重开</button>
+          <button class="btn btn-sm" id="btnRules">📖 规则</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h4>🎨 棋子脸谱</h4>
+        <div class="themes" id="themes"></div>
+        <div class="theme-cap" id="themeCap"></div>
+      </div>
+
+      <div class="card">
+        <h4>🏅 我的小档案</h4>
+        <div class="turn-sub" id="profile" style="font-size:14px;line-height:1.7"></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- ==================== 弹层 ==================== -->
+<div class="overlay" id="overlay"><div class="dialog" id="dialog"></div></div>
+<div class="rain" id="rain" aria-hidden="true"></div>
+
+<script>
+/* =========================================================
+   1) 存档 / 设置 / 音效 / 语音鼓励
+   ========================================================= */
+(function () {
+'use strict';
+
+var KEY = 'gk.save.v1';
+
+function blank() {
+  return {
+    v: 1,
+    coins: 0,
+    diff: 'low',
+    skin: 'cat',
+    sound: true,
+    voice: true,
+    wins: 0, losses: 0, draws: 0, games: 0,
+    streak: 0, bestStreak: 0,
+    winBy: { low: 0, mid: 0, hard: 0 },
+    owned: { cat: 1 },
+    seenTip: 0
+  };
+}
+
+var S = blank();
+
+function load() {
+  try {
+    var raw = localStorage.getItem(KEY);
+    if (!raw) return;
+    var o = JSON.parse(raw);
+    if (!o || o.v !== 1) return;
+    var d = blank();
+    for (var k in d) if (o[k] !== undefined && o[k] !== null) d[k] = o[k];
+    d.winBy = d.winBy || {};
+    d.owned = d.owned || { cat: 1 };
+    d.owned.cat = 1;
+    S = d;
+  } catch (e) { /* 存档坏了就用新的 */ }
+}
+
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {}
+}
+
+load();
+
+/* ---------------- 音效：用 WebAudio 现场合成，不需要外部音频文件 ---------------- */
+var AC = null;
+function actx() {
+  if (AC) return AC;
+  try {
+    var C = window.AudioContext || window.webkitAudioContext;
+    if (C) AC = new C();
+  } catch (e) { AC = null; }
+  return AC;
+}
+
+function tone(freq, dur, type, vol, delay, to) {
+  var c = actx();
+  if (!c) return;
+  try {
+    if (c.state === 'suspended' && c.resume) c.resume();
+    var t0 = c.currentTime + (delay || 0);
+    var o = c.createOscillator(), g = c.createGain();
+    o.type = type || 'sine';
+    o.frequency.setValueAtTime(freq, t0);
+    if (to) o.frequency.exponentialRampToValueAtTime(to, t0 + dur);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(vol || 0.16, t0 + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(g); g.connect(c.destination);
+    o.start(t0); o.stop(t0 + dur + 0.02);
+  } catch (e) {}
+}
+
+var SFX = {
+  tap:   function () { tone(880, 0.05, 'square', 0.06); },
+  place: function () { tone(520, 0.09, 'triangle', 0.15, 0, 240); },
+  bad:   function () { tone(180, 0.16, 'sawtooth', 0.09, 0, 120); },
+  hint:  function () { tone(1050, 0.1, 'sine', 0.12, 0, 1500); },
+  win:   function () { [523, 659, 784, 1047].forEach(function (f, i) { tone(f, 0.19, 'triangle', 0.16, i * 0.11); }); },
+  lose:  function () { [440, 370, 294].forEach(function (f, i) { tone(f, 0.22, 'sine', 0.13, i * 0.14); }); },
+  draw:  function () { [523, 523, 392].forEach(function (f, i) { tone(f, 0.18, 'triangle', 0.12, i * 0.13); }); },
+  coin:  function () { [1046, 1568].forEach(function (f, i) { tone(f, 0.12, 'square', 0.09, i * 0.07); }); },
+  unlock:function () { [659, 880, 1175, 1568].forEach(function (f, i) { tone(f, 0.16, 'triangle', 0.14, i * 0.09); }); }
+};
+
+function play(name) { if (S.sound && SFX[name]) SFX[name](); }
+
+/* ---------------- 语音：浏览器自带的中文朗读，用来给小朋友加油 ---------------- */
+var VO = { ok: false, init: false, voice: null };
+
+function voiceInit() {
+  if (VO.init) return;
+  VO.init = true;
+  try {
+    VO.ok = !!(window.speechSynthesis && window.SpeechSynthesisUtterance);
+    if (VO.ok) pick();
+  } catch (e) { VO.ok = false; }
+}
+
+function pick() {
+  try {
+    var vs = speechSynthesis.getVoices() || [];
+    for (var i = 0; i < vs.length; i++) {
+      var l = (vs[i].lang || '').toLowerCase();
+      if (l.indexOf('zh') === 0 || l.indexOf('cmn') === 0 || /chinese|中文|普通话/.test(vs[i].name)) {
+        VO.voice = vs[i]; return;
+      }
+    }
+  } catch (e) {}
+}
+
+function say(text) {
+  voiceInit();
+  if (!VO.ok || !S.voice) return;
+  try {
+    if (!VO.voice) pick();
+    speechSynthesis.cancel();
+    var u = new SpeechSynthesisUtterance(text);
+    if (VO.voice) u.voice = VO.voice;
+    u.lang = 'zh-CN';
+    u.rate = 0.95; u.pitch = 1.45; u.volume = 1;
+    speechSynthesis.speak(u);
+  } catch (e) {}
+}
+
+if (window.speechSynthesis && window.speechSynthesis.onvoiceschanged !== undefined) {
+  try { window.speechSynthesis.onvoiceschanged = pick; } catch (e) {}
+}
+
+window.GK = {
+  S: S, save: save, blank: blank, play: play, say: say,
+  actx: actx, voiceInit: voiceInit
+};
+})();
+
+/* =========================================================
+   2) 五子棋引擎 + AI（三个难度）
+   说明：这一段只依赖棋盘数组，不碰 DOM，方便单独测试。
+   ========================================================= */
+(function () {
+'use strict';
+
+var DIRS = [[1, 0], [0, 1], [1, 1], [1, -1]];
+var WIN = 1000000;      /* 成五 */
+var FOUR = 12000;       /* 冲四：再走一步就成五 */
+var LIVE4 = 130000;     /* 活四 / 双四：堵不住了 */
+var LIVE3 = 4200;       /* 活三量级（用于展示威胁等级） */
+
+var B = null, N = 15;
+
+function inB(x, y) { return x >= 0 && y >= 0 && x < N && y < N; }
+function at(x, y) { return B[y * N + x]; }
+
+/* 落在 (x,y) 之后是否连成五（含以上），返回那条线的格子 */
+function checkWin(b, n, x, y, p) {
+  B = b; N = n;
+  for (var d = 0; d < 4; d++) {
+    var dx = DIRS[d][0], dy = DIRS[d][1], line = [[x, y]], s, a, c;
+    for (s = 1; s < 6; s++) {
+      a = x + dx * s; c = y + dy * s;
+      if (inB(a, c) && at(a, c) === p) line.push([a, c]); else break;
+    }
+    for (s = 1; s < 6; s++) {
+      a = x - dx * s; c = y - dy * s;
+      if (inB(a, c) && at(a, c) === p) line.unshift([a, c]); else break;
+    }
+    if (line.length >= 5) return line;
+  }
+  return null;
+}
+
+/* 某格对玩家 p 的进攻价值：把经过该格的所有 5 格窗口都数一遍 */
+function lineScore(x, y, p) {
+  var total = 0, d, k, i;
+  for (d = 0; d < 4; d++) {
+    var dx = DIRS[d][0], dy = DIRS[d][1];
+    var ws = 0, keys = {}, hits = 0, five = false;
+    for (k = -4; k <= 0; k++) {
+      var cnt = 0, emp = 0, epos = -1, ok = true;
+      for (i = 0; i < 5; i++) {
+        var a = x + (k + i) * dx, c = y + (k + i) * dy;
+        if (!inB(a, c)) { ok = false; break; }
+        var v = at(a, c);
+        if (v === p) cnt++;
+        else if (v === 0) { emp++; epos = i; }
+        else { ok = false; break; }
+      }
+      if (!ok) continue;
+      if (cnt === 5) { five = true; break; }
+      if (cnt === 4 && emp === 1) { hits++; keys[(y + k + epos) * N + (x + k + epos)] = 1; }
+      /* 窗口里自己子越多、且没有对方子，价值越高；开口越大的形状能凑出更多合法窗口 */
+      ws += [0, 6, 90, 1400, 0][cnt];
+    }
+    if (five) return WIN;
+    var free = 0, q;
+    for (q in keys) if (keys.hasOwnProperty(q)) free++;
+    if (free >= 2) total += LIVE4;      /* 两个不同的点都能成五 = 活四/双四 */
+    else if (free === 1) total += FOUR;
+    total += ws;
+  }
+  return total;
+}
+
+function shape(x, y, p) {
+  B[y * N + x] = p;
+  var v = lineScore(x, y, p);
+  B[y * N + x] = 0;
+  return v;
+}
+
+/* 候选点：已有棋子周围 2 格内的空位 */
+function candidates() {
+  var out = [], seen = {}, x, y, d;
+  for (y = 0; y < N; y++) {
+    for (x = 0; x < N; x++) {
+      if (at(x, y) !== 0) continue;
+      var near = false;
+      for (d = 0; d < 8 && !near; d++) {
+        var ax = x + [1, -1, 0, 0, 1, 1, -1, -1][d], ay = y + [0, 0, 1, -1, 1, -1, 1, -1][d];
+        if (inB(ax, ay) && at(ax, ay) !== 0) near = true;
+      }
+      if (near) { seen[y * N + x] = 1; }
+    }
+  }
+  for (var id in seen) if (seen.hasOwnProperty(id)) {
+    out.push([id % N, Math.floor(id / N)]);
+  }
+  return out;
+}
+
+function centerBias(x, y) {
+  var h = (N - 1) / 2;
+  return 30 - (Math.abs(x - h) + Math.abs(y - h)) * 2.2;
+}
+
+/* 一手棋的攻守评分（不含难度参数） */
+function judge(x, y, me, opp) {
+  return { atk: shape(x, y, me), def: shape(x, y, opp) };
+}
+
+/* 候选点 + 攻守分，按总分排序粗筛 */
+function scoredList(me, opp) {
+  var list = candidates(), out = [];
+  for (var i = 0; i < list.length; i++) {
+    var x = list[i][0], y = list[i][1];
+    var q = judge(x, y, me, opp);
+    out.push({ x: x, y: y, atk: q.atk, def: q.def });
+  }
+  out.sort(function (a, b) { return (b.atk + b.def) - (a.atk + a.def); });
+  if (out.length > 30) out.length = 30;
+  return out;
+}
+
+/* 假设自己落在 (x,y)，对方下一手能造成的最强威胁 */
+function reply(x, y, me, opp) {
+  var m = 0;
+  B[y * N + x] = me;
+  var sub = candidates();
+  for (var i = 0; i < sub.length && i < 60; i++) {
+    var v = shape(sub[i][0], sub[i][1], opp);
+    if (v > m) m = v;
+  }
+  B[y * N + x] = 0;
+  return m >= WIN ? WIN : m * 0.7;
+}
+
+var LAST = { blind: false, why: 'plan' };
+
+/* 假设 (x,y) 已落下 p，判断落在 (x,y) 能不能成五 */
+function makesFive(x, y, p) {
+  B[y * N + x] = p;
+  var ok = false;
+  for (var d = 0; d < 4 && !ok; d++) {
+    var dx = DIRS[d][0], dy = DIRS[d][1], cnt = 1, s, a, c;
+    for (s = 1; s < 5; s++) {
+      a = x + dx * s; c = y + dy * s;
+      if (inB(a, c) && at(a, c) === p) cnt++; else break;
+    }
+    for (s = 1; s < 5; s++) {
+      a = x - dx * s; c = y - dy * s;
+      if (inB(a, c) && at(a, c) === p) cnt++; else break;
+    }
+    if (cnt >= 5) ok = true;
+  }
+  B[y * N + x] = 0;
+  return ok;
+}
+
+/* 落 (x,y) 之后能凑出的“下一个成五点”个数：≥2 就是堵不住的双杀 */
+function openFives(x, y, p) {
+  B[y * N + x] = p;
+  var list = candidates(), c = 0;
+  for (var i = 0; i < list.length; i++) {
+    if (makesFive(list[i][0], list[i][1], p)) c++;
+    if (c >= 2) break;
+  }
+  B[y * N + x] = 0;
+  return c;
+}
+
+/* 双杀加分（活三成双 / 冲四成双） */
+function doubleKill(x, y, p, v) {
+  if (v < 900 || v >= WIN) return v;
+  return openFives(x, y, p) >= 2 ? Math.max(v, LIVE4) : v;
+}
+
+/*
+ * AI 选点。cfg: { defW, defThin, atkW, look, noise, pBlind, blockFive, defLive }
+ *   pBlind    这一回合“完全没看见对方威胁”的概率（只下自己的棋）
+ *   blockFive 看得出对方要成五并且去堵的概率
+ *   defLive   对对方“双杀点”的反应程度
+ */
+function planMove(b, n, cfg, me, opp) {
+  B = b; N = n;
+  me = me || 1; opp = opp || (me === 1 ? 2 : 1);
+  LAST = { blind: false, why: 'plan' };
+
+  var h = Math.floor(n / 2);
+  var scored = scoredList(me, opp);
+  if (!scored.length) return at(h, h) === 0 ? [h, h] : null;
+
+  /* 1) 自己能成五 —— 直接赢（任何难度都会抓这个机会） */
+  for (var w = 0; w < scored.length; w++) {
+    if (scored[w].atk >= WIN) { LAST.why = 'win'; return [scored[w].x, scored[w].y]; }
+  }
+
+  /* 这一回合的“专注度”：会不会去堵对方的成五 / 会不会完全走神 */
+  var blockFive = Math.random() < (cfg.blockFive === undefined ? 1 : cfg.blockFive);
+  var blind = cfg.pBlind > 0 && Math.random() < cfg.pBlind;
+
+  /* 2) 对方这一步能成五 —— 看见了就堵 */
+  if (!blind && blockFive) {
+    for (var i = 0; i < scored.length; i++) {
+      if (scored[i].def >= WIN) { LAST.why = 'block'; return [scored[i].x, scored[i].y]; }
+    }
+  }
+
+  /* 3) 轻度走神：随便挑一个看着还行的点 */
+  if (!blind && cfg.blunder > 0 && Math.random() < cfg.blunder) {
+    var pool = scored.slice(0, Math.min(10, scored.length));
+    var r = pool[Math.floor(Math.random() * pool.length)];
+    LAST = { blind: true, why: 'blunder' };
+    return [r.x, r.y];
+  }
+
+  /* 4) 综合评分挑最优点 */
+  var best = null, bestV = -Infinity;
+  for (i = 0; i < scored.length; i++) {
+    var c = scored[i];
+    var atk = doubleKill(c.x, c.y, me, c.atk);
+    var v = atk * cfg.atkW;
+
+    if (!blind) {
+      if (blockFive && c.def >= WIN) v += WIN * 3;                  /* 看到你要成五了 */
+      else if (c.def >= FOUR) v += c.def * cfg.defW;                /* 堵冲四/活四 */
+      else {
+        if (blockFive && c.def >= 900 && c.def < WIN &&
+            openFives(c.x, c.y, opp) >= 2) {                          /* 对方要双杀，必须堵 */
+          v += LIVE4 * cfg.defLive;
+        }
+        v += c.def * cfg.defThin * cfg.defW;                        /* 理不理活三，看难度 */
+      }
+      if (cfg.look) v -= cfg.look * reply(c.x, c.y, me, opp);       /* 别送对方双杀 */
+    }
+
+    v += centerBias(c.x, c.y);
+    if (cfg.noise) v *= (1 + Math.random() * cfg.noise);
+
+    if (v > bestV) { bestV = v; best = c; }
+  }
+  LAST = { blind: blind, why: blind ? 'blind' : 'plan' };
+  return best ? [best.x, best.y] : [scored[0].x, scored[0].y];
+}
+
+window.GKAI = {
+  plan: planMove, checkWin: checkWin, shape: shape, judge: judge,
+  scored: scoredList, last: function () { return LAST; },
+  /* 先把引擎指向当前棋盘，再调用 shape/scored */
+  use: function (b, n) { B = b; N = n; },
+  DIRS: DIRS, WIN: WIN, FOUR: FOUR, LIVE4: LIVE4, LIVE3: LIVE3,
+  /* 这一手算不算“活三”级别的好棋（给提示、给台词用） */
+  level: function (v) {
+    if (v >= WIN) return 5;
+    if (v >= LIVE4) return 4;
+    if (v >= FOUR) return 3;
+    if (v >= LIVE3) return 2;
+    if (v >= 300) return 1;
+    return 0;
+  }
+};
+})();
+/* =========================================================
+   3) 难度参数 / 脸谱 / 台词
+   ========================================================= */
+(function () {
+'use strict';
+
+/* 三个难度：新手村最容易赢，挑战赛最难 */
+var CFG = {
+  low: {
+    key: 'low', label: '新手村', face: '🐣', stars: 1, n: 11, think: 620,
+    blockFive: 0.55,      /* 一半时候忘记堵你成五 */
+    pBlind: 0.45,         /* 经常完全不防守，只下自己的棋 */
+    defW: 0.6,            /* 防守很弱 */
+    defThin: 0.15,        /* 基本看不见你的“活三” */
+    defLive: 0.12,        /* 几乎不防你的双杀 */
+    atkW: 0.9,
+    look: 0,              /* 不会往后看一步 */
+    noise: 1.1, blunder: 0.2,
+    undo: 5, reward: 10,
+    tip: '电脑会常常走神，很容易连成五条线'
+  },
+  mid: {
+    key: 'mid', label: '练习场', face: '🐯', stars: 2, n: 13, think: 480,
+    blockFive: 1,         /* 一定会堵成五 */
+    pBlind: 0.14, defW: 1.0, defThin: 0.55, defLive: 0.75, atkW: 1.0,
+    look: 0.35, noise: 0.22, blunder: 0.08,
+    undo: 3, reward: 20,
+    tip: '电脑会认真堵你，要动脑筋才能赢'
+  },
+  hard: {
+    key: 'hard', label: '挑战赛', face: '🦁', stars: 3, n: 15, think: 340,
+    blockFive: 1, pBlind: 0, defW: 1.35, defThin: 1.0, defLive: 1.2, atkW: 1.25,
+    look: 0.8, noise: 0, blunder: 0,
+    undo: 2, reward: 35,
+    tip: '电脑会设陷阱，小心被它反杀哦'
+  }
+};
+
+/* 棋子脸谱：靠累计胜场解锁，小朋友更有成就感 */
+var SKINS = [
+  { id: 'cat',   me: '🐱', pc: '🤖', need: 0,  name: '小猫 vs 机器人' },
+  { id: 'panda', me: '🐼', pc: '🐸', need: 3,  name: '熊猫 vs 小蛙' },
+  { id: 'uni',   me: '🦄', pc: '🐲', need: 8,  name: '独角兽 vs 小龙' },
+  { id: 'bee',   me: '🐥', pc: '👽', need: 15, name: '小鸡 vs 小外星人' }
+];
+
+var CHAT = {
+  open: ['我该往哪儿放呢…', '开始啦，加油！', '这局我要认真了哦'],
+  ok:   ['我赌这里！', '这一步怎么样？', '嘿嘿，轮到你了'],
+  threat: ['啊，你有五连了！', '我得堵住它！', '好险，差点就输了'],
+  brave:  ['哇，这一步好利害', '我要想一想…', '你不会是要赢了吧？'],
+  winAI:  ['哈哈，我赢了！再来一局？', '这次我厉害吧，再来！'],
+  lose:   ['你好厉害，我输了！', '完全堵不住你…', '教你一招，我去练练'],
+  draw:   ['下成平局啦，好可惜', '我们俩都很强！'],
+  playerGood: ['这一步真漂亮！', '我怎么没想到…', '你确定是新手？']
+};
+
+function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
+
+window.GKC = { CFG: CFG, SKINS: SKINS, CHAT: CHAT, pick: pick };
+})();
+
+/* =========================================================
+   4) 页面逻辑：棋盘绘制 / 交互 / 结算
+   ========================================================= */
+(function () {
+'use strict';
+
+var GK = window.GK, C = window.GKC, AI = window.GKAI, S = GK.S;
+
+/* ---------------- DOM ---------------- */
+function $(id) { return document.getElementById(id); }
+var cvs = $('board'), ctx = cvs.getContext('2d');
+var elThink = $('think'), elBubble = $('bubble');
+var elOverlay = $('overlay'), elDialog = $('dialog'), elRain = $('rain');
+
+/* ---------------- 对局状态 ---------------- */
+var G = {
+  n: 11, cell: 40, size: 0,
+  b: null, turn: 1,                 /* 1 = 玩家(蓝), 2 = 电脑(红) */
+  hist: [], win: null, over: false,
+  diff: S.diff, moves: 0, hint: null,
+  undo: 3, busy: false, hover: null, pulse: false
+};
+
+function cfg() { return C.CFG[G.diff]; }
+function skin() {
+  var ss = C.SKINS;
+  for (var i = 0; i < ss.length; i++) if (ss[i].id === S.skin) return ss[i];
+  return ss[0];
+}
+
+/* ---------------- 屏切换 ---------------- */
+function show(id) {
+  var sc = document.querySelectorAll('.screen');
+  for (var i = 0; i < sc.length; i++) sc[i].classList.toggle('is-active', sc[i].id === id);
+  /* 屏从 display:none 变为可见时才有宽度，必须重新量一次棋盘 */
+  if (id === 'scPlay') requestAnimationFrame(layout);
+}
+
+/* ---------------- 台词气泡 ---------------- */
+var bubbleTimer = null;
+function sayIt(text, voice) {
+  elBubble.textContent = text;
+  elBubble.classList.add('show');
+  if (bubbleTimer) clearTimeout(bubbleTimer);
+  bubbleTimer = setTimeout(function () { elBubble.classList.remove('show'); }, 2400);
+  if (voice !== false) GK.say(text);
+}
+
+/* ---------------- 星星雨 ---------------- */
+function rain(icons, count) {
+  var box = document.createElement('div');
+  box.className = 'rain';
+  for (var i = 0; i < count; i++) {
+    var s = document.createElement('i');
+    s.textContent = icons[i % icons.length];
+    s.style.left = (Math.random() * 98) + 'vw';
+    s.style.fontSize = (18 + Math.random() * 28) + 'px';
+    s.style.animationDuration = (1.6 + Math.random() * 1.6) + 's';
+    s.style.animationDelay = (Math.random() * 0.7) + 's';
+    box.appendChild(s);
+  }
+  elRain.appendChild(box);
+  setTimeout(function () { if (box.parentNode) box.parentNode.removeChild(box); }, 4200);
+}
+
+/* =========================================================
+   棋盘绘制
+   ========================================================= */
+function layout() {
+  var wrap = cvs.parentNode;
+  var w = Math.round(wrap.clientWidth);
+  var dpr = Math.min(window.devicePixelRatio || 1, 2);
+  if (w < 120) w = 120;
+  cvs.width = Math.round(w * dpr);
+  cvs.height = Math.round(w * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  G.size = w;
+  G.cell = w / (G.n + 1);
+  draw();
+}
+
+function px(i) { return G.cell * (i + 1); }
+
+function draw() {
+  var w = G.size, n = G.n, cell = G.cell, i;
+  ctx.clearRect(0, 0, w, w);
+
+  /* 网格线 */
+  ctx.strokeStyle = 'rgba(94,62,20,.55)';
+  ctx.lineWidth = Math.max(1, cell * 0.045);
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  for (i = 0; i < n; i++) {
+    ctx.moveTo(px(0), px(i)); ctx.lineTo(px(n - 1), px(i));
+    ctx.moveTo(px(i), px(0)); ctx.lineTo(px(i), px(n - 1));
+  }
+  ctx.stroke();
+
+  /* 星位 */
+  var stars = n >= 15 ? [[3, 3], [3, n - 4], [n - 4, 3], [n - 4, n - 4], [Math.floor(n / 2), Math.floor(n / 2)]]
+            : n === 13 ? [[3, 3], [3, 9], [9, 3], [9, 9], [6, 6]]
+            : [[2, 2], [2, n - 3], [n - 3, 2], [n - 3, n - 3], [Math.floor(n / 2), Math.floor(n / 2)]];
+  ctx.fillStyle = 'rgba(94,62,20,.6)';
+  for (i = 0; i < stars.length; i++) {
+    ctx.beginPath();
+    ctx.arc(px(stars[i][0]), px(stars[i][1]), Math.max(2.5, cell * 0.11), 0, 6.2832);
+    ctx.fill();
+  }
+
+  /* 提示位置（虚线圈） */
+  if (G.hint && !G.over) {
+    var t = (Date.now() % 900) / 900;
+    ctx.save();
+    ctx.strokeStyle = 'rgba(59,130,246,.9)';
+    ctx.lineWidth = Math.max(2, cell * 0.09);
+    ctx.setLineDash([cell * 0.18, cell * 0.14]);
+    ctx.lineDashOffset = -t * cell;
+    ctx.beginPath();
+    ctx.arc(px(G.hint[0]), px(G.hint[1]), cell * 0.42, 0, 6.2832);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  /* 鼠标悬停幽灵子 */
+  if (G.hover && !G.over && G.turn === 1 && !G.busy && G.b[G.hover[1] * n + G.hover[0]] === 0) {
+    stone(G.hover[0], G.hover[1], 1, 0.32);
+  }
+
+  /* 棋子 */
+  for (var y = 0; y < n; y++) {
+    for (var x = 0; x < n; x++) {
+      var v = G.b[y * n + x];
+      if (v) stone(x, y, v, 1);
+    }
+  }
+
+  /* 最后一手 */
+  if (G.hist.length) {
+    var last = G.hist[G.hist.length - 1];
+    ring(last.x, last.y, 'rgba(255,255,255,.95)', 0.1, 0.16);
+    ring(last.x, last.y, last.p === 1 ? '#1d5fd0' : '#c62828', 0.05, 0.1);
+  }
+
+  /* 胜利连线 */
+  if (G.win) {
+    var k = (Math.sin(Date.now() / 220) + 1) / 2;
+    var line = G.win.line;
+    ctx.save();
+    ctx.strokeStyle = 'rgba(255,215,64,' + (0.55 + k * 0.45) + ')';
+    ctx.lineWidth = Math.max(3, cell * 0.16);
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(px(line[0][0]), px(line[0][1]));
+    ctx.lineTo(px(line[line.length - 1][0]), px(line[line.length - 1][1]));
+    ctx.stroke();
+    ctx.restore();
+    for (var q = 0; q < line.length; q++) {
+      ring(line[q][0], line[q][1], '#ffd740', 0.06 + k * 0.04, 0.5);
+    }
+  }
+}
+
+function stone(x, y, p, alpha) {
+  var cell = G.cell, cx = px(x), cy = px(y), r = cell * 0.42;
+  ctx.save();
+  ctx.globalAlpha = alpha;
+
+  /* 影子 */
+  ctx.beginPath();
+  ctx.arc(cx + r * 0.12, cy + r * 0.2, r, 0, 6.2832);
+  ctx.fillStyle = 'rgba(29,42,68,.22)';
+  ctx.fill();
+
+  /* 棋子本体 */
+  var g = ctx.createRadialGradient(cx - r * 0.35, cy - r * 0.4, r * 0.15, cx, cy, r);
+  if (p === 1) { g.addColorStop(0, '#a8d5ff'); g.addColorStop(1, '#1e63c8'); }
+  else { g.addColorStop(0, '#ffc4b0'); g.addColorStop(1, '#d9432f'); }
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, 6.2832);
+  ctx.fillStyle = g;
+  ctx.fill();
+  ctx.lineWidth = Math.max(1.5, r * 0.13);
+  ctx.strokeStyle = p === 1 ? '#123a76' : '#7d1f14';
+  ctx.stroke();
+
+  /* 高光 */
+  ctx.beginPath();
+  ctx.ellipse(cx - r * 0.3, cy - r * 0.38, r * 0.3, r * 0.19, -0.6, 0, 6.2832);
+  ctx.fillStyle = 'rgba(255,255,255,.6)';
+  ctx.fill();
+
+  /* 脸谱：格子够大才画，不然太拥挤 */
+  var sk = skin();
+  if (r >= 13) {
+    ctx.font = Math.round(r * 1.16) + 'px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(p === 1 ? sk.me : sk.pc, cx, cy + r * 0.06);
+  }
+  ctx.restore();
+}
+
+function ring(x, y, color, lwRatio, alpha) {
+  var cell = G.cell;
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.strokeStyle = color;
+  ctx.lineWidth = Math.max(2, cell * lwRatio * 2);
+  ctx.beginPath();
+  ctx.arc(px(x), px(y), cell * 0.5, 0, 6.2832);
+  ctx.stroke();
+  ctx.restore();
+}
+
+/* ---------------- 命中测试 ---------------- */
+function hit(ev) {
+  var rect = cvs.getBoundingClientRect();
+  var sx = (ev.touches && ev.touches[0]) ? ev.touches[0] : ev;
+  var mx = sx.clientX - rect.left, my = sx.clientY - rect.top;
+  var x = Math.round(mx / G.cell) - 1, y = Math.round(my / G.cell) - 1;
+  if (x < 0 || y < 0 || x >= G.n || y >= G.n) return null;
+  var dx = mx - px(x), dy = my - px(y);
+  if (dx * dx + dy * dy > (G.cell * 0.6) * (G.cell * 0.6)) return null;
+  return [x, y];
+}
+/* =========================================================
+   5) 对局流程
+   ========================================================= */
+var timerAI = null, timerPulse = null;
+
+function newGame(diff) {
+  if (diff) G.diff = diff;
+  if (!C.CFG[G.diff]) G.diff = 'low';
+  var c = cfg();
+  G.n = c.n;
+  G.b = new Array(G.n * G.n);
+  for (var i = 0; i < G.b.length; i++) G.b[i] = 0;
+  G.hist = []; G.win = null; G.over = false; G.turn = 1;
+  G.moves = 0; G.hint = null; G.busy = false; G.hover = null;
+  G.undo = c.undo; G.hintLeft = 3;
+  stopPulse();
+  elThink.hidden = true;
+  layout();
+  syncPanel();
+  sayIt(c.face + ' ' + C.pick(C.CHAT.open), false);
+}
+
+/* ---------------- 落子 ---------------- */
+function put(x, y, p) {
+  G.b[y * G.n + x] = p;
+  G.hist.push({ x: x, y: y, p: p });
+  G.moves++;
+  var line = AI.checkWin(G.b, G.n, x, y, p);
+  if (line) { finish(p, line); return true; }
+  if (G.hist.length >= G.n * G.n) { finish(0, null); return true; }
+  return false;
+}
+
+function playerMove(x, y) {
+  if (G.over || G.busy || G.turn !== 1) return;
+  if (G.b[y * G.n + x] !== 0) { GK.play('bad'); return; }
+  GK.play('place');
+  G.hint = null;
+  if (put(x, y, 1)) return;
+  G.turn = 2;
+  syncPanel();
+  aiTurn();
+}
+
+function aiTurn() {
+  G.busy = true;
+  elThink.hidden = false;
+  setTurnFace(true);
+  var c = cfg();
+  timerAI = setTimeout(function () {
+    var mv = AI.plan(G.b, G.n, c, 2, 1);
+    elThink.hidden = true;
+    G.busy = false;
+    if (!mv) { finish(0, null); return; }
+    aiChat(mv);
+    if (put(mv[0], mv[1], 2)) return;
+    G.turn = 1;
+    syncPanel();
+  }, c.think + Math.random() * 220);
+}
+
+/* ---------------- 电脑台词：根据它这一手在做什么 ---------------- */
+function aiChat(mv) {
+  var info = AI.last(), sk = skin();
+  AI.use(G.b, G.n);
+  var t, loud = false;
+  /* 小朋友是不是已经快赢了？ */
+  var danger = 0, sc = AI.scored(1, 2);
+  for (var i = 0; i < sc.length && i < 6; i++) {
+    if (sc[i].atk >= AI.WIN) danger = 2;
+    else if (sc[i].atk >= AI.FOUR && danger < 1) danger = 1;
+  }
+
+  if (info.why === 'win') { t = '哈哈，我连成五条啦！'; loud = true; }
+  else if (info.why === 'block') { t = C.pick(['还好我堵住了！', '差一点点，被我堵住了！']); }
+  else if (info.blind && danger === 2) { t = C.pick(C.CHAT.threat); loud = true; }
+  else if (info.blind && danger === 1) { t = C.pick(C.CHAT.brave); }
+  else if (info.blind) t = C.pick(['我先想想别的…', '这里看起来不错？', '啊，刚才想到哪儿了']);
+  else {
+    var mine = AI.shape(mv[0], mv[1], 2);
+    var lv = AI.level(mine);
+    if (lv >= 4) { t = C.pick(['我这儿快连成一片了！', '接下去可要小心哦']); loud = true; }
+    else if (danger >= 1) t = C.pick(C.CHAT.playerGood);
+    else if (lv >= 2) t = C.pick(C.CHAT.ok);
+    else t = C.pick([sk.pc + ' 我该往哪儿放呢…', '这一步怎么样？', '轮到你了！']);
+  }
+  /* 只有关键时刻才开口说话，不然每步都念太吵 */
+  sayIt(t, loud);
+}
+
+/* ---------------- 结算 ---------------- */
+function finish(winner, line) {
+  G.over = true; G.busy = false;
+  if (timerAI) clearTimeout(timerAI);
+  elThink.hidden = true;
+  G.win = line ? { winner: winner, line: line } : null;
+  startPulse();
+  syncPanel();
+
+  var sk = skin(), c = cfg();
+  S.games++;
+  var gain = 0, msg = '';
+
+  if (winner === 1) {
+    S.wins++; S.winBy[G.diff] = (S.winBy[G.diff] || 0) + 1;
+    S.streak++; if (S.streak > S.bestStreak) S.bestStreak = S.streak;
+    gain = c.reward + Math.min(10, Math.floor(40 / Math.max(1, G.moves / 2)));
+    if (S.streak >= 3) gain += 5;
+    S.coins += gain;
+    GK.play('win');
+    rain(['⭐', '🎉', '✨', '🏅', sk.me], 26);
+    msg = C.pick(['你赢了！连成五条啦！', '太棒了，把电脑打败了！', '这一局下得真聪明！']);
+    setTimeout(function () { rain(['💙', '⭐'], 14); }, 700);
+  } else if (winner === 2) {
+    S.losses++; S.streak = 0;
+    gain = 3;                      /* 输了也给星星，鼓舞再来 */
+    S.coins += gain;
+    GK.play('lose');
+    msg = C.pick(C.CHAT.lose);
+  } else {
+    S.draws++;
+    gain = 6;
+    S.coins += gain;
+    GK.play('draw');
+    msg = C.pick(C.CHAT.draw);
+  }
+
+  GK.save();
+  var unlocked = checkUnlock();
+  syncPanel();          /* 统计更新完再刷新侧栏/顶栏，避免胜场数字滞后 */
+  setTimeout(function () { result(winner, gain, msg, unlocked); }, 900);
+}
+
+/* 累计胜场解锁脸谱 */
+var NEWUNLOCK = null;
+function checkUnlock() {
+  var got = null, ss = C.SKINS;
+  for (var i = 0; i < ss.length; i++) {
+    if (!S.owned[ss[i].id] && S.wins >= ss[i].need) {
+      S.owned[ss[i].id] = 1; got = ss[i];
+    }
+  }
+  if (got) { NEWUNLOCK = got; GK.save(); GK.play('unlock'); }
+  return got;
+}
+
+/* ---------------- 动画循环：胜利连线闪烁 + 提示呼吸 ---------------- */
+function startPulse() {
+  stopPulse();
+  var loop = function () {
+    draw();
+    if (G.win || G.hint) timerPulse = requestAnimationFrame(loop);
+    else timerPulse = null;
+  };
+  timerPulse = requestAnimationFrame(loop);
+}
+function stopPulse() {
+  if (timerPulse) { cancelAnimationFrame(timerPulse); timerPulse = null; }
+}
+/* =========================================================
+   6) 面板 / 弹层 / 事件 / 启动
+   ========================================================= */
+function syncHud() {
+  $('valWins').textContent = S.wins;
+  $('valStreak').textContent = S.streak;
+  $('valCoins').textContent = S.coins;
+  $('btnSound').textContent = S.sound ? '🔊' : '🔇';
+  $('btnSound').classList.toggle('off', !S.sound);
+  var note = $('homeNote');
+  if (note) {
+    var next = null;
+    for (var i = 0; i < C.SKINS.length; i++) {
+      if (!S.owned[C.SKINS[i].id]) { next = C.SKINS[i]; break; }
+    }
+    note.innerHTML = next
+      ? '🌟 已赢 <b>' + S.wins + '</b> 场，再赢 <b>' + (next.need - S.wins) + '</b> 场解锁「' + next.name + '」'
+      : '🎉 全部棋子脸谱都解锁啦，现在去攻克「挑战赛」！';
+  }
+}
+
+function syncPanel() {
+  var c = cfg(), sk = skin();
+  var names = ['🐣 新手村', '🐯 练习场', '🦁 挑战赛'];
+  var idx = { low: 0, mid: 1, hard: 2 }[G.diff];
+
+  /* 难度按钮 */
+  var dr = $('diffRow').children;
+  for (var i = 0; i < dr.length; i++) {
+    dr[i].classList.toggle('on', dr[i].getAttribute('data-diff') === G.diff);
+  }
+
+  if (G.over) {
+    $('turnName').textContent = G.win ? (G.win.winner === 1 ? '你赢啦！🎉' : '电脑赢了') : '平局';
+    $('turnSub').textContent = names[idx] + ' · 共 ' + G.moves + ' 手';
+    $('turnFace').textContent = G.win && G.win.winner === 1 ? sk.me : sk.pc;
+    setTurnFace(false);
+  } else if (G.turn === 1) {
+    $('turnName').textContent = '轮到你啦';
+    $('turnSub').textContent = names[idx] + ' · 你执蓝棋 · 已下 ' + G.moves + ' 手';
+    $('turnFace').textContent = sk.me;
+    setTurnFace(false);
+  } else {
+    $('turnName').textContent = '电脑思考中…';
+    $('turnSub').textContent = names[idx] + ' · ' + c.tip;
+    $('turnFace').textContent = sk.pc;
+  }
+
+  /* 双方最长连子小条 */
+  var pips = $('pips');
+  pips.innerHTML = '';
+  var best = [0, longest(1), longest(2)];
+  addPips(pips, 'me', best[1]);
+  var sep = document.createElement('span');
+  sep.style.cssText = 'font-size:12px;font-weight:800;color:#5a6b8c;margin:0 2px';
+  sep.textContent = 'VS';
+  pips.appendChild(sep);
+  addPips(pips, 'pc', best[2]);
+
+  $('valUndo').textContent = G.undo;
+  $('btnUndo').disabled = G.over || G.undo <= 0 || G.hist.length < 2;
+  $('btnHint').innerHTML = '💡 提示 <span class="badge">' + Math.max(0, G.hintLeft) + '</span>';
+  $('btnHint').disabled = G.over || G.turn !== 1 || G.busy || G.hintLeft <= 0;
+  $('btnRestart').innerHTML = G.over ? '🔄 新对局' : '🔄 重开';
+
+  $('profile').innerHTML =
+    '🏆 胜 ' + S.wins + ' · 负 ' + S.losses + ' · 平 ' + S.draws +
+    '<br>🔥 最高连胜 ' + S.bestStreak +
+    '<br>🐣 ' + (S.winBy.low || 0) + ' 胜 · 🐯 ' + (S.winBy.mid || 0) +
+    ' 胜 · 🦁 ' + (S.winBy.hard || 0) + ' 胜';
+
+  syncThemes();
+  syncHud();
+}
+
+function addPips(box, cls, count) {
+  for (var i = 0; i < Math.min(5, count); i++) {
+    var s = document.createElement('span');
+    s.className = 'pip ' + cls;
+    box.appendChild(s);
+  }
+  if (!count) {
+    var n = document.createElement('span');
+    n.style.cssText = 'font-size:12px;font-weight:800;color:#9aa7bd';
+    n.textContent = '还没有连子';
+    box.appendChild(n);
+  }
+}
+
+function longest(p) {
+  var n = G.n, m = 0, d, x, y;
+  for (y = 0; y < n; y++) {
+    for (x = 0; x < n; x++) {
+      if (G.b[y * n + x] !== p) continue;
+      for (d = 0; d < 4; d++) {
+        var dx = AI.DIRS[d][0], dy = AI.DIRS[d][1], k = 1, a, c;
+        for (k = 1; k < 5; k++) {
+          a = x + dx * k; c = y + dy * k;
+          if (a < 0 || c < 0 || a >= n || c >= n || G.b[c * n + a] !== p) break;
+        }
+        if (k > m) m = k;
+      }
+    }
+  }
+  return Math.min(5, m);
+}
+
+function setTurnFace(thinking) {
+  $('turnFace').classList.toggle('ai', thinking);
+  $('turnFace').classList.toggle('thinking', thinking);
+}
+
+/* ---------------- 脸谱选择 ---------------- */
+function syncThemes() {
+  var box = $('themes');
+  if (box.childNodes.length !== C.SKINS.length) {
+    box.innerHTML = '';
+    for (var i = 0; i < C.SKINS.length; i++) {
+      (function (sk) {
+        var b = document.createElement('button');
+        b.className = 'theme';
+        b.setAttribute('data-skin', sk.id);
+        b.title = sk.name;
+        b.innerHTML = sk.me + '<span style="font-size:13px"> vs </span>' + sk.pc;
+        b.onclick = function () {
+          if (!S.owned[sk.id]) {
+            GK.play('bad');
+            sayIt('🔒 这个要赢满 ' + sk.need + ' 场才能用哦，先去新手村练练！');
+            return;
+          }
+          S.skin = sk.id; GK.save(); GK.play('coin');
+          syncPanel(); draw();
+          sayIt('换好啦，现在是 ' + sk.name + '！');
+        };
+        box.appendChild(b);
+      })(C.SKINS[i]);
+    }
+  }
+  var ts = box.children, on = null;
+  for (var j = 0; j < ts.length; j++) {
+    var id = ts[j].getAttribute('data-skin'), sk = null;
+    for (var k = 0; k < C.SKINS.length; k++) if (C.SKINS[k].id === id) sk = C.SKINS[k];
+    var owned = !!S.owned[id];
+    ts[j].classList.toggle('on', S.skin === id);
+    ts[j].classList.toggle('locked', !owned);
+    ts[j].innerHTML = sk.me + '<span style="font-size:13px">vs</span>' + sk.pc +
+      (owned ? '' : '<span class="lock">🔒' + sk.need + '</span>');
+    if (S.skin === id) on = sk;
+  }
+  $('themeCap').textContent = on
+    ? (on.name + (S.owned[on.id] ? '' : '（未解锁）'))
+    : '';
+}
+
+/* ---------------- 弹层 ---------------- */
+function openDialog(html) {
+  elDialog.innerHTML = html;
+  elOverlay.classList.add('show');
+}
+function closeDialog() {
+  elOverlay.classList.remove('show');
+  elDialog.innerHTML = '';
+}
+
+function result(winner, gain, msg, unlocked) {
+  var sk = skin();
+  var star = winner === 1 ? (G.moves <= 14 ? 3 : G.moves <= 24 ? 2 : 1) : 0;
+  var h = '<div class="dg-ico">' + (winner === 1 ? sk.me : winner === 2 ? sk.pc : '🤝') + '</div>';
+  h += '<h2>' + (winner === 1 ? '你赢了！' : winner === 2 ? '这局输了' : '平局啦') + '</h2>';
+  if (winner === 1) {
+    h += '<div class="stars">';
+    for (var i = 1; i <= 3; i++) h += '<i class="' + (i <= star ? 'on' : '') + '">⭐</i>';
+    h += '</div>';
+  }
+  h += '<p>' + msg + '</p>';
+  h += '<div class="loot">🪙 +' + gain + ' 智慧星星</div>';
+  if (unlocked) {
+    h += '<p style="color:#1f7a4d">🎁 解锁新棋子：' + unlocked.me + ' vs ' + unlocked.pc + '</p>';
+  }
+  if (winner === 2) {
+    h += '<p style="font-size:13.5px">小提示：试着同时造两个“活三”，电脑就堵不过来了；' +
+         '新手村难度下它经常走神哦。</p>';
+  }
+  h += '<div class="dg-btns">';
+  h += '<button class="btn btn-primary" id="dAgain">🔄 再来一局</button>';
+  if (winner !== 1) h += '<button class="btn btn-green" id="dEasy">🐣 降难度</button>';
+  h += '<button class="btn" id="dLook">🔍 看看棋盘</button>';
+  h += '<button class="btn" id="dHome">🏠 返回</button>';
+  h += '</div>';
+  openDialog(h);
+
+  GK.say(winner === 1
+    ? '恭喜你，赢啦！你越来越聪明啦！'
+    : winner === 2 ? '差一点就赢了，再试一次吧！' : '下成平局啦，都很利害！');
+
+  onReady(function () {
+    var a = $('dAgain'), e = $('dEasy'), hm = $('dHome'), lk = $('dLook');
+    if (a) a.onclick = function () { closeDialog(); newGame(); };
+    if (e) e.onclick = function () {
+      closeDialog();
+      var order = ['low', 'mid', 'hard'], k = order.indexOf(G.diff);
+      newGame(order[Math.max(0, k - 1)]);
+    };
+    if (lk) lk.onclick = function () { closeDialog(); };
+    if (hm) hm.onclick = function () { closeDialog(); show('scHome'); };
+  });
+}
+
+function rules() {
+  var h = '<div class="dg-ico">📖</div><h2>怎么玩</h2><div class="rules">';
+  h += '<ol><li>轮流在<b>交叉点</b>上放棋子，蓝棋先走。</li>' +
+       '<li>先把<b>自己颜色的五个子</b>连成一条线就赢——横、竖、斜都可以。</li>' +
+       '<li>对方快要连成五个时，记得<b>堵住它</b>！</li></ol>';
+  h += '<b>三个难度</b><ul>' +
+       '<li>🐣 <b>新手村</b>（11×11）：电脑经常走神，忘记堵你。</li>' +
+       '<li>🐯 <b>练习场</b>（13×13）：电脑会堵，但不会设陷阱。</li>' +
+       '<li>🦁 <b>挑战赛</b>（15×15）：电脑会防、会攻、还会做“双杀”。</li></ul>';
+  h += '<div class="hint">💡 <b>小绝招：</b>同时做出两个“活三”（叫做双三），' +
+       '电脑只能堵一个，另一条就连成五个啦！</div>';
+  h += '<div class="hint">🔒 <b>赢棋解锁：</b>累计胜场能解锁新的棋子脸谱。' +
+       '悔棋每局有限，用完了就要自己想办法哦。</div>';
+  h += '</div><div class="dg-btns"><button class="btn btn-primary" id="rClose">明白了！</button></div>';
+  openDialog(h);
+  onReady(function () {
+    var b = $('rClose');
+    if (b) b.onclick = closeDialog;
+  });
+}
+
+var readyQueue = [];
+function onReady(fn) { readyQueue.push(fn); flushReady(); }
+function flushReady() {
+  var q = readyQueue; readyQueue = [];
+  for (var i = 0; i < q.length; i++) q[i]();
+}
+
+/* ---------------- 提示 / 悔棋 ---------------- */
+function useHint() {
+  if (G.over || G.turn !== 1 || G.busy) return;
+  if (G.hintLeft <= 0) { sayIt('💡 这局提示用完啦，自己想想看！'); GK.play('bad'); return; }
+  AI.use(G.b, G.n);
+  /* 优先级：必须堵对方成五 > 自己能成五 > 活四/冲四 > 最好的进攻点 */
+  var sc = AI.scored(1, 2), target = null, i;
+  for (i = 0; i < sc.length; i++) { if (sc[i].def >= AI.WIN) { target = sc[i]; break; } }
+  if (!target) {
+    for (i = 0; i < sc.length; i++) { if (sc[i].atk >= AI.WIN) { target = sc[i]; break; } }
+  }
+  if (!target) {
+    for (i = 0; i < sc.length; i++) {
+      if (sc[i].atk >= AI.LIVE4 || sc[i].def >= AI.FOUR) { target = sc[i]; break; }
+    }
+  }
+  if (!target) target = sc[0];
+  if (!target) return;
+  G.hint = [target.x, target.y];
+  G.hintLeft--;
+  GK.play('hint');
+  startPulse();
+  sayIt(target.def >= AI.WIN ? '💡 先堵住它这里！' : '💡 试试这个位置，对你的连子有帮！', false);
+  syncPanel();
+}
+
+function undo() {
+  if (G.over || G.busy) { GK.play('bad'); return; }
+  if (G.hist.length === 0) { GK.play('bad'); return; }
+  if (G.undo <= 0) { sayIt('↩️ 悔棋次数用完啦，接下来要自己小心哦！'); GK.play('bad'); return; }
+
+  /* 退回到“轮到自己”为止，最多退两手（自己 + 电脑） */
+  var steps = 0;
+  do {
+    var m = G.hist.pop();
+    if (!m) break;
+    G.b[m.y * G.n + m.x] = 0;
+    G.moves--;
+    steps++;
+  } while (steps < 2 && G.hist.length && G.hist[G.hist.length - 1].p === 1);
+  G.undo--; G.hint = null;
+  G.turn = 1;
+  stopPulse();
+  GK.play('tap');
+  syncPanel(); draw();
+  sayIt('↩️ 重新想一想，这次怎么走？');
+}
+
+/* ---------------- 事件绑定 ---------------- */
+function onTap(ev) {
+  GK.actx(); GK.voiceInit();
+  var p = hit(ev);
+  if (!p) return;
+  ev.preventDefault();
+  playerMove(p[0], p[1]);
+}
+cvs.addEventListener('click', onTap);
+cvs.addEventListener('touchstart', function (ev) {
+  /* 触屏用 touchend 避免滚动误触 */
+  ev.preventDefault();
+  var p = hit(ev);
+  if (p) playerMove(p[0], p[1]);
+}, { passive: false });
+
+cvs.addEventListener('mousemove', function (ev) {
+  var p = hit(ev);
+  var changed = String(p) !== String(G.hover);
+  G.hover = p;
+  if (changed && !G.busy) draw();
+});
+cvs.addEventListener('mouseleave', function () { G.hover = null; draw(); });
+
+var dbs = {};
+$('btnHome').onclick = function () {
+  var t = Date.now();
+  if (t - (dbs.t || 0) < 320) { resetSave(); dbs.t = 0; }
+  else dbs.t = t;
+  show('scHome');
+  stopPulse();
+  syncHud();
+};
+
+function resetSave() {
+  var keep = S.sound, d = GK.blank(), k;
+  for (k in d) if (d.hasOwnProperty(k)) S[k] = d[k];   /* 保持引用不变 */
+  S.sound = keep;
+  GK.save();
+  newGame();
+  sayIt('存档已清空，从头开始玩！');
+}
+
+$('btnSound').onclick = function () {
+  S.sound = !S.sound;
+  S.voice = S.sound;
+  GK.save(); syncHud();
+  if (S.sound) { GK.play('coin'); GK.say('声音打开啦'); }
+  else GK.say('好的，安静下棋');
+};
+
+$('btnRestart').onclick = function () { GK.play('tap'); newGame(); };
+$('btnHint').onclick = useHint;
+$('btnUndo').onclick = undo;
+$('btnRules').onclick = rules;
+
+/* 首页难度卡片 */
+var cards = document.querySelectorAll('.dcard');
+for (var ci = 0; ci < cards.length; ci++) {
+  (function (el) {
+    el.onclick = function () {
+      GK.play('tap'); GK.actx(); GK.voiceInit();
+      newGame(el.getAttribute('data-diff'));
+      show('scPlay');
+    };
+  })(cards[ci]);
+}
+
+/* 对局内切难度 */
+$('diffRow').onclick = function (ev) {
+  var b = ev.target;
+  while (b && b !== this && !b.getAttribute) b = b.parentNode;
+  if (!b || b === this) return;
+  var d = b.getAttribute('data-diff');
+  if (!d) return;
+  GK.play('tap');
+  S.diff = d; GK.save();
+  newGame(d);
+  sayIt(cfg().face + ' 换到' + cfg().label + '了，重新开始！');
+};
+
+/* 弹层点外面关闭（结算层不允许关闭，避免丢失状态） */
+elOverlay.addEventListener('click', function (ev) {
+  if (ev.target === elOverlay && !$('dAgain')) closeDialog();
+});
+
+document.addEventListener('keydown', function (ev) {
+  if (ev.key === 'Escape') { if (elOverlay.classList.contains('show')) { if (!$('dAgain')) closeDialog(); } else show('scHome'); }
+  if (!$('scPlay').classList.contains('is-active')) return;
+  if (ev.key === 'h' || ev.key === 'H') useHint();
+  if (ev.key === 'u' || ev.key === 'U') undo();
+  if (ev.key === 'r' || ev.key === 'R') newGame();
+});
+
+window.addEventListener('resize', function () {
+  if ($('scPlay').classList.contains('is-active')) layout();
+});
+
+/* ---------------- 启动 ---------------- */
+(function boot() {
+  syncHud();
+  newGame(S.diff);
+  show('scHome');
+})();
+})();
+</script>
+</body>
+</html>
