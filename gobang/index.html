@@ -80,6 +80,14 @@ h1,h2,h3{margin:0; letter-spacing:.5px}
 }
 .iconbtn:active{transform:translateY(3px)}
 .iconbtn.off{opacity:.5; filter:grayscale(1)}
+/* 返回小游戏汇总页（games/index.html）*/
+.btn-lobby{
+  display:inline-flex; align-items:center; gap:5px; padding:6px 12px; border-radius:999px;
+  background:#f3ecff; border:3px solid var(--line); font-weight:800; font-size:13.5px;
+  box-shadow:var(--shadow-sm); white-space:nowrap; transition:transform .12s;
+}
+.btn-lobby:hover{transform:translateY(-2px); background:#e9dcff}
+.btn-lobby:active{transform:translateY(2px)}
 
 /* ---------------- 舞台 / 屏 ---------------- */
 .stage{position:relative; z-index:2; flex:1 1 auto; min-height:0}
@@ -284,6 +292,11 @@ canvas{display:block; width:100%; height:100%; touch-action:manipulation}
   .card{padding:10px 12px}
   #scPlay{gap:12px}
 }
+/* 顶栏窄屏：先收文字，再收统计 chip，保证返回按钮始终可点 */
+@media (max-width:760px){ .btn-lobby .bl-txt{display:none} }
+@media (max-width:680px){ #chipStreak{display:none} }
+@media (max-width:600px){ #chipWins{display:none} }
+@media (max-width:520px){ .btn-lobby{width:42px;height:42px;padding:0;border-radius:50%;font-size:19px;justify-content:center} }
 </style>
 </head>
 <body>
@@ -294,9 +307,10 @@ canvas{display:block; width:100%; height:100%; touch-action:manipulation}
 <header class="topbar">
   <button class="brand" id="btnHome" title="回到首页">🎯 五子<b>小达人</b></button>
   <div class="topbar-right">
-    <span class="chip" title="累计胜场">🏆 <b id="valWins">0</b></span>
-    <span class="chip" title="当前连胜">🔥 <b id="valStreak">0</b></span>
-    <span class="chip" title="智慧星星">🪙 <b id="valCoins">0</b></span>
+    <span class="chip" id="chipWins" title="累计胜场">🏆 <b id="valWins">0</b></span>
+    <span class="chip" id="chipStreak" title="当前连胜">🔥 <b id="valStreak">0</b></span>
+    <span class="chip" id="chipCoins" title="智慧星星">🪙 <b id="valCoins">0</b></span>
+    <button class="btn-lobby" id="btnLobby" title="结束当前小游戏，返回小游戏汇总页">🕹️<span class="bl-txt">游戏乐园</span></button>
     <button class="iconbtn" id="btnSound" title="声音开关">🔊</button>
   </div>
 </header>
@@ -1429,6 +1443,7 @@ function result(winner, gain, msg, unlocked) {
   if (winner !== 1) h += '<button class="btn btn-green" id="dEasy">🐣 降难度</button>';
   h += '<button class="btn" id="dLook">🔍 看看棋盘</button>';
   h += '<button class="btn" id="dHome">🏠 返回</button>';
+  h += '<button class="btn" id="dLobby">🕹️ 游戏乐园</button>';
   h += '</div>';
   openDialog(h);
 
@@ -1437,7 +1452,14 @@ function result(winner, gain, msg, unlocked) {
     : winner === 2 ? '差一点就赢了，再试一次吧！' : '下成平局啦，都很利害！');
 
   onReady(function () {
-    var a = $('dAgain'), e = $('dEasy'), hm = $('dHome'), lk = $('dLook');
+    var a = $('dAgain'), e = $('dEasy'), hm = $('dHome'), lk = $('dLook'), lb = $('dLobby');
+    if (lb) lb.onclick = function () {
+      closeDialog();
+      if (timerAI) clearTimeout(timerAI);
+      G.busy = false; G.over = true; elThink.hidden = true;
+      stopPulse(); GK.save();
+      window.location.href = '../index.html';
+    };
     if (a) a.onclick = function () { closeDialog(); newGame(); };
     if (e) e.onclick = function () {
       closeDialog();
@@ -1580,6 +1602,16 @@ $('btnRestart').onclick = function () { GK.play('tap'); newGame(); };
 $('btnHint').onclick = useHint;
 $('btnUndo').onclick = undo;
 $('btnRules').onclick = rules;
+
+/* 返回小游戏汇总页：结束当前对局、落盘存档后离开 */
+$('btnLobby').onclick = function () {
+  if (timerAI) clearTimeout(timerAI);
+  G.busy = false; G.over = true;
+  elThink.hidden = true;
+  stopPulse();
+  GK.save();
+  window.location.href = '../index.html';
+};
 
 /* 首页难度卡片 */
 var cards = document.querySelectorAll('.dcard');

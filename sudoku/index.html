@@ -1,0 +1,1325 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="数独小侦探" />
+<title>数独小侦探 · 儿童趣味数独</title>
+<style>
+/* =========================================================
+   数独小侦探 · 单文件版（零外链）
+   视觉基调与同系列一致：糖果色卡通 + 大圆角 + 粗描边 + 软阴影
+   ========================================================= */
+:root{
+  --ink:#22304a; --ink-soft:#5a6b8c; --line:#1d2a44;
+  --paper:#ffffff;
+  --brand:#ff5d73; --blue:#3b82f6; --green:#22c07a;
+  --gold:#ffb703; --purple:#8b5cf6; --teal:#06b6a4;
+  --shadow:0 10px 0 rgba(29,42,68,.14), 0 18px 30px rgba(29,42,68,.16);
+  --shadow-sm:0 4px 0 rgba(29,42,68,.14);
+  --r-lg:26px; --r-md:18px; --r-sm:12px;
+  --font-round:"Trebuchet MS","Comic Sans MS","PingFang SC","Microsoft YaHei",
+    "Hiragino Sans GB","Segoe UI",system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0; font-family:var(--font-round); color:var(--ink);
+  background:linear-gradient(180deg,#cdeaff 0%,#eaf7ff 46%,#fff3d6 100%);
+  -webkit-font-smoothing:antialiased; text-rendering:optimizeLegibility;
+  user-select:none; -webkit-tap-highlight-color:transparent; overflow:hidden;
+  display:flex; flex-direction:column;
+  height:100vh; height:100dvh;
+  padding-top:env(safe-area-inset-top);
+}
+button{font-family:inherit; cursor:pointer; border:0; color:inherit; background:none}
+h1,h2,h3{margin:0; letter-spacing:.5px}
+[hidden]{display:none !important}
+
+/* ---------------- 背景装饰 ---------------- */
+.bg-deco{position:fixed; inset:0; pointer-events:none; z-index:0; overflow:hidden}
+.bg-deco i{position:absolute; display:block; opacity:.16; font-size:44px;
+  animation:float 13s ease-in-out infinite}
+.bg-deco i:nth-child(1){left:5%;  top:14%; animation-delay:-1s}
+.bg-deco i:nth-child(2){left:87%; top:9%;  animation-delay:-4s; font-size:56px}
+.bg-deco i:nth-child(3){left:79%; top:72%; animation-delay:-7s}
+.bg-deco i:nth-child(4){left:11%; top:78%; animation-delay:-2s; font-size:60px}
+.bg-deco i:nth-child(5){left:46%; top:88%; animation-delay:-9s}
+.bg-deco i:nth-child(6){left:30%; top:6%;  animation-delay:-5s; font-size:40px}
+@keyframes float{0%,100%{transform:translateY(0) rotate(-6deg)}50%{transform:translateY(-22px) rotate(8deg)}}
+
+/* ---------------- 顶栏 ---------------- */
+.topbar{position:relative; z-index:3; flex:0 0 auto;
+  display:flex; align-items:center; gap:10px; padding:8px 14px}
+.brand{display:flex; align-items:center; gap:8px; font-size:20px; font-weight:700;
+  background:var(--paper); border:3px solid var(--line); border-radius:999px;
+  padding:6px 16px 6px 12px; box-shadow:var(--shadow-sm); transition:transform .12s}
+.brand:active{transform:translateY(3px) scale(.98)}
+.brand b{color:var(--brand)}
+.topbar-right{margin-left:auto; display:flex; align-items:center; gap:8px}
+.chip{display:inline-flex; align-items:center; gap:4px; background:var(--paper);
+  border:3px solid var(--line); border-radius:999px; padding:5px 12px;
+  font-size:15px; font-weight:700; box-shadow:var(--shadow-sm); white-space:nowrap}
+.chip b{color:var(--brand); font-size:16px}
+.iconbtn{width:42px; height:42px; border-radius:50%; background:var(--paper);
+  border:3px solid var(--line); font-size:19px; box-shadow:var(--shadow-sm); transition:transform .12s}
+.iconbtn:active{transform:translateY(3px)}
+.iconbtn.off{opacity:.5; filter:grayscale(1)}
+/* 返回小游戏汇总页（games/index.html）*/
+.btn-lobby{
+  display:inline-flex; align-items:center; gap:5px; padding:6px 12px; border-radius:999px;
+  background:#f3ecff; border:3px solid var(--line); font-weight:800; font-size:13.5px;
+  box-shadow:var(--shadow-sm); white-space:nowrap; transition:transform .12s;
+}
+.btn-lobby:hover{transform:translateY(-2px); background:#e9dcff}
+.btn-lobby:active{transform:translateY(2px)}
+
+/* ---------------- 舞台 / 屏 ---------------- */
+.stage{position:relative; z-index:2; flex:1 1 auto; min-height:0}
+.screen{position:absolute; inset:0; display:none; overflow:auto; -webkit-overflow-scrolling:touch}
+.screen.is-active{display:flex}
+
+/* 通用按钮 */
+.btn{display:inline-flex; align-items:center; gap:7px; justify-content:center;
+  font-size:17px; font-weight:800; padding:11px 22px; background:var(--paper);
+  border:4px solid var(--line); border-radius:999px; box-shadow:var(--shadow-sm);
+  transition:transform .12s, filter .12s}
+.btn:hover{filter:brightness(1.05)}
+.btn:active{transform:translateY(4px); box-shadow:0 1px 0 rgba(29,42,68,.14)}
+.btn[disabled]{opacity:.45; cursor:not-allowed; transform:none}
+.btn-primary{background:var(--brand); color:#fff}
+.btn-green{background:var(--green); color:#fff}
+.btn-gold{background:var(--gold); color:#4a3000}
+.btn-blue{background:var(--blue); color:#fff}
+.btn-sm{font-size:14.5px; padding:8px 15px; border-width:3px}
+
+/* =========================================================
+   首页
+   ========================================================= */
+#scHome{flex-direction:column; align-items:center; justify-content:center;
+  gap:14px; padding:14px 16px 28px}
+.home-title{text-align:center}
+.home-title .tt-emoji{font-size:56px; line-height:1; display:block;
+  animation:bounce 2.2s ease-in-out infinite}
+@keyframes bounce{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-12px) rotate(6deg)}}
+.home-title h1{font-size:clamp(32px,8vw,54px); line-height:1.05;
+  text-shadow:0 4px 0 #fff, 0 8px 0 rgba(29,42,68,.16)}
+.home-title h1 span{color:var(--brand)}
+.home-title .tt-sub{margin:6px 0 0; font-size:clamp(14px,3.4vw,18px);
+  font-weight:700; color:var(--ink-soft)}
+
+.diff-cards{display:flex; gap:14px; flex-wrap:wrap; justify-content:center; width:100%}
+.dcard{position:relative; width:212px; max-width:46vw; padding:16px 14px 18px;
+  background:var(--paper); border:4px solid var(--line); border-radius:var(--r-lg);
+  box-shadow:var(--shadow); text-align:center; color:inherit;
+  transition:transform .14s, border-color .14s}
+.dcard:hover{transform:translateY(-6px)}
+.dcard:active{transform:translateY(2px)}
+.dcard .dc-ico{font-size:44px; line-height:1}
+.dcard h3{font-size:23px; margin:6px 0 2px}
+.dcard .dc-star{font-size:15px; letter-spacing:2px; color:var(--gold)}
+.dcard p{margin:6px 0 0; font-size:13.5px; line-height:1.5; color:var(--ink-soft); font-weight:600}
+.dcard .dc-grid{display:inline-block; margin-top:8px; font-size:12.5px; font-weight:800;
+  background:#fff3d6; border:2px dashed var(--line); border-radius:999px; padding:2px 10px}
+.dc-badge{position:absolute; top:-14px; right:-8px; color:#fff; font-size:12.5px;
+  font-weight:800; padding:4px 12px; border-radius:999px; border:3px solid var(--line);
+  transform:rotate(8deg); background:var(--purple)}
+.dcard.is-easy{border-color:#1f7a4d} .dcard.is-easy .dc-badge{background:var(--green)}
+.dcard.is-mid {border-color:#b46a00} .dcard.is-mid  .dc-badge{background:var(--gold)}
+.dcard.is-hard{border-color:var(--brand)} .dcard.is-hard .dc-badge{background:var(--brand)}
+
+.home-note{font-size:14px; font-weight:700; color:var(--ink-soft); text-align:center;
+  background:rgba(255,255,255,.7); border:3px solid var(--line); border-radius:var(--r-md);
+  padding:8px 16px; box-shadow:var(--shadow-sm); max-width:560px}
+
+/* =========================================================
+   对局屏
+   ========================================================= */
+#scPlay{align-items:center; justify-content:flex-start; gap:16px; padding:8px 14px 22px}
+@media (min-width:920px){ #scPlay{flex-direction:row; align-items:flex-start; justify-content:center} }
+
+.board-col{position:relative; flex:0 0 auto; width:min(94vw, 56vh, 560px); max-width:560px}
+.board-frame{position:relative; width:100%; aspect-ratio:1/1;
+  background:var(--paper); border:5px solid var(--line); border-radius:var(--r-lg);
+  box-shadow:var(--shadow); overflow:hidden; padding:6px}
+.grid9{display:grid; width:100%; height:100%; gap:0; border-radius:12px; overflow:hidden}
+.cell{position:relative; display:grid; place-items:center; cursor:pointer;
+  font-weight:800; border-right:2px solid rgba(29,42,68,.28); border-bottom:2px solid rgba(29,42,68,.28);
+  transition:background .1s}
+.cell.cb{border-right:4px solid var(--line)}
+.cell.rb{border-bottom:4px solid var(--line)}
+.cell.lc{border-right:0}
+.cell.lr{border-bottom:0}
+.cell.given{color:var(--ink); background:#eef4ff}
+.cell.given .num{color:#33436a}
+.cell.user .num{color:var(--blue)}
+.cell .num{font-size:clamp(15px,4.2vw,30px); line-height:1}
+.cell.sel{background:#fff2b8}
+.cell.peer{background:#eafaf0}
+.cell.same{background:#dbeafe}
+.cell.err{background:#ffd0d0; animation:wob .3s}
+.cell.err .num{color:#d21f3c}
+.cell.hintcell{outline:4px solid var(--gold); outline-offset:-4px; z-index:2}
+.cell.filled .num{animation:pop .28s cubic-bezier(.2,1.6,.4,1)}
+@keyframes wob{0%,100%{transform:translateX(0)}25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+@keyframes pop{from{transform:scale(0)}to{transform:scale(1)}}
+/* 铅笔候选 */
+.notes{display:grid; grid-template-columns:repeat(3,1fr); grid-template-rows:repeat(3,1fr);
+  width:100%; height:100%; padding:2px}
+.notes span{font-size:clamp(7px,1.7vw,11px); color:var(--ink-soft); text-align:center; align-self:center; font-weight:700}
+
+/* 数字键盘 */
+.pad{display:grid; grid-template-columns:repeat(9,1fr); gap:6px; margin-top:12px}
+.padbtn{position:relative; aspect-ratio:1/1; border-radius:14px; background:var(--paper);
+  border:3px solid var(--line); font-size:clamp(18px,4.6vw,26px); font-weight:800; color:var(--blue);
+  box-shadow:var(--shadow-sm); display:grid; place-items:center; transition:transform .1s}
+.padbtn:active{transform:translateY(3px)}
+.padbtn .left{position:absolute; right:4px; bottom:2px; font-size:10px; color:var(--ink-soft); font-weight:800}
+.padbtn.done{opacity:.4}
+.padbtn.on{background:var(--gold); color:#4a3000}
+.pad-tools{display:grid; grid-template-columns:repeat(4,1fr); gap:6px; margin-top:8px}
+.toolbtn{border-radius:14px; background:var(--paper); border:3px solid var(--line);
+  padding:9px 4px; font-size:13.5px; font-weight:800; box-shadow:var(--shadow-sm); transition:transform .1s}
+.toolbtn:active{transform:translateY(3px)}
+.toolbtn.on{background:var(--teal); color:#fff}
+.toolbtn .badge{display:inline-block; min-width:16px; font-size:11px; background:var(--line);
+  color:#fff; border-radius:999px; padding:0 5px; font-weight:800}
+
+/* 侧边面板 */
+.panel{flex:0 0 auto; width:min(94vw, 56vh, 560px); max-width:560px;
+  display:flex; flex-direction:column; gap:10px}
+@media (min-width:920px){ .panel{width:300px} }
+.card{background:var(--paper); border:4px solid var(--line); border-radius:var(--r-md);
+  padding:12px 14px; box-shadow:var(--shadow)}
+.card h4{margin:0 0 8px; font-size:14px; color:var(--ink-soft); letter-spacing:1px}
+
+.status-row{display:flex; align-items:center; gap:12px}
+.face{width:56px; height:56px; flex:0 0 auto; border-radius:50%; border:4px solid var(--line);
+  display:grid; place-items:center; font-size:30px; background:#eef6ff}
+.face.happy{background:#e6f9ee} .face.think{background:#fff0e6}
+.status-info{flex:1; min-width:0}
+.status-name{font-size:18px; font-weight:800}
+.status-sub{font-size:13px; font-weight:700; color:var(--ink-soft); margin-top:2px}
+.meters{display:flex; gap:10px; margin-top:6px; font-size:12.5px; font-weight:800; color:var(--ink-soft); flex-wrap:wrap}
+.meters b{color:var(--ink)}
+
+/* 进度条 */
+.bar{height:14px; border-radius:999px; background:#e7edf7; border:2px solid var(--line); overflow:hidden; margin-top:6px}
+.bar i{display:block; height:100%; background:linear-gradient(90deg,var(--green),var(--teal)); width:0; transition:width .3s}
+
+/* 求助独立度 */
+.focus-wrap{margin-top:4px}
+.focus-bar{height:16px; border-radius:999px; background:#fdecec; border:2px solid var(--line); overflow:hidden; position:relative}
+.focus-bar i{display:block; height:100%; background:linear-gradient(90deg,#ff8a5b,var(--brand)); width:100%; transition:width .35s}
+.focus-bar.full{background:#e6f9ee}
+.focus-label{display:flex; justify-content:space-between; font-size:12px; font-weight:800; color:var(--ink-soft); margin-top:4px}
+.help-btns{display:flex; flex-direction:column; gap:8px; margin-top:6px}
+.help-btns .btn{width:100%}
+.help-note{font-size:12px; font-weight:700; color:var(--ink-soft); line-height:1.5; margin-top:6px;
+  background:#fff6e0; border:2px dashed var(--line); border-radius:var(--r-sm); padding:7px 10px}
+
+/* 台词气泡 */
+.bubble{position:sticky; bottom:6px; margin-top:2px; text-align:center;
+  background:#fff; border:3px solid var(--line); border-radius:var(--r-md);
+  padding:9px 14px; font-size:14.5px; font-weight:700; box-shadow:var(--shadow-sm);
+  opacity:0; transform:translateY(6px); transition:opacity .25s, transform .25s; min-height:20px}
+.bubble.show{opacity:1; transform:translateY(0)}
+
+/* =========================================================
+   弹层
+   ========================================================= */
+.overlay{position:fixed; inset:0; z-index:20; display:none; align-items:center; justify-content:center;
+  padding:18px; background:rgba(29,42,68,.42); backdrop-filter:blur(3px)}
+.overlay.show{display:flex; animation:fade .2s}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+.dialog{width:min(94vw, 440px); max-height:88vh; overflow:auto; background:var(--paper);
+  border:5px solid var(--line); border-radius:var(--r-lg); box-shadow:var(--shadow);
+  padding:20px 18px; text-align:center; animation:pop2 .3s cubic-bezier(.2,1.5,.4,1)}
+@keyframes pop2{from{transform:scale(.7) translateY(30px); opacity:0}to{transform:none; opacity:1}}
+.dialog .dg-ico{font-size:60px; line-height:1}
+.dialog h2{font-size:27px; margin:6px 0 2px}
+.dialog p{margin:6px 0; font-size:15px; font-weight:700; color:var(--ink-soft); line-height:1.6}
+.dialog .stars{font-size:38px; letter-spacing:4px; margin:6px 0}
+.dialog .stars i{display:inline-block; opacity:.25; transform:scale(.8)}
+.dialog .stars i.on{opacity:1; animation:star .5s cubic-bezier(.2,1.6,.4,1) both}
+.dialog .stars i:nth-child(2){animation-delay:.14s}
+.dialog .stars i:nth-child(3){animation-delay:.28s}
+@keyframes star{from{transform:scale(0) rotate(-90deg)}to{transform:scale(1)}}
+.dialog .dg-btns{display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin-top:14px}
+.dialog .loot{display:inline-block; background:#fff3d6; border:3px dashed var(--line);
+  border-radius:999px; padding:5px 14px; font-weight:800; font-size:15px; margin-top:4px}
+.dialog .medal{display:inline-block; font-size:14px; font-weight:800; margin-top:6px;
+  background:#e6f9ee; border:3px solid var(--line); border-radius:999px; padding:5px 14px}
+
+/* 规则 */
+.rules{text-align:left; font-size:14.5px; line-height:1.75; font-weight:600; color:var(--ink)}
+.rules ol,.rules ul{margin:6px 0; padding-left:22px}
+.rules li{margin-bottom:6px}
+.rules .hint{background:#eef6ff; border:3px solid var(--line); border-radius:var(--r-sm);
+  padding:8px 12px; margin-top:8px; color:var(--ink-soft)}
+.rules .mini{display:grid; grid-template-columns:repeat(3,1fr); gap:4px; width:120px; margin:6px auto}
+.rules .mini b{aspect-ratio:1/1; display:grid; place-items:center; border:2px solid var(--line);
+  border-radius:6px; font-size:16px; background:#fff}
+
+/* 星星雨 */
+.rain{position:fixed; inset:0; z-index:25; pointer-events:none; overflow:hidden}
+.rain i{position:absolute; top:-8vh; font-size:26px; animation:drop linear forwards}
+@keyframes drop{to{transform:translateY(118vh) rotate(540deg); opacity:.1}}
+
+@media (max-width:919px){ .face{width:48px;height:48px;font-size:25px} .card{padding:10px 12px} #scPlay{gap:12px} }
+/* 顶栏窄屏：先收文字，再收统计 chip，保证返回按钮始终可点 */
+@media (max-width:760px){ .btn-lobby .bl-txt{display:none} }
+@media (max-width:680px){ #chipDone{display:none} }
+@media (max-width:600px){ #chipMedal{display:none} }
+@media (max-width:520px){ .btn-lobby{width:42px;height:42px;padding:0;border-radius:50%;font-size:19px;justify-content:center} }
+</style>
+</head>
+<body>
+
+<div class="bg-deco" aria-hidden="true"><i>🔢</i><i>⭐</i><i>🧩</i><i>🎈</i><i>🌈</i><i>🔍</i></div>
+
+<!-- ==================== 顶栏 ==================== -->
+<header class="topbar">
+  <button class="brand" id="btnHome" title="回到首页">🔍 数独<b>小侦探</b></button>
+  <div class="topbar-right">
+    <span class="chip" id="chipDone" title="累计完成">🏆 <b id="valDone">0</b></span>
+    <span class="chip" id="chipMedal" title="侦探勋章">🎖️ <b id="valMedal">0</b></span>
+    <span class="chip" id="chipCoins" title="智慧星星">🪙 <b id="valCoins">0</b></span>
+    <button class="btn-lobby" id="btnLobby" title="结束当前小游戏，返回小游戏汇总页">🕹️<span class="bl-txt">游戏乐园</span></button>
+    <button class="iconbtn" id="btnSound" title="声音开关">🔊</button>
+  </div>
+</header>
+
+<main class="stage" id="stage">
+
+  <!-- ========== 首页 ========== -->
+  <section class="screen is-active" id="scHome">
+    <div class="home-title">
+      <span class="tt-emoji">🕵️ 🔢</span>
+      <h1>数独<span>小侦探</span></h1>
+      <p class="tt-sub">每行每列每宫，1 到 9 不重复 · 动动脑筋破案啦</p>
+    </div>
+
+    <div class="diff-cards">
+      <button class="dcard is-easy" data-diff="low">
+        <span class="dc-badge">超简单</span>
+        <span class="dc-ico">🐢</span>
+        <h3>入门关</h3>
+        <div class="dc-star">★</div>
+        <p>空格少，一眼就能<br>找到线索，很适合起步</p>
+        <span class="dc-grid">4×4 · 只用 1-4</span>
+      </button>
+
+      <button class="dcard is-mid" data-diff="mid">
+        <span class="dc-badge">动脑筋</span>
+        <span class="dc-ico">🦊</span>
+        <h3>挑战关</h3>
+        <div class="dc-star">★★</div>
+        <p>要一行一列地<br>推理啦，会用到排除法</p>
+        <span class="dc-grid">6×6 · 只用 1-6</span>
+      </button>
+
+      <button class="dcard is-hard" data-diff="hard">
+        <span class="dc-badge">小侦探</span>
+        <span class="dc-ico">🦉</span>
+        <h3>侦探关</h3>
+        <div class="dc-star">★★★</div>
+        <p>标准数独，宫格线索<br>都要用上，勇敢挑战！</p>
+        <span class="dc-grid">9×9 · 数字 1-9</span>
+      </button>
+    </div>
+
+    <p class="home-note" id="homeNote">🌟 卡住了可以「求助」，但自己动手破案才能拿到「🎖️ 独立侦探勋章」哦！</p>
+  </section>
+
+  <!-- ========== 对局屏 ========== -->
+  <section class="screen" id="scPlay">
+    <div class="board-col">
+      <div class="board-frame"><div class="grid9" id="grid"></div></div>
+      <div class="pad" id="pad"></div>
+      <div class="pad-tools">
+        <button class="toolbtn" id="btnErase">🧽 擦掉</button>
+        <button class="toolbtn" id="btnNote">✏️ 笔记 <span class="badge" id="valNote">关</span></button>
+        <button class="toolbtn" id="btnUndo">↩️ 撤销</button>
+        <button class="toolbtn" id="btnCheck">🔎 检查</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="card status-row">
+        <div class="face" id="face">🕵️</div>
+        <div class="status-info">
+          <div class="status-name" id="statusName">开始破案啦！</div>
+          <div class="status-sub" id="statusSub">难度：入门关</div>
+          <div class="meters">
+            <span>⏱️ <b id="valTime">00:00</b></span>
+            <span>📝 已填 <b id="valFill">0</b></span>
+            <span>💡 求助 <b id="valHelp">0</b></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h4>🧩 进度</h4>
+        <div class="status-sub" style="margin:0">完成度</div>
+        <div class="bar"><i id="progBar"></i></div>
+        <div class="focus-wrap">
+          <div class="status-sub" style="margin:6px 0 0">🎖️ 独立思考能量（求助会消耗它）</div>
+          <div class="focus-bar" id="focusBar"><i id="focusFill"></i></div>
+          <div class="focus-label"><span>全靠助手</span><span>独立侦探</span></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h4>🆘 求助（别太依赖哦）</h4>
+        <div class="help-btns">
+          <button class="btn btn-blue btn-sm" id="btnTip">🔍 给个线索（讲方法）</button>
+          <button class="btn btn-gold btn-sm" id="btnReveal">✨ 直接填一个数</button>
+        </div>
+        <div class="help-note" id="helpNote"></div>
+      </div>
+
+      <div class="card">
+        <h4>🎮 菜单</h4>
+        <div class="act-row" style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+          <button class="btn btn-sm" id="btnNew">🔄 换一题</button>
+          <button class="btn btn-sm" id="btnRules">📖 玩法</button>
+          <button class="btn btn-sm" id="btnBack">🏠 选难度</button>
+          <button class="btn btn-sm" id="btnProfile">🏅 我的档案</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="bubble" id="bubble" aria-live="polite"></div>
+  </section>
+</main>
+
+<div class="overlay" id="overlay"><div class="dialog" id="dialog"></div></div>
+<div class="rain" id="rain" aria-hidden="true"></div>
+
+<script>
+/* =========================================================
+   1) 存档 / 设置 / 音效 / 语音鼓励
+   ========================================================= */
+(function () {
+'use strict';
+var KEY = 'sd.save.v1';
+
+function blank() {
+  return {
+    v: 1, coins: 0, diff: 'low', sound: true, voice: true,
+    done: { low: 0, mid: 0, hard: 0 },   // 各难度完成局数
+    medals: 0,                            // 独立侦探勋章
+    best: { low: null, mid: null, hard: null },  // 各难度最佳(秒)
+    streak: 0, bestStreak: 0, seenTip: 0
+  };
+}
+var S = blank();
+function load() {
+  try {
+    var raw = localStorage.getItem(KEY);
+    if (!raw) return;
+    var o = JSON.parse(raw);
+    if (!o || o.v !== 1) return;
+    var d = blank();
+    for (var k in d) if (o[k] !== undefined && o[k] !== null) d[k] = o[k];
+    d.done = d.done || blank().done;
+    d.best = d.best || blank().best;
+    S = d;
+  } catch (e) {}
+}
+function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+load();
+
+/* ---------------- 音效：WebAudio 现场合成，无需音频文件 ---------------- */
+var AC = null;
+function actx() {
+  if (AC) return AC;
+  try { var C = window.AudioContext || window.webkitAudioContext; if (C) AC = new C(); } catch (e) { AC = null; }
+  return AC;
+}
+function tone(freq, dur, type, vol, delay, to) {
+  var c = actx(); if (!c) return;
+  try {
+    if (c.state === 'suspended' && c.resume) c.resume();
+    var t0 = c.currentTime + (delay || 0);
+    var o = c.createOscillator(), g = c.createGain();
+    o.type = type || 'sine';
+    o.frequency.setValueAtTime(freq, t0);
+    if (to) o.frequency.exponentialRampToValueAtTime(to, t0 + dur);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(vol || 0.16, t0 + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(g); g.connect(c.destination); o.start(t0); o.stop(t0 + dur + 0.02);
+  } catch (e) {}
+}
+var SFX = {
+  tap:   function () { tone(760, 0.05, 'square', 0.05); },
+  place: function () { tone(620, 0.09, 'triangle', 0.15, 0, 300); },
+  bad:   function () { tone(190, 0.16, 'sawtooth', 0.09, 0, 120); },
+  erase: function () { tone(320, 0.06, 'square', 0.06, 0, 200); },
+  hint:  function () { tone(1000, 0.1, 'sine', 0.12, 0, 1500); },
+  check: function () { tone(880, 0.08, 'triangle', 0.1); },
+  win:   function () { [523, 659, 784, 1047].forEach(function (f, i) { tone(f, 0.2, 'triangle', 0.16, i * 0.11); }); },
+  coin:  function () { [1046, 1568].forEach(function (f, i) { tone(f, 0.12, 'square', 0.09, i * 0.07); }); },
+  medal: function () { [659, 880, 1175, 1568, 2093].forEach(function (f, i) { tone(f, 0.16, 'triangle', 0.14, i * 0.09); }); }
+};
+function play(name) { if (S.sound && SFX[name]) SFX[name](); }
+
+/* ---------------- 语音：浏览器自带中文朗读，关键时刻鼓励 ---------------- */
+var VO = { ok: false, init: false, voice: null };
+function voiceInit() {
+  if (VO.init) return; VO.init = true;
+  try { VO.ok = !!(window.speechSynthesis && window.SpeechSynthesisUtterance); if (VO.ok) pick(); } catch (e) { VO.ok = false; }
+}
+function pick() {
+  try {
+    var vs = speechSynthesis.getVoices() || [];
+    for (var i = 0; i < vs.length; i++) {
+      var l = (vs[i].lang || '').toLowerCase();
+      if (l.indexOf('zh') === 0 || l.indexOf('cmn') === 0 || /chinese|中文|普通话/.test(vs[i].name)) { VO.voice = vs[i]; return; }
+    }
+  } catch (e) {}
+}
+function say(text) {
+  voiceInit(); if (!VO.ok || !S.voice) return;
+  try {
+    if (!VO.voice) pick();
+    speechSynthesis.cancel();
+    var u = new SpeechSynthesisUtterance(text);
+    if (VO.voice) u.voice = VO.voice;
+    u.lang = 'zh-CN'; u.rate = 0.95; u.pitch = 1.4; u.volume = 1;
+    speechSynthesis.speak(u);
+  } catch (e) {}
+}
+if (window.speechSynthesis && window.speechSynthesis.onvoiceschanged !== undefined) {
+  try { window.speechSynthesis.onvoiceschanged = pick; } catch (e) {}
+}
+
+window.SD = { S: S, save: save, blank: blank, play: play, say: say, actx: actx, voiceInit: voiceInit };
+})();
+
+/* =========================================================
+   2) 数独引擎：生成 / 求解 / 唯一性 / 提示 / 校验
+   只依赖棋盘数组，不碰 DOM，方便单独测试。
+   棋盘 = 长度 N*N 的数组，0 表示空格。
+   ========================================================= */
+(function () {
+'use strict';
+
+// 三种尺寸：N=边长，BR×BC=每个小宫的行列跨度
+var SHAPES = {
+  4: { N: 4, BR: 2, BC: 2 },
+  6: { N: 6, BR: 2, BC: 3 },
+  9: { N: 9, BR: 3, BC: 3 }
+};
+
+function boxOf(r, c, sp) { return Math.floor(r / sp.BR) * (sp.N / sp.BC) + Math.floor(c / sp.BC); }
+function idx(r, c, sp) { return r * sp.N + c; }
+
+// 每个单元（行 / 列 / 宫）预先算好格子坐标（按尺寸缓存，生成时高频调用）
+var _unitCache = {}, _peerCache = {};
+function units(sp) {
+  if (_unitCache[sp.N]) return _unitCache[sp.N];
+  var N = sp.N, u = [], r, c;
+  for (r = 0; r < N; r++) { var row = []; for (c = 0; c < N; c++) row.push([r, c]); u.push({ kind: 'row', key: r, cells: row }); }
+  for (c = 0; c < N; c++) { var col = []; for (r = 0; r < N; r++) col.push([r, c]); u.push({ kind: 'col', key: c, cells: col }); }
+  var nb = N; // 宫数 = N
+  for (var b = 0; b < nb; b++) {
+    var br = Math.floor(b / (N / sp.BC)) * sp.BR, bc = (b % (N / sp.BC)) * sp.BC, box = [];
+    for (r = br; r < br + sp.BR; r++) for (c = bc; c < bc + sp.BC; c++) box.push([r, c]);
+    u.push({ kind: 'box', key: b, cells: box });
+  }
+  _unitCache[sp.N] = u;
+  return u;
+}
+
+function peersOf(r, c, sp) {
+  var ck = sp.N + ':' + r + ',' + c;
+  if (_peerCache[ck]) return _peerCache[ck];
+  var seen = {}, out = [], U = units(sp);
+  for (var i = 0; i < U.length; i++) {
+    var unit = U[i];
+    var inU = false;
+    for (var j = 0; j < unit.cells.length; j++) { if (unit.cells[j][0] === r && unit.cells[j][1] === c) { inU = true; break; } }
+    if (!inU) continue;
+    for (j = 0; j < unit.cells.length; j++) {
+      var a = unit.cells[j][0], d = unit.cells[j][1];
+      if (a === r && d === c) continue;
+      seen[a + ',' + d] = 1;
+    }
+  }
+  for (var k in seen) if (seen.hasOwnProperty(k)) { var p = k.split(','); out.push([+p[0], +p[1]]); }
+  _peerCache[ck] = out;
+  return out;
+}
+
+// 某格可填的数字
+function candidates(board, r, c, sp) {
+  if (board[idx(r, c, sp)] !== 0) return [];
+  var used = {}, P = peersOf(r, c, sp), i;
+  for (i = 0; i < P.length; i++) { var v = board[idx(P[i][0], P[i][1], sp)]; if (v) used[v] = 1; }
+  var out = [];
+  for (i = 1; i <= sp.N; i++) if (!used[i]) out.push(i);
+  return out;
+}
+
+function shuffle(a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+
+// 回填出一个完整合法盘
+function fillFull(board, sp, pos) {
+  if (pos === undefined) pos = 0;
+  var N = sp.N;
+  if (pos === N * N) return true;
+  var r = Math.floor(pos / N), c = pos % N;
+  if (board[pos] !== 0) return fillFull(board, sp, pos + 1);
+  var nums = shuffle([1, 2, 3, 4, 5, 6, 7, 8, 9].slice(0, N));
+  for (var i = 0; i < nums.length; i++) {
+    var v = nums[i];
+    if (canPlace(board, r, c, v, sp)) {
+      board[pos] = v;
+      if (fillFull(board, sp, pos + 1)) return true;
+      board[pos] = 0;
+    }
+  }
+  return false;
+}
+function canPlace(board, r, c, v, sp) {
+  var N = sp.N, i;
+  for (i = 0; i < N; i++) { if (i !== c && board[idx(r, i, sp)] === v) return false; if (i !== r && board[idx(i, c, sp)] === v) return false; }
+  var b = boxOf(r, c, sp), boxCols = N / sp.BC;
+  var br = Math.floor(b / boxCols) * sp.BR, bc = (b % boxCols) * sp.BC;
+  for (i = br; i < br + sp.BR; i++) for (var j = bc; j < bc + sp.BC; j++) if (!(i === r && j === c) && board[idx(i, j, sp)] === v) return false;
+  return true;
+}
+
+// 计数求解（最多数到 limit），用于唯一性判定
+function countSolutions(board, sp, limit) {
+  var N = sp.N, best = -1, minc = 10, cand = [];
+  for (var r = 0; r < N; r++) {
+    for (var c = 0; c < N; c++) {
+      var p = idx(r, c, sp);
+      if (board[p] === 0) {
+        var cd = candidates(board, r, c, sp);
+        if (cd.length === 0) return 0;
+        if (cd.length < minc) { minc = cd.length; best = p; cand = cd; }
+      }
+    }
+  }
+  if (best === -1) return 1; // 填满 = 一个解
+  var ways = 0;
+  for (var i = 0; i < cand.length; i++) {
+    board[best] = cand[i];
+    ways += countSolutions(board, sp, limit);
+    board[best] = 0;
+    if (ways >= limit) return ways;
+  }
+  return ways;
+}
+
+// 生成：先填满，再按“挖洞仍唯一解”删到目标线索数
+function makePuzzle(sp, targetClues) {
+  var N = sp.N, full = new Array(N * N).fill(0);
+  fillFull(full, sp, 0);
+  var puzzle = full.slice();
+  var order = shuffle(range(N * N));
+  var clues = N * N;
+  for (var i = 0; i < order.length && clues > targetClues; i++) {
+    var p = order[i], keep = puzzle[p];
+    puzzle[p] = 0;
+    if (countSolutions(puzzle.slice(), sp, 2) !== 1) puzzle[p] = keep;
+    else clues--;
+  }
+  return { puzzle: puzzle, solution: full };
+}
+function range(n) { var a = []; for (var i = 0; i < n; i++) a.push(i); return a; }
+
+// 冲突集合：某单元里重复出现的数字所在格
+function conflicts(board, sp) {
+  var bad = {}, U = units(sp);
+  for (var i = 0; i < U.length; i++) {
+    var seen = {};
+    var cells = U[i].cells;
+    for (var j = 0; j < cells.length; j++) {
+      var p = idx(cells[j][0], cells[j][1], sp), v = board[p];
+      if (!v) continue;
+      // 注意：不能写 if(seen[v])，因为索引 0 是假值会漏判；用 hasOwnProperty
+      if (Object.prototype.hasOwnProperty.call(seen, v)) { bad[p] = 1; bad[seen[v]] = 1; }
+      else seen[v] = p;
+    }
+  }
+  return bad;
+}
+function isComplete(board, sp) { for (var i = 0; i < board.length; i++) if (board[i] === 0) return false; return true; }
+function isSolved(board, sp) { return isComplete(board, sp) && Object.keys(conflicts(board, sp)).length === 0; }
+
+/*
+ * 引导提示：优先用小朋友能学会的两种方法
+ *   naked single（唯一候选）→ “这格只能填 X”
+ *   hidden single（隐性唯一）→ “在这一行/列/宫里，数字 X 只能放这里”
+ * 返回 {kind, r, c, val, explain} 或 null（需要用更难的技巧/猜）
+ */
+function hint(board, sp) {
+  var N = sp.N, r, c, i;
+  // 1) 唯一候选
+  for (r = 0; r < N; r++) for (c = 0; c < N; c++) {
+    if (board[idx(r, c, sp)] !== 0) continue;
+    var cd = candidates(board, r, c, sp);
+    if (cd.length === 1) {
+      return { kind: 'naked', r: r, c: c, val: cd[0],
+        explain: '看这一格所在的行、列、宫，1~' + N + ' 里别的数字都出现了，只剩下 ' + cd[0] + ' 能放啦！' };
+    }
+  }
+  // 2) 隐性唯一
+  var U = units(sp), name = { row: '行', col: '列', box: '宫' };
+  for (i = 0; i < U.length; i++) {
+    var unit = U[i];
+    for (var d = 1; d <= N; d++) {
+      var spots = [], has = false;
+      for (var j = 0; j < unit.cells.length; j++) {
+        var a = unit.cells[j][0], b = unit.cells[j][1], v = board[idx(a, b, sp)];
+        if (v === d) { has = true; break; }
+        if (v === 0 && candidates(board, a, b, sp).indexOf(d) >= 0) spots.push([a, b]);
+      }
+      if (!has && spots.length === 1) {
+        var lbl = unit.kind === 'box' ? ('第 ' + (unit.key + 1) + ' 个宫') : ('第 ' + (unit.key + 1) + ' ' + name[unit.kind]);
+        return { kind: 'hidden', r: spots[0][0], c: spots[0][1], val: d,
+          explain: '在' + lbl + '里，数字 ' + d + ' 只能放在这一格，其它格都被同' + name[unit.kind] + '、同列或同宫的数字挡住了。' };
+      }
+    }
+  }
+  return null;
+}
+
+window.SDENG = {
+  SHAPES: SHAPES, units: units, peersOf: peersOf, candidates: candidates,
+  makePuzzle: makePuzzle, countSolutions: countSolutions, canPlace: canPlace,
+  conflicts: conflicts, isComplete: isComplete, isSolved: isSolved, hint: hint,
+  boxOf: boxOf, idx: idx
+};
+})();
+/* =========================================================
+   3) 难度配置 + 台词
+   ========================================================= */
+(function () {
+'use strict';
+
+// 三档：N=边长，clues=保留线索数（越多越简单），reward=星星
+// 提示都只用“唯一候选/隐性唯一”两种小学二年级能懂的方法，
+// 所以线索数不能太少，保证基本能靠这两种方法推下去。
+var CFG = {
+  low:  { key: 'low',  label: '入门关', face: '🐢', stars: 1, n: 4, clues: 10, reward: 8,
+          tip: '空格很少，先找“只能填一个数”的格子' },
+  mid:  { key: 'mid',  label: '挑战关', face: '🦊', stars: 2, n: 6, clues: 24, reward: 16,
+          tip: '一行一列地排除，数字 1~6' },
+  hard: { key: 'hard', label: '侦探关', face: '🦉', stars: 3, n: 9, clues: 40, reward: 28,
+          tip: '行、列、宫都要看，勇敢挑战标准数独' }
+};
+
+var CHAT = {
+  open: ['小侦探，我们开始破案啦！', '这题交给你了，加油！', '先看看哪一行数字最多~'],
+  good: ['对啦！就是这样！', '真棒，接着想下一个！', '哇，你找到线索了！'],
+  wrong: ['这里和旁边重复啦，再看看~', '别急，检查一下同一行同一列。', '放错了没关系，擦掉重来。'],
+  stuck: ['卡住了？试试“给个线索”学方法，或自己再数一数。',
+          '先数数哪一行/列已经填得差不多了~'],
+  helpTip: ['🔍 听好方法：', '🔍 再看这个线索：'],
+  helpReveal: ['✨ 这个数我帮你填上，下一个自己来哦！'],
+  warn: ['求助会消耗“独立侦探能量”，多用用脑子会更好哦～',
+         '试试先自己找“唯一候选”的格子，你行的！'],
+  win: ['你独立破案啦！小侦探真厉害！', '全部填满，一个都不错！', '又解开了！你的逻辑越来越强！'],
+  winHelp: ['完成啦！下次少求助一点，就能拿勋章哦～']
+};
+function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
+
+window.SDC = { CFG: CFG, CHAT: CHAT, pick: pick };
+})();
+/* =========================================================
+   4) 页面逻辑：渲染 / 交互 / 分级求助 / 防依赖计分
+   ========================================================= */
+(function () {
+'use strict';
+var SD = window.SD, ENG = window.SDENG, C = window.SDC, S = SD.S;
+function $(id) { return document.getElementById(id); }
+var elGrid = $('grid'), elPad = $('pad'), elBubble = $('bubble');
+var elOverlay = $('overlay'), elDialog = $('dialog'), elRain = $('rain');
+
+/* ---------------- 对局状态 ---------------- */
+var G = {
+  sp: null, N: 0, puzzle: null, solution: null, board: null,
+  given: null, notes: null, sel: null, hist: [],
+  diff: S.diff, over: false, noteMode: false,
+  focus: 100, helpCount: 0, hintUsed: 0, revealUsed: 0, consecHelp: 0,
+  t0: 0, timer: null, elapsed: 0
+};
+var FOCUS_MAX = 100, HINT_COST = 10, SELF_BONUS = 5, MEDAL_AT = 50;
+
+function cfg() { return C.CFG[G.diff]; }
+function revealCost() { return 18 + 6 * G.revealUsed; }   // 越依赖越贵
+
+/* ---------------- 屏切换 ---------------- */
+function show(id) {
+  var sc = document.querySelectorAll('.screen');
+  for (var i = 0; i < sc.length; i++) sc[i].classList.toggle('is-active', sc[i].id === id);
+  if (id === 'scPlay') requestAnimationFrame(function () { /* 尺寸自适应由 CSS 处理 */ });
+}
+
+/* ---------------- 台词 / 星星雨 ---------------- */
+var bTimer = null;
+function sayIt(text, voice) {
+  elBubble.textContent = text; elBubble.classList.add('show');
+  if (bTimer) clearTimeout(bTimer);
+  bTimer = setTimeout(function () { elBubble.classList.remove('show'); }, 3000);
+  if (voice === true) SD.say(text);
+}
+function rain(icons, count) {
+  var box = document.createElement('div'); box.className = 'rain';
+  for (var i = 0; i < count; i++) {
+    var s = document.createElement('i'); s.textContent = icons[i % icons.length];
+    s.style.left = (Math.random() * 98) + 'vw';
+    s.style.fontSize = (18 + Math.random() * 26) + 'px';
+    s.style.animationDuration = (1.6 + Math.random() * 1.6) + 's';
+    s.style.animationDelay = (Math.random() * 0.7) + 's';
+    box.appendChild(s);
+  }
+  elRain.appendChild(box);
+  setTimeout(function () { if (box.parentNode) box.parentNode.removeChild(box); }, 4200);
+}
+
+/* =========================================================
+   新游戏
+   ========================================================= */
+function newGame(diff) {
+  if (diff) G.diff = diff;
+  if (!C.CFG[G.diff]) G.diff = 'low';
+  var c = cfg();
+  G.sp = ENG.SHAPES[c.n]; G.N = c.n;
+  var made = ENG.makePuzzle(G.sp, c.clues);
+  G.puzzle = made.puzzle; G.solution = made.solution;
+  G.board = G.puzzle.slice();
+  G.given = new Array(G.N * G.N);
+  for (var i = 0; i < G.given.length; i++) G.given[i] = G.puzzle[i] !== 0;
+  G.notes = {}; G.sel = null; G.hist = [];
+  G.over = false; G.noteMode = false;
+  G.focus = FOCUS_MAX; G.helpCount = 0; G.hintUsed = 0; G.revealUsed = 0; G.consecHelp = 0;
+  $('btnNote').classList.remove('on'); $('valNote').textContent = '关';
+  startTimer();
+  buildGrid(); buildPad();
+  render(); syncPanel();
+  sayIt(c.face + ' ' + C.pick(C.CHAT.open));
+}
+
+/* ---------------- 构建 DOM ---------------- */
+function buildGrid() {
+  var N = G.N, sp = G.sp, html = '';
+  for (var r = 0; r < N; r++) {
+    for (var c = 0; c < N; c++) {
+      var cls = 'cell';
+      if (c % sp.BC === sp.BC - 1 && c !== N - 1) cls += ' cb';
+      if (r % sp.BR === sp.BR - 1 && r !== N - 1) cls += ' rb';
+      if (c === N - 1) cls += ' lc';
+      if (r === N - 1) cls += ' lr';
+      html += '<div class="' + cls + '" data-r="' + r + '" data-c="' + c + '"></div>';
+    }
+  }
+  elGrid.innerHTML = html;
+  elGrid.style.gridTemplateColumns = 'repeat(' + N + ',1fr)';
+  elGrid.style.gridTemplateRows = 'repeat(' + N + ',1fr)';
+}
+
+function buildPad() {
+  var N = G.N, html = '';
+  for (var d = 1; d <= N; d++) {
+    html += '<button class="padbtn" data-num="' + d + '">' + d +
+            '<span class="left" id="left' + d + '"></span></button>';
+  }
+  elPad.innerHTML = html;
+}
+
+/* ---------------- 渲染 ---------------- */
+function render() {
+  var N = G.N, sp = G.sp;
+  var bad = ENG.conflicts(G.board, sp);
+  var sel = G.sel, selVal = sel ? G.board[sel[0] * N + sel[1]] : 0;
+  var cells = elGrid.children;
+  for (var r = 0; r < N; r++) {
+    for (var c = 0; c < N; c++) {
+      var p = r * N + c, el = cells[p], v = G.board[p];
+      var cls = 'cell';
+      if (c % sp.BC === sp.BC - 1 && c !== N - 1) cls += ' cb';
+      if (r % sp.BR === sp.BR - 1 && r !== N - 1) cls += ' rb';
+      if (c === N - 1) cls += ' lc';
+      if (r === N - 1) cls += ' lr';
+      if (G.given[p]) cls += ' given';
+      else if (v) cls += ' user';
+      if (bad[p] && v) cls += ' err';
+      if (sel && sel[0] === r && sel[1] === c) cls += ' sel';
+      else if (sel && (sp ? (sameUnit(sel, [r, c], sp)) : false)) cls += ' peer';
+      if (selVal && v === selVal && !(sel && sel[0] === r && sel[1] === c)) cls += ' same';
+      el.className = cls;
+      if (v) el.innerHTML = '<span class="num">' + v + '</span>';
+      else {
+        var nt = G.notes[p];
+        if (nt && nt.length) {
+          var g = '<span class="notes">';
+          for (var d = 1; d <= N; d++) g += '<span>' + (nt.indexOf(d) >= 0 ? d : '') + '</span>';
+          el.innerHTML = g + '</span>';
+        } else el.innerHTML = '';
+      }
+    }
+  }
+  updatePadLeft();
+}
+
+function sameUnit(a, b, sp) {
+  if (a[0] === b[0] || a[1] === b[1]) return true;
+  return ENG.boxOf(a[0], a[1], sp) === ENG.boxOf(b[0], b[1], sp);
+}
+
+function updatePadLeft() {
+  var N = G.N, cnt = {};
+  for (var i = 0; i < G.board.length; i++) { var v = G.board[i]; if (v) cnt[v] = (cnt[v] || 0) + 1; }
+  for (var d = 1; d <= N; d++) {
+    var el = $('left' + d); if (!el) continue;
+    var left = N - (cnt[d] || 0);
+    el.textContent = left > 0 ? left : '✓';
+    var btn = el.parentNode;
+    btn.classList.toggle('done', left <= 0);
+  }
+}
+
+/* =========================================================
+   输入：选格 / 填数 / 笔记 / 擦除 / 撤销 / 检查
+   ========================================================= */
+function selectCell(r, c) {
+  if (G.over) return;
+  G.sel = [r, c];
+  SD.play('tap');
+  render();
+}
+
+function snapshot() {
+  G.hist.push({ b: G.board.slice(), n: JSON.stringify(G.notes) });
+  if (G.hist.length > 200) G.hist.shift();
+}
+
+function place(d) {
+  if (G.over) return;
+  if (!G.sel) { sayIt('👆 先点一个空格子'); return; }
+  var r = G.sel[0], c = G.sel[1], p = r * G.N + c;
+  if (G.given[p]) { SD.play('bad'); sayIt('这个格子是题目给定的，改不了哦'); return; }
+
+  if (G.noteMode) { toggleNote(p, d); render(); return; }
+
+  if (G.board[p] === d) return;
+  snapshot();
+  G.board[p] = d;
+  delete G.notes[p];
+
+  var sol = G.solution[p];
+  var conflict = ENG.conflicts(G.board, G.sp);
+  if (conflict[p]) {
+    // 填错（与同行/列/宫重复）：不奖励，提醒自查
+    SD.play('bad');
+    G.consecHelp = 0;
+    sayIt(C.pick(C.CHAT.wrong));
+  } else if (d === sol) {
+    // 自己独立填对：回一点“独立能量”，鼓励多动脑
+    SD.play('place');
+    if (G.consecHelp === 0) { G.focus = Math.min(FOCUS_MAX, G.focus + SELF_BONUS); }
+    G.consecHelp = 0;
+    if (Math.random() < 0.4) sayIt(C.pick(C.CHAT.good));
+  } else {
+    SD.play('place');
+  }
+  clearPeersNotes(p, d);
+  render(); syncPanel();
+  checkDone();
+}
+
+function toggleNote(p, d) {
+  var nt = G.notes[p] || [];
+  var k = nt.indexOf(d);
+  if (k >= 0) nt.splice(k, 1); else nt.push(d);
+  nt.sort();
+  if (nt.length) G.notes[p] = nt; else delete G.notes[p];
+  SD.play('tap');
+}
+
+function clearPeersNotes(p, d) {
+  var r = Math.floor(p / G.N), c = p % G.N, P = ENG.peersOf(r, c, G.sp);
+  for (var i = 0; i < P.length; i++) {
+    var q = P[i][0] * G.N + P[i][1], nt = G.notes[q];
+    if (nt) { var k = nt.indexOf(d); if (k >= 0) { nt.splice(k, 1); if (!nt.length) delete G.notes[q]; } }
+  }
+}
+
+function erase() {
+  if (G.over) return;
+  if (!G.sel) return;
+  var p = G.sel[0] * G.N + G.sel[1];
+  if (G.given[p]) { SD.play('bad'); return; }
+  if (G.board[p] === 0 && !G.notes[p]) return;
+  snapshot();
+  G.board[p] = 0; delete G.notes[p];
+  SD.play('erase'); render(); syncPanel();
+}
+
+function undo() {
+  if (G.over || !G.hist.length) { SD.play('bad'); return; }
+  var st = G.hist.pop();
+  G.board = st.b; G.notes = JSON.parse(st.n);
+  SD.play('tap'); render(); syncPanel();
+}
+
+function checkBtn() {
+  if (G.over) return;
+  var bad = ENG.conflicts(G.board, G.sp);
+  var n = Object.keys(bad).length;
+  SD.play('check');
+  if (n === 0) {
+    var empty = 0; for (var i = 0; i < G.board.length; i++) if (G.board[i] === 0) empty++;
+    if (empty === 0) { checkDone(); return; }
+    sayIt('🔎 目前没有重复！继续加油，还剩 ' + empty + ' 格');
+  } else {
+    sayIt('🔎 有 ' + Math.ceil(n / 2) + ' 处数字重复了（标红的格子），擦掉再想想~');
+    SD.say('有重复啦，看看标红的格子');
+  }
+}
+
+/* =========================================================
+   分级求助：线索（讲方法） vs 直接填（代劳）
+   ========================================================= */
+function giveHint() {
+  if (G.over) return;
+  var h = ENG.hint(G.board, G.sp);
+  if (!h) {
+    sayIt('这一步有点难，先用“笔记”把每格能填的数写下来，再排除~');
+    SD.play('hint'); return;
+  }
+  spendFocus(HINT_COST);
+  G.helpCount++; G.hintUsed++; G.consecHelp++;
+  G.sel = [h.r, h.c];
+  SD.play('hint');
+  // 高亮目标格
+  render();
+  var el = elGrid.children[h.r * G.N + h.c];
+  if (el) { el.classList.add('hintcell'); setTimeout(function () { el.classList.remove('hintcell'); }, 2600); }
+  var lead = C.pick(C.CHAT.helpTip);
+  sayIt(lead + h.explain + ' 你试试把这格的数填上！', true);
+  nudgeIfDependent();
+  syncPanel();
+}
+
+function reveal() {
+  if (G.over) return;
+  if (G.focus <= 0) {
+    SD.play('bad');
+    sayIt('⚡ 独立能量用完啦！这一格自己试试看，你可以的～', true);
+    return;
+  }
+  var h = ENG.hint(G.board, G.sp);
+  var target = h || firstEmptyWithSolution();
+  if (!target) return;
+  spendFocus(revealCost());
+  G.helpCount++; G.revealUsed++; G.consecHelp++;
+  var p = target.r * G.N + target.c;
+  snapshot();
+  G.board[p] = target.val; delete G.notes[p];
+  clearPeersNotes(p, target.val);
+  G.sel = [target.r, target.c];
+  SD.play('place');
+  render();
+  var el = elGrid.children[p];
+  if (el) { el.classList.add('filled'); setTimeout(function () { el.classList.remove('filled'); }, 400); }
+  sayIt(C.pick(C.CHAT.helpReveal), true);
+  nudgeIfDependent();
+  syncPanel();
+  checkDone();
+}
+
+function firstEmptyWithSolution() {
+  for (var i = 0; i < G.board.length; i++) if (G.board[i] === 0) return { r: Math.floor(i / G.N), c: i % G.N, val: G.solution[i] };
+  return null;
+}
+
+function spendFocus(cost) {
+  G.focus = Math.max(0, G.focus - cost);
+}
+
+// 连续求助、过度依赖时的温和提醒（不惩罚，只引导）
+function nudgeIfDependent() {
+  if (G.consecHelp >= 3) {
+    setTimeout(function () { sayIt(C.pick(C.CHAT.warn), true); }, 1200);
+  }
+}
+
+/* =========================================================
+   完成判定 + 计分（独立勋章）
+   ========================================================= */
+function checkDone() {
+  if (G.over) return;
+  if (!ENG.isComplete(G.board, G.sp)) return;
+  if (Object.keys(ENG.conflicts(G.board, G.sp)).length !== 0) return;
+  finish();
+}
+
+function finish() {
+  G.over = true; stopTimer();
+  var c = cfg();
+  var independent = G.focus >= MEDAL_AT && G.revealUsed === 0;
+  var medal = independent;
+  // 星星：基础奖励 × 独立度（0.4~1.0），拿勋章再额外加
+  var ratio = 0.4 + 0.6 * (G.focus / FOCUS_MAX);
+  var gain = Math.round(c.reward * ratio);
+  if (medal) gain += 6;
+  S.coins += gain;
+  S.done[G.diff] = (S.done[G.diff] || 0) + 1;
+  if (medal) {
+    S.medals++; S.streak++; if (S.streak > S.bestStreak) S.bestStreak = S.streak;
+  } else {
+    S.streak = 0;
+  }
+  if (S.best[G.diff] == null || G.elapsed < S.best[G.diff]) S.best[G.diff] = G.elapsed;
+  SD.save(); syncHud();
+
+  SD.play(medal ? 'medal' : 'win');
+  rain(medal ? ['🎖️', '⭐', '🏆', '🕵️'] : ['⭐', '🎉', '✨', '🪙'], 30);
+  setTimeout(function () { result(medal, gain); }, 700);
+}
+
+function result(medal, gain) {
+  var c = cfg();
+  var star = medal ? 3 : (G.revealUsed === 0 ? 2 : G.focus >= 25 ? 1 : 1);
+  var h = '<div class="dg-ico">' + (medal ? '🎖️' : '🕵️') + '</div>';
+  h += '<h2>' + (medal ? '独立破案！' : '完成啦！') + '</h2>';
+  h += '<div class="stars">';
+  for (var i = 1; i <= 3; i++) h += '<i class="' + (i <= star ? 'on' : '') + '">⭐</i>';
+  h += '</div>';
+  h += '<p>' + C.pick(medal ? C.CHAT.win : C.CHAT.winHelp) + '</p>';
+  h += '<div class="loot">🪙 +' + gain + ' 智慧星星 · ⏱️ ' + fmt(G.elapsed) + '</div>';
+  if (medal) {
+    h += '<div class="medal">🎖️ 获得「独立侦探勋章」（本局 0 代劳求助）</div>';
+  } else {
+    h += '<p style="font-size:13.5px">本次用了 ' + G.hintUsed + ' 次线索、' + G.revealUsed +
+         ' 次直接填数。少用求助、自己动手就能拿 🎖️ 勋章！</p>';
+  }
+  h += '<div class="dg-btns">';
+  h += '<button class="btn btn-primary" id="dNew">🔄 再来一题</button>';
+  h += '<button class="btn" id="dHome">🏠 选难度</button>';
+  h += '<button class="btn" id="dLobby">🕹️ 游戏乐园</button>';
+  h += '</div>';
+  openDialog(h);
+  SD.say(medal ? '你独立破案啦，小侦探真厉害！' : '完成啦，下次少求助就能拿勋章哦');
+  onReady(function () {
+    var a = $('dNew'), hm = $('dHome'), lb = $('dLobby');
+    if (a) a.onclick = function () { closeDialog(); newGame(); };
+    if (hm) hm.onclick = function () { closeDialog(); show('scHome'); };
+    if (lb) lb.onclick = function () {
+      closeDialog(); stopTimer(); G.over = true; SD.save();
+      window.location.href = '../index.html';
+    };
+  });
+}
+
+/* =========================================================
+   面板 / HUD 同步
+   ========================================================= */
+function fmt(sec) {
+  var m = Math.floor(sec / 60), s = sec % 60;
+  return (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s;
+}
+
+function syncHud() {
+  $('valDone').textContent = (S.done.low || 0) + (S.done.mid || 0) + (S.done.hard || 0);
+  $('valMedal').textContent = S.medals;
+  $('valCoins').textContent = S.coins;
+  $('btnSound').textContent = S.sound ? '🔊' : '🔇';
+  $('btnSound').classList.toggle('off', !S.sound);
+}
+
+function syncPanel() {
+  var c = cfg();
+  $('statusSub').textContent = '难度：' + c.label + ' · ' + c.n + '×' + c.n;
+  $('face').textContent = G.over ? '🎖️' : (G.consecHelp >= 3 ? '🤔' : '🕵️');
+  $('face').className = 'face' + (G.over ? ' happy' : (G.consecHelp >= 3 ? ' think' : ''));
+  $('valTime').textContent = fmt(G.elapsed);
+  var filled = 0, total = G.N * G.N, given = 0;
+  for (var i = 0; i < G.board.length; i++) { if (G.board[i]) filled++; if (G.given[i]) given++; }
+  $('valFill').textContent = (filled - given) + '/' + (total - given);
+  $('valHelp').textContent = G.helpCount;
+  var prog = total ? Math.round(100 * filled / total) : 0;
+  $('progBar').style.width = prog + '%';
+  $('focusFill').style.width = Math.round(100 * G.focus / FOCUS_MAX) + '%';
+  $('focusBar').classList.toggle('full', G.focus >= FOCUS_MAX);
+  // 求助按钮可用态
+  $('btnReveal').disabled = G.over || G.focus <= 0;
+  $('btnTip').disabled = G.over;
+  var note;
+  if (G.focus >= MEDAL_AT && G.revealUsed === 0) note = '🎖️ 保持得很好！再坚持独立推理，完成就能拿勋章。';
+  else if (G.revealUsed > 0) note = '已经用过 ' + G.revealUsed + ' 次“直接填”，勋章暂时拿不到了，但还能靠线索自己填！';
+  else note = '“给线索”只教方法不代劳，自己填上数字就能保住能量和勋章。';
+  $('helpNote').textContent = note;
+  syncHud();
+}
+
+/* ---------------- 计时 ---------------- */
+function startTimer() {
+  stopTimer(); G.elapsed = 0; G.t0 = Date.now();
+  G.timer = setInterval(function () {
+    if (G.over) return;
+    G.elapsed = Math.floor((Date.now() - G.t0) / 1000);
+    $('valTime').textContent = fmt(G.elapsed);
+  }, 500);
+}
+function stopTimer() { if (G.timer) { clearInterval(G.timer); G.timer = null; } }
+
+/* =========================================================
+   弹层 / 规则 / 档案
+   ========================================================= */
+function openDialog(html) { elDialog.innerHTML = html; elOverlay.classList.add('show'); }
+function closeDialog() { elOverlay.classList.remove('show'); elDialog.innerHTML = ''; }
+var readyQueue = [];
+function onReady(fn) { readyQueue.push(fn); flush(); }
+function flush() { var q = readyQueue; readyQueue = []; for (var i = 0; i < q.length; i++) q[i](); }
+
+function rules() {
+  var h = '<div class="dg-ico">📖</div><h2>数独怎么玩</h2><div class="rules">';
+  h += '<div class="mini"><b>5</b><b></b><b>3</b><b></b><b>1</b><b></b><b>2</b><b></b><b></b></div>';
+  h += '<ol><li>在每个<b>空格</b>里填数字。</li>';
+  h += '<li>让<b>每一行</b>、<b>每一列</b>、<b>每一个粗线小宫</b>里的数字都<b>不重复</b>。</li>';
+  h += '<li>入门关只用 1~4，挑战关用 1~6，侦探关用 1~9。</li></ol>';
+  h += '<b>两个小方法（老师也这么教）</b><ul>';
+  h += '<li>🔹 <b>唯一候选</b>：看某一格，行、列、宫里别的数都出现了，就只剩一个能填。</li>';
+  h += '<li>🔹 <b>排除法</b>：某一行里，数字 3 只能待在某格，因为其它格都被挡住了。</li></ul>';
+  h += '<div class="hint">🆘 <b>求助有分寸：</b>“给个线索”只告诉你<b>方法和位置</b>，数字要你自己填；' +
+       '“直接填一个数”会代劳，但很消耗能量。卡住时先用线索学方法，实在不行再直接填。</div>';
+  h += '<div class="hint">🎖️ <b>独立侦探勋章：</b>全程不“直接填”、少求助，靠自己完成就能拿到，还能多得星星！</div>';
+  h += '</div><div class="dg-btns"><button class="btn btn-primary" id="rClose">明白了！</button></div>';
+  openDialog(h);
+  onReady(function () { var b = $('rClose'); if (b) b.onclick = closeDialog; });
+}
+
+function profile() {
+  var h = '<div class="dg-ico">🏅</div><h2>我的小档案</h2><div class="rules" style="text-align:center">';
+  h += '<p>🕵️ 完成题数：' + ((S.done.low || 0) + (S.done.mid || 0) + (S.done.hard || 0)) + ' 题</p>';
+  h += '<p>🎖️ 独立侦探勋章：' + S.medals + ' 枚 · 最高连拿 ' + S.bestStreak + ' 枚</p>';
+  h += '<p>🪙 智慧星星：' + S.coins + '</p>';
+  h += '<p style="margin-top:10px">🐢 入门 ' + (S.done.low || 0) + ' · 🦊 挑战 ' + (S.done.mid || 0) + ' · 🦉 侦探 ' + (S.done.hard || 0) + '</p>';
+  var bt = function (k) { return S.best[k] == null ? '—' : fmt(S.best[k]); };
+  h += '<p style="font-size:13px;color:#5a6b8c">最快用时：🐢 ' + bt('low') + ' · 🦊 ' + bt('mid') + ' · 🦉 ' + bt('hard') + '</p>';
+  h += '</div><div class="dg-btns"><button class="btn btn-primary" id="pClose">好的</button></div>';
+  openDialog(h);
+  onReady(function () { var b = $('pClose'); if (b) b.onclick = closeDialog; });
+}
+
+/* =========================================================
+   事件绑定
+   ========================================================= */
+elGrid.addEventListener('click', function (ev) {
+  var el = ev.target;
+  while (el && el !== elGrid && !el.hasAttribute('data-r')) el = el.parentNode;
+  if (!el || el === elGrid) return;
+  SD.actx(); SD.voiceInit();
+  selectCell(+el.getAttribute('data-r'), +el.getAttribute('data-c'));
+});
+elPad.addEventListener('click', function (ev) {
+  var el = ev.target;
+  while (el && el !== elPad && !el.hasAttribute('data-num')) el = el.parentNode;
+  if (!el || el === elPad) return;
+  SD.actx();
+  place(+el.getAttribute('data-num'));
+});
+
+$('btnErase').onclick = erase;
+$('btnUndo').onclick = undo;
+$('btnCheck').onclick = checkBtn;
+$('btnNote').onclick = function () {
+  G.noteMode = !G.noteMode;
+  this.classList.toggle('on', G.noteMode);
+  $('valNote').textContent = G.noteMode ? '开' : '关';
+  SD.play('tap');
+  sayIt(G.noteMode ? '✏️ 笔记模式：把每格可能的数先记下来' : '填数模式：直接点数字填进去');
+};
+$('btnTip').onclick = giveHint;
+$('btnReveal').onclick = reveal;
+$('btnNew').onclick = function () { SD.play('tap'); newGame(); };
+$('btnRules').onclick = rules;
+$('btnProfile').onclick = profile;
+$('btnBack').onclick = function () { stopTimer(); show('scHome'); syncHomeNote(); };
+
+/* 返回小游戏汇总页：停止计时、落盘存档后离开 */
+$('btnLobby').onclick = function () {
+  stopTimer();
+  G.over = true;
+  SD.save();
+  window.location.href = '../index.html';
+};
+
+var dbs = {};
+$('btnHome').onclick = function () {
+  var t = Date.now();
+  if (t - (dbs.t || 0) < 320) { resetSave(); dbs.t = 0; } else dbs.t = t;
+  stopTimer(); show('scHome'); syncHomeNote();
+};
+function resetSave() {
+  var keep = S.sound, d = SD.blank(), k;
+  for (k in d) if (d.hasOwnProperty(k)) S[k] = d[k];
+  S.sound = keep; SD.save(); syncHud(); syncHomeNote();
+  sayIt('🧹 档案已清空，从头开始！');
+}
+
+$('btnSound').onclick = function () {
+  S.sound = !S.sound; S.voice = S.sound; SD.save(); syncHud();
+  if (S.sound) { SD.play('coin'); SD.say('声音打开啦'); } else SD.say('好的，安静动脑');
+};
+
+var cards = document.querySelectorAll('.dcard');
+for (var ci = 0; ci < cards.length; ci++) {
+  (function (el) {
+    el.onclick = function () { SD.actx(); SD.voiceInit(); SD.play('tap'); newGame(el.getAttribute('data-diff')); show('scPlay'); };
+  })(cards[ci]);
+}
+
+elOverlay.addEventListener('click', function (ev) { if (ev.target === elOverlay && !$('dNew')) closeDialog(); });
+
+document.addEventListener('keydown', function (ev) {
+  if (elOverlay.classList.contains('show')) { if (ev.key === 'Escape' && !$('dNew')) closeDialog(); return; }
+  if (!$('scPlay').classList.contains('is-active')) return;
+  var k = ev.key, N = G.N;
+  if (k >= '1' && k <= '9') { var d = +k; if (d <= N) place(d); return; }
+  if (k === '0' || k === 'Backspace' || k === 'Delete') { ev.preventDefault(); erase(); return; }
+  if (k === 'n' || k === 'N') { $('btnNote').click(); return; }
+  if (k === 'h' || k === 'H') { giveHint(); return; }
+  if (k === 'r' || k === 'R') { reveal(); return; }
+  if (k === 'u' || k === 'U') { undo(); return; }
+  if (k === 'c' || k === 'C') { checkBtn(); return; }
+  if (k.indexOf('Arrow') === 0) {
+    ev.preventDefault();
+    var r = G.sel ? G.sel[0] : 0, c = G.sel ? G.sel[1] : 0;
+    if (k === 'ArrowUp') r = (r - 1 + N) % N;
+    if (k === 'ArrowDown') r = (r + 1) % N;
+    if (k === 'ArrowLeft') c = (c - 1 + N) % N;
+    if (k === 'ArrowRight') c = (c + 1) % N;
+    selectCell(r, c); return;
+  }
+});
+
+function syncHomeNote() {
+  var note = $('homeNote');
+  var total = (S.done.low || 0) + (S.done.mid || 0) + (S.done.hard || 0);
+  if (total === 0) note.textContent = '🌟 卡住了可以「求助」，但自己动手破案才能拿到「🎖️ 独立侦探勋章」哦！';
+  else note.textContent = '🕵️ 已完成 ' + total + ' 题 · 🎖️ 独立勋章 ' + S.medals + ' 枚 · 加油成为数独小侦探！';
+}
+
+/* ---------------- 启动 ---------------- */
+(function boot() {
+  syncHud(); syncHomeNote();
+  show('scHome');
+})();
+})();
+</script>
+</body>
+</html>

@@ -93,6 +93,15 @@ h1,h2,h3{margin:0; letter-spacing:.5px}
   width:40px; height:40px; border-radius:12px; background:#fff; border:3px solid var(--line);
   font-size:18px; box-shadow:var(--shadow-sm); display:grid; place-items:center;
 }
+/* 返回小游戏汇总页（games/index.html）*/
+.btn-lobby{
+  display:inline-flex; align-items:center; gap:5px; padding:7px 12px; border-radius:999px;
+  background:#f3ecff; border:3px solid var(--line); font-weight:800; font-size:13.5px;
+  box-shadow:var(--shadow-sm); white-space:nowrap; flex:0 0 auto; transition:.15s;
+}
+.btn-lobby:hover{transform:translateY(-2px); background:#e9dcff}
+.btn-lobby:active{transform:translateY(1px)}
+.btn-lobby .bl-txt{letter-spacing:.5px}
 .iconbtn:hover{transform:translateY(-2px)}
 .iconbtn.is-off{background:#e9edf4; filter:grayscale(1)}
 
@@ -560,6 +569,12 @@ h1,h2,h3{margin:0; letter-spacing:.5px}
   .key{min-width:34px; height:38px; font-size:13px}
 }
 
+/* 顶栏空间优先序：先收导航，再收统计 chip，最后只留图标版的返回按钮 */
+@media (max-width:1020px){ .btn-lobby .bl-txt{display:none} }
+@media (max-width:880px){ #chipStreak{display:none} }
+@media (max-width:800px){ #chipCoins{display:none} }
+@media (max-width:740px){ .btn-lobby{width:40px;height:40px;padding:0;border-radius:12px;font-size:18px;justify-content:center} }
+
 </style>
 </head>
 <body>
@@ -586,6 +601,7 @@ h1,h2,h3{margin:0; letter-spacing:.5px}
     <button class="chip chip-diff" id="chipDiff" title="点击切换难度">🎚️ <b id="valDiff">中</b></button>
     <span class="chip" id="chipCoins" title="能量星星币">🪙 <b id="valCoins">0</b></span>
     <span class="chip" id="chipStreak" title="连续练习天数">🔥 <b id="valStreak">0</b></span>
+    <button class="btn-lobby" id="btnLobby" title="结束当前小游戏，返回小游戏汇总页">🕹️<span class="bl-txt">游戏乐园</span></button>
     <button class="iconbtn" id="btnSound" title="声音开关">🔊</button>
     <button class="iconbtn" id="btnSettings" title="设置">⚙️</button>
   </div>
@@ -3550,6 +3566,14 @@ KH.masteredLetters = function (s) {
     });
     KH.el('btnCustomStart').addEventListener('click', KH.customStart);
     KH.el('btnCustomClear').addEventListener('click', function () { custom(''); KH.el('customKeys').value = ''; });
+
+    // 返回小游戏汇总页：先停止对局并落盘存档，再离开（离开后本页面计时器自然终止）
+    KH.el('btnLobby').addEventListener('click', function () {
+      try { quitGame(); } catch (e) {}
+      try { KH.stopGame(); } catch (e) {}
+      try { KH.saveNow(); } catch (e) {}
+      window.location.href = '../index.html';
+    });
 
     // 设置
     KH.el('btnSettings').addEventListener('click', openSettings);
