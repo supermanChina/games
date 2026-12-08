@@ -32,7 +32,7 @@ body{
   -webkit-font-smoothing:antialiased; user-select:none;
   -webkit-tap-highlight-color:transparent; overflow:hidden;
   display:flex; flex-direction:column;
-  height:100vh; height:100dvh;
+  height:100vh; height:-webkit-fill-available; height:100dvh;
   padding-top:env(safe-area-inset-top);
 }
 button{font-family:inherit; cursor:pointer; border:0; color:inherit; background:none}
@@ -40,7 +40,7 @@ h1,h2,h3{margin:0; letter-spacing:.5px}
 [hidden]{display:none !important}
 
 /* ---------------- 背景装饰 ---------------- */
-.bg-deco{position:fixed; inset:0; pointer-events:none; z-index:0; overflow:hidden}
+.bg-deco{position:fixed; top:0; right:0; bottom:0; left:0; pointer-events:none; z-index:0; overflow:hidden}
 .bg-deco i{position:absolute; display:block; opacity:.20; font-size:44px;
   animation:float 12s ease-in-out infinite}
 .bg-deco i:nth-child(1){left:5%;  top:14%; animation-delay:-1s}
@@ -91,7 +91,7 @@ h1,h2,h3{margin:0; letter-spacing:.5px}
 
 /* ---------------- 舞台 / 屏 ---------------- */
 .stage{position:relative; z-index:2; flex:1 1 auto; min-height:0}
-.screen{position:absolute; inset:0; display:none; overflow:auto;
+.screen{position:absolute; top:0; right:0; bottom:0; left:0; display:none; overflow:auto;
   -webkit-overflow-scrolling:touch}
 .screen.is-active{display:flex}
 
@@ -162,14 +162,19 @@ h1,h2,h3{margin:0; letter-spacing:.5px}
 
 .board-wrap{position:relative; flex:0 0 auto; width:min(94vw, 58vh, 600px);
   max-width:600px}
+/* iOS：vh 按“地址栏隐藏”的大视口算，棋盘会顶到屏幕外。用 svh（小视口，
+   含地址栏）重新算方盘宽，保证不溢出；不支持 svh 的旧版本回退上面的 vh。 */
+@supports (height:1svh){ .board-wrap{ width:min(94vw, 58svh, 600px) } }
 @media (min-width:900px){ .board-wrap{width:min(56vh, 600px)} }
+@supports (height:1svh){ @media (min-width:900px){ .board-wrap{width:min(56svh, 600px)} } }
 .board-frame{
-  position:relative; width:100%; aspect-ratio:1/1;
+  position:relative; width:100%; padding-top:100%;
   background:linear-gradient(150deg,var(--wood) 0%,var(--wood2) 100%);
   border:5px solid var(--line); border-radius:var(--r-lg); box-shadow:var(--shadow);
   overflow:hidden;
 }
-canvas{display:block; width:100%; height:100%; touch-action:manipulation}
+@supports (aspect-ratio:1/1){ .board-frame{ aspect-ratio:1/1; padding-top:0 } }
+canvas{display:block; position:absolute; top:0; left:0; width:100%; height:100%; touch-action:manipulation}
 .think{
   position:absolute; left:50%; top:12px; transform:translateX(-50%);
   background:rgba(255,255,255,.95); border:3px solid var(--line);
@@ -248,9 +253,9 @@ canvas{display:block; width:100%; height:100%; touch-action:manipulation}
    弹层
    ========================================================= */
 .overlay{
-  position:fixed; inset:0; z-index:20; display:none;
+  position:fixed; top:0; right:0; bottom:0; left:0; z-index:20; display:none;
   align-items:center; justify-content:center; padding:18px;
-  background:rgba(29,42,68,.42); backdrop-filter:blur(3px);
+  background:rgba(29,42,68,.42); -webkit-backdrop-filter:blur(3px); backdrop-filter:blur(3px);
 }
 .overlay.show{display:flex; animation:fade .2s}
 @keyframes fade{from{opacity:0}to{opacity:1}}
@@ -282,7 +287,7 @@ canvas{display:block; width:100%; height:100%; touch-action:manipulation}
   padding:8px 12px; margin-top:8px; color:var(--ink-soft)}
 
 /* 星星雨 */
-.rain{position:fixed; inset:0; z-index:25; pointer-events:none; overflow:hidden}
+.rain{position:fixed; top:0; right:0; bottom:0; left:0; z-index:25; pointer-events:none; overflow:hidden}
 .rain i{position:absolute; top:-8vh; font-size:26px; animation:drop linear forwards}
 @keyframes drop{to{transform:translateY(118vh) rotate(540deg); opacity:.1}}
 
@@ -940,15 +945,23 @@ function rain(icons, count) {
    棋盘绘制
    ========================================================= */
 function layout() {
-  var wrap = cvs.parentNode;
-  var w = Math.round(wrap.clientWidth);
+  /* 用 canvas 自身的渲染盒测量，和 hit() 用的是同一套 getBoundingClientRect，
+     保证「画在哪」和「点到哪」坐标一致。iOS 上地址栏会顶动 vh、旋转会改宽，
+     所以：几何每量必重算（换难度时 n 会变），位图只在像素真变了才重建（避免闪烁）。 */
+  var rect = cvs.getBoundingClientRect();
+  var cw = rect.width;
+  if (!(cw >= 120)) cw = cvs.parentNode.clientWidth;   /* 屏还没布局好时的兜底 */
+  if (!(cw >= 120)) cw = 120;
   var dpr = Math.min(window.devicePixelRatio || 1, 2);
-  if (w < 120) w = 120;
-  cvs.width = Math.round(w * dpr);
-  cvs.height = Math.round(w * dpr);
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  G.size = w;
-  G.cell = w / (G.n + 1);
+  G.size = cw;
+  G.cell = cw / (G.n + 1);
+  var bw = Math.round(cw * dpr);
+  if (G.dpr !== dpr || cvs.width !== bw || cvs.height !== bw) {
+    G.dpr = dpr;
+    cvs.width = bw;
+    cvs.height = bw;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
   draw();
 }
 
@@ -1062,13 +1075,17 @@ function stone(x, y, p, alpha) {
   ctx.fillStyle = 'rgba(255,255,255,.6)';
   ctx.fill();
 
-  /* 脸谱：格子够大才画，不然太拥挤 */
+  /* 脸谱：格子够大才画，不然太拥挤
+     —— iOS Safari 上 textBaseline='middle' 对 emoji 的基线计算不一致（轻则偏上偏下、
+     重则整个 glyph 被小视到看不见）；改用 alphabetic + 手动中心偏移，行为统一。
+     另外把 "Apple Color Emoji" 放首位，iOS 上避免回退链解析失败导致 emoji 不渲染。 */
   var sk = skin();
   if (r >= 13) {
-    ctx.font = Math.round(r * 1.16) + 'px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif';
+    var fs = Math.round(r * 1.16);
+    ctx.font = fs + 'px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
     ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(p === 1 ? sk.me : sk.pc, cx, cy + r * 0.06);
+    ctx.textBaseline = 'alphabetic';
+    ctx.fillText(p === 1 ? sk.me : sk.pc, cx, cy + fs * 0.36);
   }
   ctx.restore();
 }
@@ -1651,8 +1668,28 @@ document.addEventListener('keydown', function (ev) {
   if (ev.key === 'r' || ev.key === 'R') newGame();
 });
 
-window.addEventListener('resize', function () {
-  if ($('scPlay').classList.contains('is-active')) layout();
+/* 重新布局（防抖）：棋盘宽 = min(94vw,58vh,600px) 依赖视口高，iOS 上
+   地址栏伸缩会改变视口高、旋转会改变宽高，这些在 Safari 上不一定会触发普通 resize，
+   所以额外监听 orientationchange / visualViewport / pageshow（从后台恢复）。 */
+var layoutTimer = null;
+function scheduleLayout() {
+  if (!$('scPlay').classList.contains('is-active')) return;
+  if (layoutTimer) clearTimeout(layoutTimer);
+  layoutTimer = setTimeout(layout, 60);
+}
+window.addEventListener('resize', scheduleLayout);
+window.addEventListener('orientationchange', function () {
+  /* iOS 旋转后的尺寸回流略晚，多补一次 */
+  setTimeout(scheduleLayout, 120);
+  setTimeout(scheduleLayout, 420);
+});
+if (window.visualViewport) {
+  window.visualViewport.addEventListener('resize', scheduleLayout);
+  window.visualViewport.addEventListener('scroll', scheduleLayout);
+}
+window.addEventListener('pageshow', function (ev) {
+  /* 从 bfcache（$Safari 往返回到页面）恢复时重新量一次 */
+  if (ev.persisted) setTimeout(layout, 60);
 });
 
 /* ---------------- 启动 ---------------- */
