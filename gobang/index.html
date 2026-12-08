@@ -967,6 +967,26 @@ function layout() {
 
 function px(i) { return G.cell * (i + 1); }
 
+/* ---------------- 重绘入队 ----------------
+   iOS Safari 上「落了子却看不到」的根因：整条触屏链路
+   （touchstart → playerMove → put / aiTurn 定时器 → aiChat → put）只更新了
+   数据 G.b，一次都没调用 draw()。canvas 上还停在开局那张空盘，直到 finish()
+   起 startPulse 的 rAF 循环才重绘，于是整局棋子在结算那一刻一次性冒出来。
+   桌面端之所以正常，是因为 mousemove 的幽灵子分支会顺手 draw()——而纯触屏没有
+   mousemove。所以修复必须落在「状态一变就重绘」上，不能只补最后一手。
+   用 requestAnimationFrame 而不是直接 draw()：一是回调必定跑在合成器取帧之前，
+   不会被随后的 AI 搜索长任务挤到后面去（每一手都是独立的一帧）；二是同一任务内
+   多次入队只绘一次，也避开了 touchstart + 合成 click 的重复绘制。
+   已经处在帧回调里的（pulse 循环）或刚量完尺寸的（layout）仍直接 draw()。 */
+var repaintRaf = null;
+function scheduleRepaint() {
+  if (repaintRaf) return;
+  repaintRaf = requestAnimationFrame(function () {
+    repaintRaf = null;
+    draw();
+  });
+}
+
 function draw() {
   var w = G.size, n = G.n, cell = G.cell, i;
   ctx.clearRect(0, 0, w, w);
@@ -1140,6 +1160,8 @@ function put(x, y, p) {
   G.b[y * G.n + x] = p;
   G.hist.push({ x: x, y: y, p: p });
   G.moves++;
+  /* 先把这一手上屏，再去算胜负/让电脑思考，别让绘制被后面的长任务挤掉 */
+  scheduleRepaint();
   var line = AI.checkWin(G.b, G.n, x, y, p);
   if (line) { finish(p, line); return true; }
   if (G.hist.length >= G.n * G.n) { finish(0, null); return true; }
@@ -1154,6 +1176,7 @@ function playerMove(x, y) {
   if (put(x, y, 1)) return;
   G.turn = 2;
   syncPanel();
+  scheduleRepaint();   /* 回合指示/悬停态变了，在 aiTurn 的定时器占住主线程前先出一帧 */
   aiTurn();
 }
 
@@ -1166,11 +1189,13 @@ function aiTurn() {
     var mv = AI.plan(G.b, G.n, c, 2, 1);
     elThink.hidden = true;
     G.busy = false;
+    scheduleRepaint();
     if (!mv) { finish(0, null); return; }
     aiChat(mv);
     if (put(mv[0], mv[1], 2)) return;
     G.turn = 1;
     syncPanel();
+    scheduleRepaint();
   }, c.think + Math.random() * 220);
 }
 
@@ -1403,7 +1428,7 @@ function syncThemes() {
             return;
           }
           S.skin = sk.id; GK.save(); GK.play('coin');
-          syncPanel(); draw();
+          syncPanel(); scheduleRepaint();
           sayIt('换好啦，现在是 ' + sk.name + '！');
         };
         box.appendChild(b);
@@ -1560,7 +1585,7 @@ function undo() {
   G.turn = 1;
   stopPulse();
   GK.play('tap');
-  syncPanel(); draw();
+  syncPanel(); scheduleRepaint();
   sayIt('↩️ 重新想一想，这次怎么走？');
 }
 
