@@ -1,93 +1,96 @@
-# Little Games Park (小游戏乐园)
+# 🎮 小游戏乐园
 
-A small collection of browser games for kids, built to train thinking skills while
-staying playful. Every game is a **single self-contained HTML file** — no build step,
-no npm install, no CDN, no external images, fonts, or audio files. Copy a folder to a
-USB stick or send it in a chat, then double-click `index.html` to play offline.
+一个专门做给小朋友玩的益智小游戏合集：不用下载 App、不用装任何东西、不用联网。
+打开就能玩，越玩越聪明。
 
-The UI text is Chinese (aimed at Chinese-speaking primary-school children), but nothing
-in the code depends on a backend or on network access.
+## 🕹️ 怎么开始玩
 
-## Layout
+1. 找到本目录下的 `index.html`，**双击打开**（电脑、平板、手机浏览器都可以）。
+2. 会看到一个彩色的游戏墙，每张小卡片就是一款游戏。
+3. **点任意一张卡片**（点图标、点简介、点“开始游戏”按钮都行），马上进入那款游戏。
+4. 想换游戏？在游戏页面顶部点 **🕹️ 游戏乐园** 按钮，随时回到游戏墙。
 
-```
-games/
-├── index.html          Launcher / game picker — the entry point
-├── gobang/             Gomoku (五子棋) vs. the computer
-├── sudoku/             Sudoku for 2nd graders (数独)
-└── keyboardHero/       Touch-typing level campaign (键盘盲打)
-```
+把整个文件夹拷到 U 盘、发到家庭群里，别人打开照样能玩——完全离线，不需要网络。
 
-Open `games/index.html` and click any card to enter that game. Inside each game, the
-top bar has a **🕹️ Game Park** button that ends the current round and returns here.
+## 🎲 这里有什么游戏
 
-## The games
+### 🏯 华容道小英雄 —— 拖动方块，救出曹操
 
-### Gomoku — `gobang/`
-Five-in-a-row against a computer opponent, sized for children.
+古老的滑块益智游戏换上了三国主题：棋盘上站着曹操、关羽、张飞、赵云、马超、黄忠和小兵，
+你要做的就是一格格挪动他们，**把 2×2 的大方块曹操送到最下面的城门**，就算通关。
 
-- Three difficulties that change both board size and opponent strength:
-  🐣 **Newbie** 11×11, 🐯 **Practice** 13×13, 🦁 **Challenge** 15×15.
-- The low difficulty is deliberately beatable: the AI "zones out" often, misses
-  blocks, and adds noise to its evaluation, so a young player wins frequently and
-  stays motivated.
-- Hints, limited per-game undo, and unlockable piece faces earned from cumulative wins.
+- **三种玩法**，一个游戏玩个够：
+  - 🦹 **三国人物版**：方块上是一张张人物脸，看故事闯关；
+  - 🧮 **数字版**：同样的阵法，把人名换成数字，喜欢推理的用这个；
+  - 🔢 **数字华容道**：数字推盘，靠唯一的空格把 1、2、3… 按顺序排好。
+- **关卡由易到难**：🐣 初出茅庐（空位多，随便试）→ 🦊 过关斩将（要先想路线）→
+  🦁 **横刀立马**（流传最广的经典古阵，最优 81 步）→ 🐉 层层设防（彩蛋关，很绕）。
+- 数字华容道还有 🐢 3×3 入门和 🦁 4×4 十六宫格，小手也能玩。
+- 每关都配一句“通关口诀”，比如：**先清门口，再挪大块，小兵补位**。
 
-### Sudoku — `sudoku/`
-Logic puzzles for a 2nd-grade maths level, with a **detective** theme.
+### ⭕ 五子小达人 —— 连成五子就能赢
 
-- Three difficulties: 🐢 **4×4** (digits 1–4), 🦊 **6×6** (1–6), 🦉 **9×9** (1–9).
-- Puzzles are generated with a guaranteed unique solution, and tuned so that each one
-  can be finished using only the two techniques taught in class — *naked single* and
-  *hidden single*. A child never hits a wall that requires advanced strategies.
-- **Two-tier help, designed against over-reliance:**
-  - *🔍 Give me a clue (teaches the method)* explains the technique and highlights the
-    cell, but does **not** fill the number in — the child still has to work it out.
-  - *✨ Fill one number for me* does the work, but costs progressively more
-    "independence energy" and is **disabled** once that energy runs out.
-  - Asking for help three times in a row triggers a gentle nudge to try reasoning
-    on its own first.
-- Finishing with no assisted placements awards an **🎖️ Independence Detective Medal**,
-  so thinking for yourself is worth more than completing the grid.
+和电脑小机器人下五子棋，专门为小朋友调过：
 
-### Keyboard Hero — `keyboardHero/`
-A touch-typing campaign that teaches correct finger placement.
+- 🐣 新手村 11×11、🐯 练习场 13×13、🦁 挑战赛 15×15，棋盘大小和对手强度一起变。
+- 简单模式下的电脑会“走神”：偶尔忘堵、偶尔乱下，**新手也能常常赢**，越下越有信心。
+- 不知道下哪儿？点提示。下错了？可以悔棋（每局有次数）。
+- 先赢够 5 场，就能解锁更多好玩的棋子脸谱。
 
-- A world/level map (6 worlds, 18 levels) plus a finger-technique lesson mode and a
-  free-practice dojo; three speed difficulties (🐢 low / ⚡ mid / 🔥 high).
-- Each finger has its own colour, so children follow the colour instead of hunting keys.
-- Tracks problem keys and offers a drill list for them; a blind-typing mode hides the
-  letters on the on-screen keyboard.
+### 🔢 数独小侦探 —— 像侦探一样破案填数
 
-## Adding a game
+三档难度：🐢 4×4（数字 1–4）、🦊 6×6（1–6）、🦉 9×9（1–9）。
 
-1. Create a subdirectory, e.g. `games/mygame/index.html`.
-2. Append one entry to the `GAMES` array at the bottom of `games/index.html`
-   (`name`, `sub`, `icon`, `href`, `accent`, `tint`, `desc`, `tags`, `meta`).
-   The card grid and the game count both render from that array.
-3. Add the 🕹️ lobby button to the new game, linking back to `../index.html`.
+- 每道题都保证**只有一个答案**，而且只用游戏里教的两招就能推到底：
+  **🔹 唯一候选**（这一格行、列、宫里别的数都出现了，只剩一个能填）和
+  **🔹 排除法**（行里数字 3 只能待某一格，因为其它格都被挡住了），不会被高级技巧卡住。
+- 求助分两种，越用越能动脑：
+  - 🔍 **给我一个线索**：告诉你该用什么方法、看哪个格子，但**数字要你自己填**；
+  - ✨ **帮我填一个数**：直接帮你填，但会扣“独立侦探能量”，能量用完就不能再用了。
+- 全程没有让系统代填就完成，可以获得 **🎖️ 独立侦探勋章**。
 
-## Implementation notes
+### ⌨️ 键盘小英雄 —— 练出正确的打字指法
 
-- Vanilla ES5-style JavaScript, no frameworks. Each file is split into one IIFE per
-  concern (save/settings, engine, config, UI); the puzzle and AI engines are DOM-free and
-  reachable from the console (`window.SDENG`, `window.GKAI`), which keeps them easy to test.
-- Sound effects are synthesised live with the Web Audio API; spoken encouragement uses
-  `SpeechSynthesis`. Both can be muted from the top bar (nothing is downloaded).
-- Progress is stored in `localStorage` under `gk.save.v1`, `sd.save.v1`, and `kh.save.v1`
-  respectively. Clearing site data resets a game; the launcher itself stores nothing.
-- Layouts are responsive and touch-friendly (tablet and phone), using pointer events and
-  `touch` handlers alongside mouse input.
+- 6 大世界、18 个关卡，一关一关往前推；另有「🎓 指法课堂」和「🥋 自由修炼」（自己挑要专练的键）。
+- **每根手指一个颜色**，看色下指，不用低头找键；三档速度：🐢 慢速 / ⚡ 中速 / 🔥 快速。
+- 游戏会记住你的“怕键”，专门给你出弱点练习单。
+- 开启盲打模式后，屏幕键盘上的字母会藏起来，真的练盲打。
 
-## Running it
+## 🌟 这些小心思，玩得时候留意的
 
-Serving over HTTP is the most reliable way (it keeps `localStorage` per-directory
-consistent and avoids browser restrictions on `file://`):
+- **🎖️ 独立勋章比通关更值钱**：几款游戏都设了“独立思考能量”（数独里叫“独立侦探能量”）。
+  少求助、自己走完，星星更多、奖励更多、还能拿到勋章；连着求助会提醒你先想一想。
+- **🪙 智慧星星**：通关获得，攒着就是你的成绩。
+- **🏆 最佳记录**：每关都会记下你最少的步数和最快的时间（选关卡片上就能看到历史最佳），可以反复挑战自己。
+- **🔊 声音可以关**：顶部的小喇叭按钮一键静音（音效和朗读语音都能关）。
+- **📖 随时看玩法**：游戏里有“玩法”按钮，规则一句话讲清。
+- **↩️ 不怕玩错**：华容道和五子棋都能撤销/悔棋，数独可以擦掉重写，随便试。
+- **自动保存**：进度、星星、勋章都存在你自己这台设备上，关掉浏览器下次打开还在。
+  想从头开始，清除该网站的浏览数据即可。
 
-```
-cd games
-python -m http.server 8000
-# then open http://127.0.0.1:8000/index.html
-```
+## 👨‍👩‍👧 给家长的话
 
-Double-clicking `games/index.html` also works for local play.
+- 全部游戏都是本地的静态页面，**不联网、不注册、不含广告和内购**，也没有任何第三方内容。
+- 孩子只需要会“点击”和“拖动”就能上手：手机上手指滑动，电脑上鼠标拖动，两种方式都已适配。
+- 建议年龄：五子棋、华容道 6 岁以上；数独 7 岁以上；键盘小英雄 6 岁以上。
+- 关卡设计刻意保留了“能赢”的空间：简单模式很容易获得成就感，难的关卡也允许求助，
+  不会因为卡住而放弃。陪孩子玩时，可以多让他自己说“下一步为什么这么走”。
+
+## ❓ 常见问题
+
+**打开是空白 / 点了没反应？**
+换一个新一点的浏览器（Edge、Chrome、Safari 都可以），再刷新一次。
+
+**手机上字体太小？**
+游戏墙和游戏内布局会自动适配屏幕，竖屏也能玩；如果还是小，请在浏览器设置里把页面缩放调到 100%。
+
+**进度没了？**
+进度保存在“当前浏览器 + 当前设备”里，换设备或换了浏览器（比如从 Chrome 换成 Edge）看不到旧进度是正常的。
+用 `file://` 方式打开时，不同子目录可能各自记录，建议固定用同一个方式打开。
+
+**想一次玩多款？**
+就停留在游戏墙上，点哪张卡进哪个游戏，进去后随时用 **🕹️ 游戏乐园** 回列表，不用退出重开。
+
+---
+
+祝玩得开心 —— 每一次自己动手解开，都是脑子又长了一寸。🧠✨
