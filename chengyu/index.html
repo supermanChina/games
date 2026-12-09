@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="成语接龙小达人" />
+<title>成语接龙小达人 · 小学成语闯关</title>
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<div class="bg-deco" aria-hidden="true"><i>📚</i><i>🐉</i><i>✏️</i><i>🎈</i><i>🌈</i><i>🏆</i></div>
+
+<!-- ==================== 顶栏 ==================== -->
+<header class="topbar">
+  <button class="brand" id="btnHome" title="回到首页">🐉 成语接龙<b>小达人</b></button>
+  <div class="topbar-right">
+    <span class="chip" id="chipLearned" title="看过讲解的成语">📖 <b id="valLearned">0</b></span>
+    <span class="chip" title="智慧星星">🪙 <b id="valCoins">0</b></span>
+    <button class="btn-lobby" id="btnLobby" title="返回小游戏汇总页">🕹️<span class="bl-txt">游戏乐园</span></button>
+    <button class="iconbtn" id="btnSound" title="声音开关">🔊</button>
+  </div>
+</header>
+
+<main class="stage" id="stage">
+
+  <!-- ========== 首页 / 定目标 ========== -->
+  <section class="screen is-active" id="scHome">
+    <div class="wrap">
+      <div class="home-title">
+        <span class="tt-emoji">🐉 📚 ✨</span>
+        <h1>成语接龙<span>小达人</span></h1>
+        <p class="tt-sub">龙头尾字手拉手，接得越多越厉害 · 小学 1~6 年级成语</p>
+      </div>
+
+      <div class="card">
+        <h4>🎯 先定个小目标</h4>
+        <div class="opt-row" id="rowTime">
+          <span class="opt-name">⏱️ 游戏时间</span>
+        </div>
+        <div class="opt-row" id="rowCount">
+          <span class="opt-name">🐉 想接的成语数量</span>
+        </div>
+        <p class="status-sub" style="margin:10px 0 0" id="goalTip"></p>
+      </div>
+
+      <button class="big-btn" id="btnStart">🚀 开始接龙</button>
+
+      <div class="card" style="margin-top:12px">
+        <h4>🏅 我的小档案</h4>
+        <div class="stat-row">
+          <div class="stat"><b id="stBest">0</b><span>单局最多接出</span></div>
+          <div class="stat"><b id="stTotal">0</b><span>累计接出成语</span></div>
+          <div class="stat"><b id="stMedal">0</b><span>达标次数</span></div>
+          <div class="stat"><b id="stLearn">0</b><span>学过讲解</span></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h4>📖 怎么玩</h4>
+        <ol class="rules">
+          <li>老师先给一个<b>龙头成语</b>，你负责往下接。</li>
+          <li>下一条的<b>第一个字</b>要和上一条<b>最后一个字</b>一样（读音相同也算，对小朋友很宽容）。</li>
+          <li>卡片里有能接的，也有接不上的<b>小捣乱</b>，点错了不扣分，多想一遍就对了。</li>
+          <li>想不出来就求助：<b>我再想想 → 给个线索 → 帮我看一个</b>，能自己想出来最棒。</li>
+          <li>时间到就收龙，点复盘里的每个成语，可以看<b>讲解</b>和<b>成语小故事</b>。</li>
+        </ol>
+      </div>
+
+      <p class="home-note" id="homeNote"></p>
+    </div>
+  </section>
+
+  <!-- ========== 对局屏 ========== -->
+  <section class="screen" id="scPlay">
+    <div class="board-col">
+      <div class="chain-wrap">
+        <div class="chain-head">
+          <span>🐉 我的成语长龙</span>
+          <span>已接 <b id="valChain">0</b> 条</span>
+          <span class="spacer"></span>
+          <span id="comboTag"></span>
+        </div>
+        <div class="chain" id="chain"></div>
+      </div>
+
+      <div class="cur-row">
+        <div class="cur-char" id="curChar">龙</div>
+        <div>
+          <div class="cur-label">该你接啦<br />第一个字要读 <em id="curSound">lóng</em></div>
+          <div class="cur-hint" id="curHint"></div>
+        </div>
+      </div>
+
+      <div class="cand-title">👇 从下面挑一条接上去（有捣乱的哦）</div>
+      <div class="cands" id="cands"></div>
+    </div>
+
+    <div class="panel">
+      <div class="card status-row">
+        <div class="face" id="face">🧒</div>
+        <div class="status-info">
+          <div class="status-name" id="statusName">开始啦！</div>
+          <div class="status-sub" id="statusSub"></div>
+          <div class="meters">
+            <span id="mTime">⏱️ <b id="valTime">05:00</b></span>
+            <span>🎯 <b id="valProg">0/8</b></span>
+            <span>💡 求助 <b id="valHelp">0</b></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h4>🧩 离目标还有多远</h4>
+        <div class="status-sub" style="margin:0" id="progLabel"></div>
+        <div class="bar"><i id="progBar"></i></div>
+        <div class="focus-wrap">
+          <div class="status-sub" style="margin:6px 0 0">🔋 独立思考能量（求助会消耗它）</div>
+          <div class="focus-bar"><i id="focusFill"></i></div>
+          <div class="focus-label"><span>全靠助手</span><span>独立小英雄</span></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h4>🆘 想不出来？逐级求助</h4>
+        <div class="help-btns">
+          <button class="btn btn-blue btn-sm" id="btnThink">🤔 我再想想（免费）</button>
+          <button class="btn btn-teal btn-sm" id="btnTip">🔍 给个线索（1 星）<span class="cd" id="cdTip" hidden>0</span></button>
+          <button class="btn btn-gold btn-sm" id="btnShow">👀 帮我看一个（2 星）<span class="cd" id="cdShow" hidden>0</span></button>
+          <button class="btn btn-sm" id="btnSwap">🔄 换一批卡片</button>
+        </div>
+        <div class="help-note" id="helpNote"></div>
+      </div>
+
+      <div class="card">
+        <h4>🎮 菜单</h4>
+        <div class="act-row">
+          <button class="btn btn-sm" id="btnRules">📖 玩法</button>
+          <button class="btn btn-sm" id="btnNow">🔎 这条啥意思</button>
+          <button class="btn btn-sm" id="btnStop">🏁 先结束</button>
+          <button class="btn btn-sm" id="btnBack">🏠 首页</button>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="overlay" id="overlay"><div class="dialog" id="dialog"></div></div>
+<div class="rain" id="rain" aria-hidden="true"></div>
+
+<script src="js/save.js"></script>
+<script src="js/data.js"></script>
+<script src="js/ui.js"></script>
+</body>
+</html>
