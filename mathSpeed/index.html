@@ -1,0 +1,897 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="速算小达人" />
+<title>速算小达人 · 小学二年级数学速算</title>
+<style>
+/* =========================================================
+   速算小达人 · 单文件版（零外链）
+   视觉基调与同系列一致：糖果色卡通 + 大圆角 + 粗描边 + 软阴影
+   ========================================================= */
+:root{
+  --ink:#22304a; --ink-soft:#5a6b8c; --line:#1d2a44;
+  --paper:#ffffff;
+  --brand:#ff5d73; --blue:#3b82f6; --green:#22c07a;
+  --gold:#ffb703; --purple:#8b5cf6; --teal:#06b6a4;
+  --shadow:0 10px 0 rgba(29,42,68,.14), 0 18px 30px rgba(29,42,68,.16);
+  --shadow-sm:0 4px 0 rgba(29,42,68,.14);
+  --r-lg:26px; --r-md:18px; --r-sm:12px;
+  --font-round:"Trebuchet MS","Comic Sans MS","PingFang SC","Microsoft YaHei",
+    "Hiragino Sans GB","Segoe UI",system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0; font-family:var(--font-round); color:var(--ink);
+  background:linear-gradient(180deg,#cdeaff 0%,#eaf7ff 46%,#fff3d6 100%);
+  -webkit-font-smoothing:antialiased; text-rendering:optimizeLegibility;
+  user-select:none; -webkit-tap-highlight-color:transparent; overflow:hidden;
+  display:flex; flex-direction:column;
+  height:100vh; height:100dvh; padding-top:env(safe-area-inset-top);
+}
+button{font-family:inherit; cursor:pointer; border:0; color:inherit; background:none}
+input{font-family:inherit}
+h1,h2,h3{margin:0; letter-spacing:.5px}
+[hidden]{display:none !important}
+
+/* ---------------- 背景装饰 ---------------- */
+.bg-deco{position:fixed; inset:0; pointer-events:none; z-index:0; overflow:hidden}
+.bg-deco i{position:absolute; display:block; opacity:.16; font-size:44px;
+  animation:float 13s ease-in-out infinite}
+.bg-deco i:nth-child(1){left:5%;  top:14%; animation-delay:-1s}
+.bg-deco i:nth-child(2){left:87%; top:9%;  animation-delay:-4s; font-size:56px}
+.bg-deco i:nth-child(3){left:79%; top:72%; animation-delay:-7s}
+.bg-deco i:nth-child(4){left:11%; top:78%; animation-delay:-2s; font-size:60px}
+.bg-deco i:nth-child(5){left:46%; top:88%; animation-delay:-9s}
+.bg-deco i:nth-child(6){left:30%; top:6%;  animation-delay:-5s; font-size:40px}
+@keyframes float{0%,100%{transform:translateY(0) rotate(-6deg)}50%{transform:translateY(-22px) rotate(8deg)}}
+
+/* ---------------- 顶栏 ---------------- */
+.topbar{position:relative; z-index:3; flex:0 0 auto;
+  display:flex; align-items:center; gap:10px; padding:8px 14px}
+.brand{display:flex; align-items:center; gap:8px; font-size:20px; font-weight:700;
+  background:var(--paper); border:3px solid var(--line); border-radius:999px;
+  padding:6px 16px 6px 12px; box-shadow:var(--shadow-sm); transition:transform .12s}
+.brand:active{transform:translateY(3px) scale(.98)}
+.brand b{color:var(--brand)}
+.topbar-right{margin-left:auto; display:flex; align-items:center; gap:8px}
+.chip{display:inline-flex; align-items:center; gap:4px; background:var(--paper);
+  border:3px solid var(--line); border-radius:999px; padding:5px 12px;
+  font-size:15px; font-weight:700; box-shadow:var(--shadow-sm); white-space:nowrap}
+.chip b{color:var(--brand); font-size:16px}
+.iconbtn{width:42px; height:42px; border-radius:50%; background:var(--paper);
+  border:3px solid var(--line); font-size:19px; box-shadow:var(--shadow-sm); transition:transform .12s}
+.iconbtn:active{transform:translateY(3px)}
+.iconbtn.off{opacity:.5; filter:grayscale(1)}
+.btn-lobby{display:inline-flex; align-items:center; gap:5px; padding:6px 12px; border-radius:999px;
+  background:#f3ecff; border:3px solid var(--line); font-weight:800; font-size:13.5px;
+  box-shadow:var(--shadow-sm); white-space:nowrap; transition:transform .12s}
+.btn-lobby:hover{transform:translateY(-2px); background:#e9dcff}
+.btn-lobby:active{transform:translateY(2px)}
+
+/* ---------------- 舞台 / 屏 ---------------- */
+.stage{position:relative; z-index:2; flex:1 1 auto; min-height:0}
+.screen{position:absolute; inset:0; display:none; overflow:auto; -webkit-overflow-scrolling:touch}
+.screen.is-active{display:flex}
+
+.btn{display:inline-flex; align-items:center; gap:7px; justify-content:center;
+  font-size:17px; font-weight:800; padding:11px 22px; background:var(--paper);
+  border:4px solid var(--line); border-radius:999px; box-shadow:var(--shadow-sm);
+  transition:transform .12s, filter .12s}
+.btn:hover{filter:brightness(1.05)}
+.btn:active{transform:translateY(4px); box-shadow:0 1px 0 rgba(29,42,68,.14)}
+.btn[disabled]{opacity:.45; cursor:not-allowed; transform:none}
+.btn-primary{background:var(--brand); color:#fff}
+.btn-green{background:var(--green); color:#fff}
+.btn-gold{background:var(--gold); color:#4a3000}
+.btn-blue{background:var(--blue); color:#fff}
+.btn-sm{font-size:14.5px; padding:8px 15px; border-width:3px}
+
+/* =========================================================
+   首页 / 目标设置
+   ========================================================= */
+#scHome{flex-direction:column; align-items:center; gap:14px; padding:14px 16px 30px}
+.home-title{text-align:center; margin-top:2px}
+.home-title .tt-emoji{font-size:54px; line-height:1; display:block;
+  animation:bounce 2.2s ease-in-out infinite}
+@keyframes bounce{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-12px) rotate(6deg)}}
+.home-title h1{font-size:clamp(30px,8vw,52px); line-height:1.05;
+  text-shadow:0 4px 0 #fff, 0 8px 0 rgba(29,42,68,.16)}
+.home-title h1 span{color:var(--brand)}
+.home-title .tt-sub{margin:6px 0 0; font-size:clamp(13px,3.4vw,18px); font-weight:700; color:var(--ink-soft)}
+
+.setup{width:min(94vw, 620px); display:flex; flex-direction:column; gap:12px}
+.sec{background:var(--paper); border:4px solid var(--line); border-radius:var(--r-md);
+  padding:12px 14px; box-shadow:var(--shadow)}
+.sec > h4{margin:0 0 4px; font-size:16px; color:var(--ink); letter-spacing:.5px;
+  display:flex; align-items:center; gap:6px}
+.sec > .cap{font-size:12.5px; font-weight:700; color:var(--ink-soft); margin:0 0 10px}
+
+/* 数字步进器 */
+.stepper{display:flex; align-items:center; gap:12px; flex-wrap:wrap}
+.stepper .box{display:flex; align-items:center; gap:0; background:#f1f6ff; border:3px solid var(--line);
+  border-radius:999px; overflow:hidden}
+.stepper .sb{width:46px; height:46px; font-size:26px; font-weight:800; color:#fff;
+  background:var(--blue); display:grid; place-items:center; transition:transform .1s}
+.stepper .sb:active{transform:scale(.9)}
+.stepper .sv{min-width:76px; text-align:center; font-size:26px; font-weight:800}
+.stepper .sv small{font-size:14px; color:var(--ink-soft); font-weight:700}
+.presets{display:flex; gap:8px; flex-wrap:wrap}
+.pchip{font-size:13.5px; font-weight:800; color:var(--ink-soft); background:#fff;
+  border:2px solid var(--line); border-radius:999px; padding:5px 12px; transition:.12s}
+.pchip.on{background:var(--gold); color:#4a3000}
+
+/* 题目类型选择 */
+.types{display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:10px}
+.tbox{display:flex; align-items:flex-start; gap:10px; text-align:left; background:#f7fbff;
+  border:3px solid var(--line); border-radius:var(--r-sm); padding:10px 12px; transition:.12s}
+.tbox:active{transform:translateY(2px)}
+.tbox .tick{width:26px; height:26px; flex:0 0 auto; border-radius:8px; border:3px solid var(--line);
+  background:#fff; display:grid; place-items:center; font-size:18px; font-weight:900; color:#fff; margin-top:1px}
+.tbox.on{background:#e6f9ee; border-color:#1f7a4d}
+.tbox.on .tick{background:var(--green); border-color:#1f7a4d}
+.tbox .t-txt b{display:block; font-size:15px; margin-bottom:2px}
+.tbox .t-txt i{font-style:normal; font-size:12px; font-weight:700; color:var(--ink-soft); line-height:1.4}
+
+.type-tools{display:flex; gap:8px; margin-top:2px}
+
+.home-note{font-size:14px; font-weight:700; color:#8a4b00; text-align:center; line-height:1.6;
+  background:#fff3d6; border:3px solid var(--line); border-radius:var(--r-md);
+  padding:10px 16px; box-shadow:var(--shadow-sm); width:min(94vw, 620px)}
+.start-wrap{margin-top:2px; text-align:center}
+.btn-start{font-size:22px; padding:14px 40px; background:var(--brand); color:#fff}
+.start-warn{margin:8px 0 0; font-size:14.5px; font-weight:800; color:#c81e3a; background:#ffd0d0;
+  border:3px solid var(--line); border-radius:999px; padding:7px 16px; display:inline-block;
+  animation:wob .35s}
+
+/* =========================================================
+   对局屏
+   ========================================================= */
+#scPlay{flex-direction:column; align-items:center; gap:12px; padding:10px 14px 20px}
+.hud{display:flex; align-items:center; gap:8px; flex-wrap:wrap; justify-content:center; width:min(96vw,640px)}
+.hud .chip{font-size:14px; padding:4px 11px}
+.hud .chip.low{background:#ffd0d0; border-color:#a00; color:#7a0016; animation:beat 1s infinite}
+@keyframes beat{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
+.hud .chip b{font-size:15px}
+
+.qcard{width:min(96vw, 640px); background:var(--paper); border:5px solid var(--line);
+  border-radius:var(--r-lg); box-shadow:var(--shadow); padding:18px 16px 22px; text-align:center;
+  display:flex; flex-direction:column; align-items:center; gap:12px}
+.q-tag{font-size:12.5px; font-weight:800; color:#fff; background:var(--purple);
+  border:2px solid var(--line); border-radius:999px; padding:3px 12px}
+.q-tag.ineq{background:var(--teal)}
+.q-tag.mul{background:var(--blue)}
+.qtext{font-size:clamp(30px,9vw,54px); font-weight:900; line-height:1.15; letter-spacing:1px;
+  display:flex; align-items:center; justify-content:center; gap:10px; flex-wrap:wrap; min-height:1.2em}
+.qtext .slot{min-width:1.4em; padding:0 6px; border-bottom:5px solid var(--line); color:var(--blue);
+  display:inline-grid; place-items:center}
+.qtext .op{color:var(--ink)}
+.qtext .circle{width:1.1em; height:1.1em; border:4px dashed var(--brand); border-radius:50%;
+  display:inline-grid; place-items:center; font-size:.8em; color:var(--brand)}
+.qtext .circle.fill{border-style:solid}
+
+/* 反馈条 */
+.fb{min-height:24px; font-size:16px; font-weight:800; transition:.15s}
+.fb.ok{color:#12894f} .fb.no{color:#c81e3a}
+
+/* 输入区 */
+.answer-area{width:min(96vw, 640px)}
+/* 数字键盘 */
+.numpad{display:grid; grid-template-columns:repeat(3,1fr); gap:10px; max-width:340px; margin:0 auto}
+.nkey{aspect-ratio:1.6/1; border-radius:16px; background:var(--paper); border:4px solid var(--line);
+  font-size:28px; font-weight:900; box-shadow:var(--shadow-sm); transition:transform .08s}
+.nkey:active{transform:translateY(3px); box-shadow:0 1px 0 rgba(29,42,68,.14)}
+.nkey.util{background:#eef4ff; font-size:22px}
+.nkey.go{background:var(--green); color:#fff; font-size:22px}
+.nkey.del{background:#fff0e6}
+/* 比大小键盘 */
+.cmpad{display:grid; grid-template-columns:repeat(3,1fr); gap:12px; max-width:460px; margin:0 auto}
+.ckey{aspect-ratio:1.4/1; border-radius:18px; background:var(--paper); border:4px solid var(--line);
+  display:grid; place-items:center; gap:2px; box-shadow:var(--shadow-sm); transition:transform .08s}
+.ckey:active{transform:translateY(3px)}
+.ckey .sym{font-size:44px; font-weight:900; line-height:1}
+.ckey .lb{font-size:14px; font-weight:800; color:var(--ink-soft)}
+.ckey.lt .sym{color:var(--brand)} .ckey.eq .sym{color:var(--blue)} .ckey.gt .sym{color:var(--green)}
+
+/* 正确/错误动画 */
+.qcard.correct{animation:cpop .4s cubic-bezier(.2,1.6,.4,1)}
+@keyframes cpop{0%{transform:scale(1)}40%{transform:scale(1.04)}100%{transform:scale(1)}}
+.qcard.wrong{animation:wob .35s}
+@keyframes wob{0%,100%{transform:translateX(0)}20%{transform:translateX(-9px)}40%{transform:translateX(8px)}60%{transform:translateX(-6px)}80%{transform:translateX(4px)}}
+
+.bubble{width:min(96vw,640px); text-align:center; background:#fff; border:3px solid var(--line);
+  border-radius:var(--r-md); padding:8px 14px; font-size:14.5px; font-weight:700;
+  box-shadow:var(--shadow-sm); opacity:0; transform:translateY(6px); transition:.25s; min-height:18px}
+.bubble.show{opacity:1; transform:translateY(0)}
+
+/* =========================================================
+   弹层
+   ========================================================= */
+.overlay{position:fixed; inset:0; z-index:20; display:none; align-items:center; justify-content:center;
+  padding:18px; background:rgba(29,42,68,.42); backdrop-filter:blur(3px)}
+.overlay.show{display:flex; animation:fade .2s}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+.dialog{width:min(94vw, 460px); max-height:88vh; overflow:auto; background:var(--paper);
+  border:5px solid var(--line); border-radius:var(--r-lg); box-shadow:var(--shadow);
+  padding:20px 18px; text-align:center; animation:pop2 .3s cubic-bezier(.2,1.5,.4,1)}
+.dialog .dg-ico{font-size:58px; line-height:1}
+.dialog h2{font-size:26px; margin:6px 0 2px}
+.dialog p{margin:6px 0; font-size:15px; font-weight:700; color:var(--ink-soft); line-height:1.6}
+.dialog .stars{font-size:38px; letter-spacing:4px; margin:6px 0}
+.dialog .stars i{display:inline-block; opacity:.25; transform:scale(.8)}
+.dialog .stars i.on{opacity:1; animation:star .5s cubic-bezier(.2,1.6,.4,1) both}
+.dialog .stars i:nth-child(2){animation-delay:.14s}
+.dialog .stars i:nth-child(3){animation-delay:.28s}
+@keyframes star{from{transform:scale(0) rotate(-90deg)}to{transform:scale(1)}}
+.dialog .score-grid{display:grid; grid-template-columns:repeat(2,1fr); gap:8px; margin:12px 0}
+.dialog .score-grid .sc{background:#f1f6ff; border:3px solid var(--line); border-radius:var(--r-sm); padding:8px}
+.dialog .score-grid .sc b{display:block; font-size:24px; color:var(--brand)}
+.dialog .score-grid .sc span{font-size:12.5px; font-weight:800; color:var(--ink-soft)}
+.dialog .loot{display:inline-block; background:#fff3d6; border:3px dashed var(--line);
+  border-radius:999px; padding:5px 14px; font-weight:800; font-size:15px; margin-top:4px}
+.dialog .medal{display:inline-block; font-size:14px; font-weight:800; margin-top:6px;
+  background:#e6f9ee; border:3px solid var(--line); border-radius:999px; padding:5px 14px}
+.dialog .dg-btns{display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin-top:14px}
+
+.miss{margin:10px 0 0; text-align:left; background:#fff6e0; border:3px solid var(--line);
+  border-radius:var(--r-md); padding:10px 12px}
+.miss h5{margin:0 0 8px; font-size:14px; color:#8a4b00}
+.miss ul{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:6px}
+.miss li{display:flex; align-items:center; justify-content:space-between; gap:10px;
+  background:#fff; border:2px solid var(--line); border-radius:10px; padding:6px 10px; font-weight:800; font-size:15px}
+.miss li .your{color:#c81e3a; text-decoration:line-through; font-size:13px}
+.miss li .an{color:#12894f}
+.miss .more{font-size:12px; color:var(--ink-soft); font-weight:700; margin-top:6px}
+
+.rules{text-align:left; font-size:14.5px; line-height:1.75; font-weight:600; color:var(--ink)}
+.rules ol{margin:6px 0; padding-left:22px} .rules li{margin-bottom:6px}
+.rules .hint{background:#eef6ff; border:3px solid var(--line); border-radius:var(--r-sm);
+  padding:8px 12px; margin-top:8px; color:var(--ink-soft)}
+
+/* 星星雨 */
+.rain{position:fixed; inset:0; z-index:25; pointer-events:none; overflow:hidden}
+.rain i{position:absolute; top:-8vh; font-size:26px; animation:drop linear forwards}
+@keyframes drop{to{transform:translateY(118vh) rotate(540deg); opacity:.1}}
+
+@media (max-width:680px){ .btn-lobby .bl-txt{display:none} }
+@media (max-width:600px){ #chipCoins{display:none} }
+</style>
+</head>
+<body>
+
+<div class="bg-deco" aria-hidden="true"><i>➕</i><i>➖</i><i>✖️</i><i>➗</i><i>🔢</i><i>⚡</i></div>
+
+<!-- ==================== 顶栏 ==================== -->
+<header class="topbar">
+  <button class="brand" id="btnHome" title="回到目标设置">⚡ 速算<b>小达人</b></button>
+  <div class="topbar-right">
+    <span class="chip" id="chipBest" title="历史最高准确率">🎯 <b id="valBest">-</b></span>
+    <span class="chip" id="chipDone" title="累计通关场次">🏆 <b id="valDone">0</b></span>
+    <span class="chip" id="chipMedal" title="全对小勋章">🎖️ <b id="valMedal">0</b></span>
+    <span class="chip" id="chipCoins" title="智慧星星">🪙 <b id="valCoins">0</b></span>
+    <button class="btn-lobby" id="btnLobby" title="返回小游戏汇总页">🕹️<span class="bl-txt">游戏乐园</span></button>
+    <button class="iconbtn" id="btnSound" title="声音开关">🔊</button>
+  </div>
+</header>
+
+<main class="stage" id="stage">
+
+  <!-- ========== 首页 / 目标设置 ========== -->
+  <section class="screen is-active" id="scHome">
+    <div class="home-title">
+      <span class="tt-emoji">⚡ 🔢</span>
+      <h1>速算<span>小达人</span></h1>
+      <p class="tt-sub">先定个小目标，然后眼快、心细、手更快！</p>
+    </div>
+
+    <div class="setup">
+      <!-- 时间 -->
+      <div class="sec">
+        <h4>⏱️ 完成时间</h4>
+        <p class="cap">在这么多分钟里，把题目全部做完。</p>
+        <div class="stepper">
+          <div class="box">
+            <button class="sb" data-time="-1">−</button>
+            <span class="sv"><b id="valTimeSet">10</b> <small>分钟</small></span>
+            <button class="sb" data-time="1">＋</button>
+          </div>
+          <div class="presets" data-preset="time">
+            <button class="pchip" data-t="5">5</button>
+            <button class="pchip on" data-t="10">10</button>
+            <button class="pchip" data-t="15">15</button>
+            <button class="pchip" data-t="20">20</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 题量 -->
+      <div class="sec">
+        <h4>📝 完成题目数量</h4>
+        <p class="cap">这一轮要完成的题目总数，做完就通关啦。</p>
+        <div class="stepper">
+          <div class="box">
+            <button class="sb" data-count="-1">−</button>
+            <span class="sv"><b id="valCountSet">100</b> <small>道题</small></span>
+            <button class="sb" data-count="1">＋</button>
+          </div>
+          <div class="presets" data-preset="count">
+            <button class="pchip" data-t="20">20</button>
+            <button class="pchip" data-t="50">50</button>
+            <button class="pchip on" data-t="100">100</button>
+            <button class="pchip" data-t="150">150</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 题目类型 -->
+      <div class="sec">
+        <h4>🧮 速算题目类型</h4>
+        <p class="cap">想练哪些就勾哪些（默认全部）。</p>
+        <div class="types" id="types"></div>
+        <div class="type-tools">
+          <button class="btn btn-sm btn-green" id="btnAll">✅ 全选</button>
+          <button class="btn btn-sm" id="btnNone">⬜ 清空</button>
+        </div>
+      </div>
+    </div>
+
+    <p class="home-note">🔍 小提醒：看清符号再动笔——<b>是加还是减</b>、<b>是大于还是小于</b>，<br>别粗心！放慢一点点，反而更快更准。加油，你能在时间里<b>全部做对</b>！💪</p>
+
+    <div class="start-wrap">
+      <button class="btn btn-start" id="btnStart">🚀 开始速算</button>
+      <p class="start-warn" id="startWarn" hidden>⚠️ 至少要选一种题目类型哦！</p>
+    </div>
+  </section>
+
+  <!-- ========== 对局屏 ========== -->
+  <section class="screen" id="scPlay">
+    <div class="hud">
+      <span class="chip" id="chipClock">⏱️ <b id="valClock">10:00</b></span>
+      <span class="chip">📝 第 <b id="valNo">1</b>/<b id="valTotal">100</b></span>
+      <span class="chip">✅ 对 <b id="valOk">0</b></span>
+      <span class="chip">❌ 错 <b id="valBad">0</b></span>
+      <span class="chip" title="连续答对">🔥 <b id="valStreak">0</b></span>
+    </div>
+
+    <div class="qcard" id="qcard">
+      <span class="q-tag" id="qTag">加减 · 两个数</span>
+      <div class="qtext" id="qText"></div>
+      <div class="fb" id="fb"></div>
+    </div>
+
+    <div class="answer-area" id="answerArea"></div>
+
+    <div class="bubble" id="bubble" aria-live="polite"></div>
+
+    <div style="display:flex; gap:8px; flex-wrap:wrap; justify-content:center">
+      <button class="btn btn-sm" id="btnSkip">⏭️ 跳过这题</button>
+      <button class="btn btn-sm btn-gold" id="btnRules">📖 玩法</button>
+      <button class="btn btn-sm" id="btnStop">🏠 结束本轮</button>
+    </div>
+  </section>
+</main>
+
+<!-- ==================== 弹层 ==================== -->
+<div class="overlay" id="overlay"><div class="dialog" id="dialog"></div></div>
+<div class="rain" id="rain" aria-hidden="true"></div>
+
+<script>
+/* =========================================================
+   速算小达人 · 全部逻辑（单文件，无外链）
+   面向小学二年级：100 以内加减（等式/不等式，两个数 & 三四个数）
+   + 九九乘法口诀表乘除法（不带余数）。
+   ========================================================= */
+(function () {
+'use strict';
+var $ = function (id) { return document.getElementById(id); };
+
+/* ---------------- 存档 / 音效 / 语音（纯本地） ---------------- */
+var KEY = 'ms.save.v1';
+function blank() {
+  return { v:1, coins:0, sound:true, voice:true, done:0, medals:0,
+    bestAcc:0, totalQ:0, totalRight:0, bestStreak:0 };
+}
+var S = blank();
+function load() {
+  try {
+    var raw = localStorage.getItem(KEY); if (!raw) return;
+    var o = JSON.parse(raw); if (!o || o.v !== 1) return;
+    var d = blank(); for (var k in d) if (o[k] !== undefined && o[k] !== null) d[k] = o[k];
+    S = d;
+  } catch (e) {}
+}
+function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+load();
+
+var AC = null;
+function actx(){ if (AC) return AC; try { var C = window.AudioContext || window.webkitAudioContext; if (C) AC = new C(); } catch (e) { AC = null; } return AC; }
+function tone(freq, dur, type, vol, delay, to) {
+  var c = actx(); if (!c) return;
+  try {
+    if (c.state === 'suspended' && c.resume) c.resume();
+    var t0 = c.currentTime + (delay || 0);
+    var o = c.createOscillator(), g = c.createGain();
+    o.type = type || 'sine'; o.frequency.setValueAtTime(freq, t0);
+    if (to) o.frequency.exponentialRampToValueAtTime(to, t0 + dur);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(vol || 0.16, t0 + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(g); g.connect(c.destination); o.start(t0); o.stop(t0 + dur + 0.02);
+  } catch (e) {}
+}
+var SFX = {
+  tap:   function () { tone(700, 0.04, 'square', 0.05); },
+  key:   function () { tone(560, 0.03, 'triangle', 0.06); },
+  good:  function () { tone(880, 0.08, 'triangle', 0.12, 0, 1320); },
+  bad:   function () { tone(200, 0.16, 'sawtooth', 0.09, 0, 120); },
+  win:   function () { [523,659,784,1047].forEach(function (f,i){ tone(f,0.2,'triangle',0.16,i*0.11); }); },
+  medal: function () { [659,880,1175,1568,2093].forEach(function (f,i){ tone(f,0.16,'triangle',0.14,i*0.09); }); },
+  tick:  function () { tone(1200, 0.04, 'sine', 0.07); }
+};
+function play(n){ if (S.sound && SFX[n]) SFX[n](); }
+
+var VO = { ok:false, init:false, voice:null };
+function voiceInit(){ if (VO.init) return; VO.init=true; try { VO.ok = !!(window.speechSynthesis && window.SpeechSynthesisUtterance); if (VO.ok) pickVoice(); } catch(e){ VO.ok=false; } }
+function pickVoice(){ try { var vs = speechSynthesis.getVoices()||[]; for (var i=0;i<vs.length;i++){ var l=(vs[i].lang||'').toLowerCase(); if (l.indexOf('zh')===0||l.indexOf('cmn')===0||/chinese|中文|普通话/.test(vs[i].name)){ VO.voice=vs[i]; return; } } } catch(e){} }
+function say(text){ voiceInit(); if (!VO.ok || !S.voice) return; try { if (!VO.voice) pickVoice(); speechSynthesis.cancel(); var u=new SpeechSynthesisUtterance(text); if (VO.voice) u.voice=VO.voice; u.lang='zh-CN'; u.rate=1; u.pitch=1.35; u.volume=1; speechSynthesis.speak(u); } catch(e){} }
+if (window.speechSynthesis && window.speechSynthesis.onvoiceschanged !== undefined) { try { window.speechSynthesis.onvoiceschanged = pickVoice; } catch(e){} }
+
+/* =========================================================
+   题目类型定义（勾选框）
+   ========================================================= */
+var TYPES = [
+  { key:'ae2',   label:'加减 · 等式', sub:'两个数，100 以内', group:'eq',   example:'34 ＋ 18 ＝ □' },
+  { key:'ae34',  label:'加减 · 等式', sub:'三四个数混合',   group:'eq',   example:'20 ＋ 15 − 8 ＝ □' },
+  { key:'ai2',   label:'加减 · 不等式', sub:'两个数比大小', group:'ineq', example:'34 ＋ 18 ○ 60' },
+  { key:'ai34',  label:'加减 · 不等式', sub:'三四个数比大小', group:'ineq', example:'20 ＋ 15 − 8 ○ 30' },
+  { key:'md',    label:'乘除 · 口诀', sub:'九九表，不带余数', group:'eq',  example:'7 × 8 ＝ □ 56 ÷ 8 ＝ □' }
+];
+var sel = {}; TYPES.forEach(function (t) { sel[t.key] = true; }); // 默认全选
+
+function renderTypes() {
+  var sw = $('startWarn'); if (sw) sw.hidden = true;
+  var html = '';
+  for (var i = 0; i < TYPES.length; i++) {
+    var t = TYPES[i];
+    html += '<button class="tbox' + (sel[t.key] ? ' on' : '') + '" data-key="' + t.key + '">' +
+      '<span class="tick">' + (sel[t.key] ? '✓' : '') + '</span>' +
+      '<span class="t-txt"><b>' + t.label + '</b><i>' + t.sub + '<br>' + t.example + '</i></span>' +
+      '</button>';
+  }
+  $('types').innerHTML = html;
+  var boxes = $('types').querySelectorAll('.tbox');
+  for (var j = 0; j < boxes.length; j++) {
+    boxes[j].onclick = function () { var k = this.getAttribute('data-key'); sel[k] = !sel[k]; play('tap'); renderTypes(); };
+  }
+}
+
+/* =========================================================
+   随机工具 & 题目生成
+   ========================================================= */
+function ri(a, b) { return a + Math.floor(Math.random() * (b - a + 1)); }  // 闭区间
+function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+
+/* 生成一个 100 以内的加减表达式（保证每步结果 0..100、无负数）
+   n = 2 / 3 / 4  参与运算的数字个数 */
+function makeAddSubExpr(n) {
+  var val = ri(5, 70);
+  var items = [String(val)];
+  for (var i = 1; i < n; i++) {
+    var op;
+    if (val <= 2) op = '+'; else if (val >= 97) op = '−'; else op = pick(['+', '−']);
+    if (op === '+') {
+      var d = ri(2, Math.max(2, Math.min(35, 100 - val)));
+      val += d; items.push('＋ ' + d);
+    } else {
+      var d2 = ri(1, Math.max(1, Math.min(35, val)));
+      val -= d2; items.push('− ' + d2);
+    }
+  }
+  return { text: items.join(' '), value: val };
+}
+
+/* 乘 / 除（基于九九乘法口诀表，除不带余数） */
+function makeMulDiv() {
+  var isMul = Math.random() < 0.5;
+  if (isMul) { var a = ri(2, 9), b = ri(2, 9); return { text: a + ' × ' + b, value: a * b }; }
+  var x = ri(2, 9), y = ri(2, 9), p = x * y;
+  return { text: p + ' ÷ ' + x, value: y };
+}
+
+/* 生成一道题，返回 {group:'eq'|'ineq', leftText, rightNum, answer, tagName, kindKey}
+   eq:   answer = number
+   ineq: answer = 'gt' | 'lt' | 'eq' （左 ○ 右） */
+var TAG = { ae2:'加减 · 两个数', ae34:'加减 · 三四个数', ai2:'比大小 · 两个数', ai34:'比大小 · 三四个数', md:'口诀 · 乘除法' };
+function makeQuestion() {
+  var active = TYPES.filter(function (t) { return sel[t.key]; });
+  if (!active.length) active = [TYPES[0]];
+  var t = pick(active).key;
+  if (t === 'ae2')  { var e = makeAddSubExpr(2); return { group:'eq',   leftText:e.text, answer:e.value, tagName:TAG.ae2, kindKey:'ae2' }; }
+  if (t === 'ae34') { var f = makeAddSubExpr(ri(3,4)); return { group:'eq', leftText:f.text, answer:f.value, tagName:TAG.ae34, kindKey:'ae34' }; }
+  if (t === 'md')   { var m = makeMulDiv(); return { group:'eq', leftText:m.text, answer:m.value, tagName:TAG.md, kindKey:'md' }; }
+  // 不等式：左边表达式，右边一个数，含少量“等于”
+  var left = makeAddSubExpr(t === 'ai2' ? 2 : ri(3, 4));
+  var r = Math.random(), right;
+  if (r < 0.18) right = left.value;
+  else right = Math.max(0, Math.min(100, left.value + pick([-1, 1]) * ri(1, 15)));
+  var ans = left.value > right ? 'gt' : (left.value < right ? 'lt' : 'eq');
+  return { group:'ineq', leftText:left.text, rightNum:right, answer:ans, tagName:TAG[t], kindKey:t };
+}
+
+/* =========================================================
+   对局状态
+   ========================================================= */
+var G = {
+  minutes:10, count:100,
+  totalSec:600, remain:600, timer:null,
+  idx:0, ok:0, bad:0, streak:0, bestStreakRun:0,
+  q:null, input:'', answered:0, locked:false, over:false, missed:[]
+};
+
+function selectedCount() { return TYPES.filter(function (t) { return sel[t.key]; }).length; }
+
+function fmt(sec) { var m = Math.floor(sec / 60), s = sec % 60; return (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s; }
+
+/* ---------------- 目标设置交互 ---------------- */
+var MIN_PRESETS = [5, 10, 15, 20];
+function setTime(v) { G.minutes = Math.max(1, Math.min(60, v)); $('valTimeSet').textContent = G.minutes; syncTimePresets(); }
+function setCount(v) { G.count = Math.max(5, Math.min(300, Math.round(v / 5) * 5)); $('valCountSet').textContent = G.count; syncCountPresets(); }
+function syncTimePresets() { var cs = document.querySelectorAll('[data-preset="time"] .pchip'); for (var i=0;i<cs.length;i++) cs[i].classList.toggle('on', +cs[i].getAttribute('data-t') === G.minutes); }
+function syncCountPresets() { var cs = document.querySelectorAll('[data-preset="count"] .pchip'); for (var i=0;i<cs.length;i++) cs[i].classList.toggle('on', +cs[i].getAttribute('data-t') === G.count); }
+
+function bindSetup() {
+  document.querySelectorAll('[data-time]').forEach(function (b) {
+    b.onclick = function () { play('tap'); setTime(G.minutes + (+this.getAttribute('data-time'))); };
+  });
+  document.querySelectorAll('[data-count]').forEach(function (b) {
+    var step = +b.getAttribute('data-count');
+    b.onclick = function () { play('tap'); setCount(G.count + step * 10); };
+  });
+  document.querySelectorAll('[data-preset="time"] .pchip').forEach(function (c) {
+    c.onclick = function () { play('tap'); setTime(+this.getAttribute('data-t')); };
+  });
+  document.querySelectorAll('[data-preset="count"] .pchip').forEach(function (c) {
+    c.onclick = function () { play('tap'); setCount(+this.getAttribute('data-t')); };
+  });
+  $('btnAll').onclick = function () { play('tap'); TYPES.forEach(function (t) { sel[t.key] = true; }); renderTypes(); };
+  $('btnNone').onclick = function () { play('tap'); TYPES.forEach(function (t) { sel[t.key] = false; }); renderTypes(); };
+  $('btnStart').onclick = startRound;
+  $('btnRules').onclick = showRules;
+  $('btnSkip').onclick = function () { if (!G.locked && !G.over) skipQuestion(); };
+  $('btnStop').onclick = function () { if (confirm('确定结束本轮并看成绩吗？')) endRound(false); };
+  $('btnHome').onclick = function () {
+    if (curScreen() === 'scPlay') { if (!confirm('回到目标设置会结束当前回合，确定吗？')) return; stopTimer(); G.over = true; }
+    showScreen('scHome'); syncTopChips();
+  };
+  $('btnLobby').onclick = function () { window.location.href = '../index.html'; };
+  $('btnSound').onclick = function () { S.sound = !S.sound; save(); syncTopChips(); if (S.sound) play('tap'); };
+}
+
+function curScreen() { var s = document.querySelectorAll('.screen'); for (var i=0;i<s.length;i++) if (s[i].classList.contains('is-active')) return s[i].id; return ''; }
+function showScreen(id) { var s = document.querySelectorAll('.screen'); for (var i=0;i<s.length;i++) s[i].classList.toggle('is-active', s[i].id === id); }
+
+function syncTopChips() {
+  $('valCoins').textContent = S.coins;
+  $('valMedal').textContent = S.medals;
+  $('valDone').textContent = S.done;
+  $('valBest').textContent = S.bestAcc ? S.bestAcc + '%' : '-';
+  $('btnSound').classList.toggle('off', !S.sound);
+  $('btnSound').textContent = S.sound ? '🔊' : '🔇';
+}
+
+/* =========================================================
+   开始 / 题目渲染 / 输入 / 判定
+   ========================================================= */
+function startRound() {
+  if (selectedCount() === 0) { $('startWarn').hidden = false; play('bad'); return; }
+  $('startWarn').hidden = true;
+  G.totalSec = G.remain = G.minutes * 60;
+  G.idx = 0; G.ok = 0; G.bad = 0; G.streak = 0; G.bestStreakRun = 0; G.answered = 0; G.over = false; G.locked = false; G.missed = [];
+  $('valOk').textContent = 0; $('valBad').textContent = 0; $('valStreak').textContent = 0;
+  $('valTotal').textContent = G.count;
+  showScreen('scPlay');
+  startTimer();
+  nextQuestion();
+  say('开始速算，看清符号，别粗心，加油！');
+}
+
+function startTimer() {
+  stopTimer(); updateClock();
+  G.timer = setInterval(function () {
+    G.remain--;
+    if (G.remain <= 5 && G.remain > 0) play('tick');
+    if (G.remain <= 0) { G.remain = 0; updateClock(); endRound(true); return; }
+    updateClock();
+  }, 1000);
+}
+function stopTimer() { if (G.timer) { clearInterval(G.timer); G.timer = null; } }
+function updateClock() {
+  $('valClock').textContent = fmt(G.remain);
+  $('chipClock').classList.toggle('low', G.remain <= 30);
+}
+
+function nextQuestion() {
+  if (G.over) return;
+  G.idx++;
+  if (G.idx > G.count) { endRound(false); return; }
+  G.q = makeQuestion();
+  G.input = '';
+  G.locked = false;
+  $('fb').textContent = ''; $('fb').className = 'fb';
+  $('valNo').textContent = G.idx;
+  renderQuestion();
+  renderAnswerArea();
+}
+
+/* 跳过一题：计入已答，并当作一次小粗心（记入错题本） */
+function skipQuestion() {
+  if (!G.q) return;
+  G.locked = true; G.answered++; G.bad++; G.streak = 0;
+  var ansStr = G.q.group === 'eq' ? String(G.q.answer) : cmpSymbol(G.q.answer);
+  G.missed.push({ text: qTextPlain(G.q), your: '跳过', ans: ansStr });
+  $('valBad').textContent = G.bad; $('valStreak').textContent = G.streak;
+  bubble('跳过也算一次粗心哦，下次试试自己算～', true);
+  setTimeout(function () { nextQuestion(); }, 200);
+}
+
+function renderQuestion() {
+  var q = G.q;
+  var tag = $('qTag');
+  tag.textContent = q.tagName;
+  tag.className = 'q-tag' + (q.group === 'ineq' ? ' ineq' : (q.kindKey === 'md' ? ' mul' : ''));
+  var html = '';
+  if (q.group === 'eq') {
+    html = '<span class="expr">' + q.leftText + ' <span class="op">＝</span> ' +
+      '<span class="slot" id="slot">' + (G.input || '') + '</span></span>';
+  } else {
+    var sym = G.input ? cmpSymbol(G.input) : '?';
+    html = '<span class="expr">' + q.leftText +
+      ' <span class="circle' + (G.input ? ' fill' : '') + '" id="slot">' + sym + '</span> ' +
+      q.rightNum + '</span>';
+  }
+  $('qText').innerHTML = html;
+}
+function cmpSymbol(k) { return k === 'gt' ? '＞' : (k === 'lt' ? '＜' : '＝'); }
+
+function renderAnswerArea() {
+  var q = G.q, html = '';
+  if (q.group === 'eq') {
+    html = '<div class="numpad">' +
+      numKey(1) + numKey(2) + numKey(3) +
+      numKey(4) + numKey(5) + numKey(6) +
+      numKey(7) + numKey(8) + numKey(9) +
+      '<button class="nkey util del" data-act="del">⌫ 清除</button>' +
+      numKey(0) +
+      '<button class="nkey go" data-act="submit">✔ 确认</button>' +
+      '</div>';
+  } else {
+    html = '<div class="cmpad">' +
+      '<button class="ckey lt" data-cmp="lt"><span class="sym">＜</span><span class="lb">小于</span></button>' +
+      '<button class="ckey eq" data-cmp="eq"><span class="sym">＝</span><span class="lb">等于</span></button>' +
+      '<button class="ckey gt" data-cmp="gt"><span class="sym">＞</span><span class="lb">大于</span></button>' +
+      '</div>';
+  }
+  $('answerArea').innerHTML = html;
+  var area = $('answerArea');
+  area.querySelectorAll('[data-act="del"]').forEach(function (b) { b.onclick = function () { play('key'); if (G.locked) return; G.input = ''; renderQuestion(); }; });
+  area.querySelectorAll('[data-act="submit"]').forEach(function (b) { b.onclick = function () { judgeNumber(); }; });
+  area.querySelectorAll('[data-key]').forEach(function (b) {
+    b.onclick = function () {
+      if (G.locked) return;
+      var d = this.getAttribute('data-key');
+      if ((G.input + d).length > 3) return;
+      play('key'); G.input += d; renderQuestion();
+    };
+  });
+  area.querySelectorAll('[data-cmp]').forEach(function (b) {
+    b.onclick = function () { if (G.locked) return; judgeCompare(this.getAttribute('data-cmp')); };
+  });
+}
+function numKey(n) { return '<button class="nkey" data-key="' + n + '">' + n + '</button>'; }
+
+function judgeNumber() {
+  if (G.locked) return;
+  if (G.input === '') { bubble('先输入答案再确认哦～', true); return; }
+  var ok = (parseInt(G.input, 10) === G.q.answer);
+  settle(ok, G.input, String(G.q.answer));
+}
+function judgeCompare(c) {
+  if (G.locked) return;
+  G.input = c; renderQuestion();
+  var ok = (c === G.q.answer);
+  settle(ok, cmpSymbol(c), cmpSymbol(G.q.answer));
+}
+
+var PRAISE = ['对啦！', '真棒！', '就是这样！', '哇，好快！', '完全正确！', '眼睛真尖！'];
+var CARELESS = ['别急，再看清符号——粗心是最大敌人！', '差一点点，看清是加还是减、大于还是小于。', '慢一点没关系，做对更重要！', '这一题算快了哦，稳住~'];
+function settle(ok, yourStr, ansStr) {
+  G.locked = true;
+  G.answered++;
+  var card = $('qcard');
+  if (ok) {
+    G.ok++; G.streak++; if (G.streak > G.bestStreakRun) G.bestStreakRun = G.streak;
+    play('good'); card.classList.add('correct');
+    $('fb').textContent = pick(PRAISE); $('fb').className = 'fb ok';
+    if (G.streak > 0 && G.streak % 5 === 0) { say('连续对' + G.streak + '题，真厉害！'); }
+  } else {
+    G.bad++; G.streak = 0;
+    play('bad'); card.classList.add('wrong');
+    $('fb').textContent = '正确答案是 ' + ansStr; $('fb').className = 'fb no';
+    G.missed.push({ text: qTextPlain(G.q), your: yourStr, ans: ansStr });
+    if (Math.random() < 0.7) bubble(pick(CARELESS), true);
+  }
+  $('valOk').textContent = G.ok; $('valBad').textContent = G.bad; $('valStreak').textContent = G.streak;
+  setTimeout(function () { card.classList.remove('correct', 'wrong'); nextQuestion(); }, ok ? 380 : 1150);
+}
+function qTextPlain(q) {
+  return q.group === 'eq' ? (q.leftText + ' ＝') : (q.leftText + ' ○ ' + q.rightNum);
+}
+
+/* ---------------- 偶发的小提醒 ---------------- */
+var bubbleTimer = null;
+function bubble(text, warn) {
+  var b = $('bubble'); b.textContent = text; b.classList.add('show');
+  b.style.background = warn ? '#fff6e0' : '#fff';
+  if (bubbleTimer) clearTimeout(bubbleTimer);
+  bubbleTimer = setTimeout(function () { b.classList.remove('show'); }, 2200);
+}
+
+/* =========================================================
+   结算
+   ========================================================= */
+function endRound(timeout) {
+  if (G.over) return;
+  G.over = true; G.locked = true;
+  stopTimer();
+  var answered = G.answered;
+  var doneAll = (answered >= G.count);
+  var acc = answered ? Math.round(G.ok / answered * 100) : 0;
+  var perfect = doneAll && G.bad === 0;
+  var usedSec = G.totalSec - G.remain;
+  var rightPerMin = usedSec > 0 ? Math.round(G.ok / (usedSec / 60)) : 0;
+
+  // 计分：每 5 题答对 1 枚；全对额外奖励
+  var earn = Math.floor(G.ok / 5) + (perfect ? 10 : 0);
+  S.coins += earn; S.totalQ += answered; S.totalRight += G.ok;
+  if (G.bestStreakRun > S.bestStreak) S.bestStreak = G.bestStreakRun;
+  var gotMedal = false;
+  if (perfect) { S.medals++; gotMedal = true; }
+  if (doneAll) { S.done++; if (acc > S.bestAcc) S.bestAcc = acc; }
+  save(); syncTopChips();
+
+  var title, ico;
+  if (perfect)      { title = '太棒了！全部做对！'; ico = '🎖️'; }
+  else if (doneAll) { title = '全部完成啦！'; ico = '🎉'; }
+  else if (timeout) { title = '时间到！'; ico = '⏰'; }
+  else              { title = '本轮结束'; ico = '🏁'; }
+
+  var stars = perfect ? 3 : (acc >= 90 ? 3 : (acc >= 75 ? 2 : (acc >= 50 ? 1 : 0)));
+  if (!doneAll && stars > 2) stars = 2;
+
+  var s = '<div class="dg-ico">' + ico + '</div><h2>' + title + '</h2>';
+  s += '<div class="stars">';
+  for (var i = 0; i < 3; i++) s += '<i class="' + (i < stars ? 'on' : '') + '">⭐</i>';
+  s += '</div>';
+  s += '<div class="score-grid">' +
+    sc(doneAll ? '已完成' : (answered + '/' + G.count), '题目') +
+    sc(acc + '%', '正确率') +
+    sc(fmt(usedSec), '用时') +
+    sc(G.bestStreakRun + ' 连', '最长按对') +
+    '</div>';
+  if (!timeout) s += '<p>每分钟大约做对 <b>' + rightPerMin + '</b> 题，越练越快！</p>';
+
+  if (gotMedal) s += '<div class="medal">🎖️ 全对小勋章 +1（' + S.medals + ' 枚）</div>';
+  s += '<div class="loot">🪙 智慧星星 +' + earn + '（共 ' + S.coins + '）</div>';
+
+  var encouragement = timeout
+    ? '差一点点就全做完啦！时间还很充裕，下次再细心一点，一定能全部做对！💪'
+    : (perfect ? '你就是又准又快的速算小达人，挑战更大的题量吧！🌟'
+      : (G.bad <= 3 ? '非常接近全对了！把下面错的小心再练一遍，下次一定满分！' : '慢慢来，别粗心，把错题吃透，进步会很快！'));
+  s += '<p>' + encouragement + '</p>';
+
+  if (G.missed.length) {
+    var show = G.missed.slice(0, 8);
+    s += '<div class="miss"><h5>🔍 粗心小账本（再算一遍）</h5><ul>';
+    for (var m = 0; m < show.length; m++) {
+      var it = show[m];
+      s += '<li><span>' + it.text + '</span><span><span class="your">' + it.your + '</span> <span class="an">' + it.ans + '</span></span></li>';
+    }
+    s += '</ul>' + (G.missed.length > 8 ? '<div class="more">…还有 ' + (G.missed.length - 8) + ' 题</div>' : '') + '</div>';
+  }
+
+  s += '<div class="dg-btns">' +
+    '<button class="btn btn-primary" id="dAgain">🔁 再来一轮</button>' +
+    '<button class="btn btn-green" id="dNext">➕ 加 20 题再战</button>' +
+    '<button class="btn" id="dHome">🏠 改目标</button>' +
+    '</div>';
+
+  $('dialog').innerHTML = s;
+  openOverlay();
+  $('dAgain').onclick = function () { closeOverlay(); startRound(); };
+  $('dNext').onclick = function () { closeOverlay(); setCount(G.count + 20); startRound(); };
+  $('dHome').onclick = function () { closeOverlay(); showScreen('scHome'); syncTopChips(); };
+
+  if (perfect) { play('medal'); starRain(); say('全部做对！你是速算小达人！'); }
+  else if (doneAll) { play('win'); starRain(); say('完成啦，真棒！'); }
+}
+function sc(big, small) { return '<div class="sc"><b>' + big + '</b><span>' + small + '</span></div>'; }
+
+/* =========================================================
+   玩法 / 弹层 / 星星雨
+   ========================================================= */
+function openOverlay(){ $('overlay').classList.add('show'); }
+function closeOverlay(){ $('overlay').classList.remove('show'); }
+
+function showRules() {
+  var meta = G.q || {};
+  var html = '<div class="dg-ico">📖</div><h2>怎么玩</h2><div class="rules">' +
+    '<p>在设定的<b>时间</b>里，做完设定的<b>题目数量</b>，就算完成目标！</p>' +
+    '<ol>' +
+    '<li>屏幕上出现一道题，用下面的<b>键盘</b>输入答案，点 ✔ 确认。</li>' +
+    '<li>如果题目中间是<b>圆圈 ○</b>，就比一比左右两边，点 ＜ ＝ ＞ 其中一个。</li>' +
+    '<li>答对会亮绿光并累计<b>连对 🔥</b>；答错会告诉你正确答案，别灰心。</li>' +
+    '<li>卡住了可以「⏭️ 跳过这题」，但也算一次小粗心哦。</li>' +
+    '</ol>' +
+    '<div class="hint">🎯 想要 🎖️ 全对小勋章？<b>细心</b>比速度更重要——看清符号再按，全部做完且一题不错就能拿到！</div>' +
+    '</div><div class="dg-btns"><button class="btn btn-primary" id="rClose">知道啦</button></div>';
+  $('dialog').innerHTML = html; openOverlay();
+  $('rClose').onclick = closeOverlay;
+}
+
+function starRain() {
+  var rain = $('rain'); rain.innerHTML = '';
+  var emo = ['⭐','🌟','✨','🎉','🏅'];
+  for (var i = 0; i < 26; i++) {
+    var s = document.createElement('i');
+    s.textContent = emo[Math.floor(Math.random() * emo.length)];
+    s.style.left = (Math.random() * 100) + 'vw';
+    s.style.animationDuration = (2 + Math.random() * 1.8) + 's';
+    s.style.animationDelay = (Math.random() * 0.8) + 's';
+    s.style.fontSize = (18 + Math.random() * 22) + 'px';
+    rain.appendChild(s);
+  }
+  setTimeout(function () { rain.innerHTML = ''; }, 4200);
+}
+
+/* =========================================================
+   物理键盘支持
+   ========================================================= */
+document.addEventListener('keydown', function (e) {
+  if (curScreen() !== 'scPlay' || G.locked) return;
+  var q = G.q;
+  if (!q) return;
+  if (q.group === 'eq') {
+    if (e.key >= '0' && e.key <= '9') {
+      if ((G.input + e.key).length <= 3) { play('key'); G.input += e.key; renderQuestion(); }
+    } else if (e.key === 'Backspace') { play('key'); G.input = G.input.slice(0, -1); renderQuestion(); }
+    else if (e.key === 'Enter') { judgeNumber(); }
+  } else {
+    if (e.key === '<' || e.key === ',') judgeCompare('lt');
+    else if (e.key === '>' || e.key === '.') judgeCompare('gt');
+    else if (e.key === '=') judgeCompare('eq');
+    else if (e.key === 'ArrowLeft') judgeCompare('lt');
+    else if (e.key === 'ArrowRight') judgeCompare('gt');
+    else if (e.key === 'ArrowDown' || e.key === 'Enter') judgeCompare('eq');
+  }
+});
+
+/* =========================================================
+   初始化
+   ========================================================= */
+function init() {
+  renderTypes();
+  bindSetup();
+  setTime(G.minutes || 10);
+  setCount(G.count || 100);
+  syncTopChips();
+}
+init();
+})();
+</script>
+</body>
+</html>
