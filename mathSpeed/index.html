@@ -383,7 +383,7 @@ h1,h2,h3{margin:0; letter-spacing:.5px}
 <script>
 /* =========================================================
    速算小达人 · 全部逻辑（单文件，无外链）
-   面向小学二年级：100 以内加减（等式/不等式，两个数 & 三四个数）
+   面向小学二年级：100 以内加减（等式/不等式，按数字个数分两个数 / 三个数 / 四个数）
    + 九九乘法口诀表乘除法（不带余数）。
    ========================================================= */
 (function () {
@@ -446,9 +446,11 @@ if (window.speechSynthesis && window.speechSynthesis.onvoiceschanged !== undefin
    ========================================================= */
 var TYPES = [
   { key:'ae2',   label:'加减 · 等式', sub:'两个数，100 以内', group:'eq',   example:'34 ＋ 18 ＝ □' },
-  { key:'ae34',  label:'加减 · 等式', sub:'三四个数混合',   group:'eq',   example:'20 ＋ 15 − 8 ＝ □' },
+  { key:'ae3',   label:'加减 · 等式', sub:'三个数混合加减', group:'eq',   example:'20 ＋ 15 − 8 ＝ □' },
+  { key:'ae4',   label:'加减 · 等式', sub:'四个数混合加减', group:'eq',   example:'12 ＋ 25 − 18 ＋ 7 ＝ □' },
   { key:'ai2',   label:'加减 · 不等式', sub:'两个数比大小', group:'ineq', example:'34 ＋ 18 ○ 60' },
-  { key:'ai34',  label:'加减 · 不等式', sub:'三四个数比大小', group:'ineq', example:'20 ＋ 15 − 8 ○ 30' },
+  { key:'ai3',   label:'加减 · 不等式', sub:'三个数混合加减比大小', group:'ineq', example:'20 ＋ 15 − 8 ○ 30' },
+  { key:'ai4',   label:'加减 · 不等式', sub:'四个数混合加减比大小', group:'ineq', example:'12 ＋ 25 − 18 ＋ 7 ○ 30' },
   { key:'md',    label:'乘除 · 口诀', sub:'九九表，不带余数', group:'eq',  example:'7 × 8 ＝ □ 56 ÷ 8 ＝ □' }
 ];
 var sel = {}; TYPES.forEach(function (t) { sel[t.key] = true; }); // 默认全选
@@ -506,16 +508,20 @@ function makeMulDiv() {
 /* 生成一道题，返回 {group:'eq'|'ineq', leftText, rightNum, answer, tagName, kindKey}
    eq:   answer = number
    ineq: answer = 'gt' | 'lt' | 'eq' （左 ○ 右） */
-var TAG = { ae2:'加减 · 两个数', ae34:'加减 · 三四个数', ai2:'比大小 · 两个数', ai34:'比大小 · 三四个数', md:'口诀 · 乘除法' };
+var TAG = { ae2:'加减 · 两个数', ae3:'加减 · 三个数', ae4:'加减 · 四个数',
+  ai2:'比大小 · 两个数', ai3:'比大小 · 三个数', ai4:'比大小 · 四个数', md:'口诀 · 乘除法' };
+/* 每个题型固定参与运算的数字个数（三个数/四个数已拆成两个独立题型） */
+var NUMCNT = { ae2:2, ae3:3, ae4:4, ai2:2, ai3:3, ai4:4 };
 function makeQuestion() {
   var active = TYPES.filter(function (t) { return sel[t.key]; });
   if (!active.length) active = [TYPES[0]];
-  var t = pick(active).key;
-  if (t === 'ae2')  { var e = makeAddSubExpr(2); return { group:'eq',   leftText:e.text, answer:e.value, tagName:TAG.ae2, kindKey:'ae2' }; }
-  if (t === 'ae34') { var f = makeAddSubExpr(ri(3,4)); return { group:'eq', leftText:f.text, answer:f.value, tagName:TAG.ae34, kindKey:'ae34' }; }
-  if (t === 'md')   { var m = makeMulDiv(); return { group:'eq', leftText:m.text, answer:m.value, tagName:TAG.md, kindKey:'md' }; }
+  var tp = pick(active), t = tp.key;
+  if (t === 'md') { var m = makeMulDiv(); return { group:'eq', leftText:m.text, answer:m.value, tagName:TAG.md, kindKey:'md' }; }
+  var left = makeAddSubExpr(NUMCNT[t] || 2);
+  if (tp.group === 'eq') {
+    return { group:'eq', leftText:left.text, answer:left.value, tagName:TAG[t], kindKey:t };
+  }
   // 不等式：左边表达式，右边一个数，含少量“等于”
-  var left = makeAddSubExpr(t === 'ai2' ? 2 : ri(3, 4));
   var r = Math.random(), right;
   if (r < 0.18) right = left.value;
   else right = Math.max(0, Math.min(100, left.value + pick([-1, 1]) * ri(1, 15)));
