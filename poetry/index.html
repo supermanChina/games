@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="背诗小达人" />
+<title>背诗小达人 · 小学古诗词背诵闯关</title>
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<div class="bg-deco" aria-hidden="true"><i>📜</i><i>🌙</i><i>🏮</i><i>🌸</i><i>⛰️</i><i>🖌️</i></div>
+
+<!-- ==================== 顶栏 ==================== -->
+<header class="topbar">
+  <button class="brand" id="btnHome" title="回到首页">📜 背诗<b>小达人</b></button>
+  <div class="topbar-right">
+    <span class="chip" title="已会背的古诗">🎖️ <b id="valRead">0</b></span>
+    <span class="chip" title="智慧星星">🪙 <b id="valCoins">0</b></span>
+    <button class="btn-lobby" id="btnLobby" title="返回小游戏汇总页">🕹️<span class="bl-txt">游戏乐园</span></button>
+    <button class="iconbtn" id="btnSound" title="声音开关">🔊</button>
+  </div>
+</header>
+
+<main class="stage" id="stage">
+
+  <!-- ========== 首页 / 选范围 ========== -->
+  <section class="screen is-active" id="scHome">
+    <div class="wrap">
+      <div class="home-title">
+        <span class="tt-emoji">📜 🌙 🏮</span>
+        <h1>背诗<span>小达人</span></h1>
+        <p class="tt-sub">人教版语文 1~6 年级课本古诗词 · 读顺、懂意、背下来</p>
+      </div>
+
+      <div class="card">
+        <h4>🎯 先挑个范围</h4>
+        <div class="opt-row" id="rowGrade">
+          <span class="opt-name">📚 古诗范围</span>
+        </div>
+        <div class="opt-row" id="rowMode">
+          <span class="opt-name">🎲 怎么玩</span>
+        </div>
+        <div class="opt-row" id="rowGoal">
+          <span class="opt-name">🏁 这一局做几题</span>
+        </div>
+        <p class="status-sub" style="margin:10px 0 0" id="setTip"></p>
+      </div>
+
+      <button class="big-btn" id="btnStart">🚀 开始背诗</button>
+      <button class="big-btn big-btn-read" id="btnRead">📖 先读诗，一首一首看过去</button>
+
+      <div class="card" style="margin-top:12px">
+        <h4>🏅 我的小档案</h4>
+        <div class="stat-row">
+          <div class="stat"><b id="stBest">0</b><span>单局最多答对</span></div>
+          <div class="stat"><b id="stTotal">0</b><span>累计答对题数</span></div>
+          <div class="stat"><b id="stRecite">0</b><span>已会背古诗</span></div>
+          <div class="stat"><b id="stLearn">0</b><span>读过大意</span></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h4>📖 怎么玩</h4>
+        <ol class="rules">
+          <li>选一个<b>年级范围</b>（1~6 年级课本里的古诗都在），再选一种<b>玩法</b>。</li>
+          <li><b>接下一句</b>：给上一句，挑出它的下一句；<b>填诗眼</b>：把句子里缺的字补回去。</li>
+          <li><b>排句子</b>：一首诗的句子被打乱了，按背的顺序挨个点，全对就记入「🎖️ 已会背」。</li>
+          <li>点错<b>不扣分</b>，只断连对，会立刻把整首正确的念给你听。</li>
+          <li>想不起来：🔊 听一遍 → 💡 给个线索 → 📖 看它说什么，能自己想出来最棒。</li>
+        </ol>
+      </div>
+
+      <p class="home-note" id="homeNote"></p>
+    </div>
+  </section>
+
+  <!-- ========== 读诗屏 ========== -->
+  <section class="screen" id="scRead">
+    <div class="wrap">
+      <div class="read-head">
+        <button class="btn btn-sm read-back" id="readBack">🏠 返回首页</button>
+        <span class="read-title">📖 读诗</span>
+        <span class="read-stat" id="readStat"></span>
+      </div>
+      <p class="read-tip">先不设题目，一首一首<b>读顺</b>：点开后能听朗读、看大意，觉得自己背下来了就点「🧠 我背下来了」，它会进了你的会背清单。</p>
+      <div class="letter-bar" id="readTabs"></div>
+      <div class="read-list" id="readList"></div>
+    </div>
+  </section>
+
+  <!-- ========== 对局屏 ========== -->
+  <section class="screen" id="scPlay">
+    <div class="board-col">
+      <div class="q-wrap">
+        <div class="q-head">
+          <span>🎯 <b id="qPoem"></b></span>
+          <span class="spacer"></span>
+          <span id="comboTag"></span>
+        </div>
+        <div class="q-label" id="qLabel">上一句</div>
+        <div class="q-stem" id="qStem"></div>
+        <div class="q-tip" id="qTip"></div>
+      </div>
+
+      <div class="opts" id="opts"></div>
+    </div>
+
+    <div class="panel">
+      <div class="card status-row">
+        <div class="face" id="face">🧒</div>
+        <div class="status-info">
+          <div class="status-name" id="statusName">开始啦！</div>
+          <div class="status-sub" id="statusSub"></div>
+          <div class="meters">
+            <span id="mTime">⏱️ <b id="valTime">03:00</b></span>
+            <span>🎯 <b id="valProg">0/10</b></span>
+            <span>✅ <b id="valRight">0</b></span>
+            <span>💡 求助 <b id="valHelp">0</b></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h4>🧩 这一局进度</h4>
+        <div class="bar"><i id="progBar"></i></div>
+        <div class="focus-wrap">
+          <div class="status-sub" style="margin:6px 0 0">🔋 独立思考能量（求助会消耗它）</div>
+          <div class="focus-bar"><i id="focusFill"></i></div>
+          <div class="focus-label"><span>全靠助手</span><span>独立小诗仙</span></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h4>🆘 想不起来？逐级求助</h4>
+        <div class="help-btns">
+          <button class="btn btn-blue btn-sm" id="btnListen">🔊 把这首诗念一遍（免费）</button>
+          <button class="btn btn-teal btn-sm" id="btnHint">💡 给个线索（1 星）</button>
+          <button class="btn btn-gold btn-sm" id="btnMean">📖 看它说什么（2 星）</button>
+        </div>
+        <div class="help-note" id="helpNote"></div>
+      </div>
+
+      <div class="card">
+        <h4>🎮 菜单</h4>
+        <div class="act-row">
+          <button class="btn btn-sm" id="btnRules">📖 玩法</button>
+          <button class="btn btn-sm" id="btnNow">🔎 这首全文</button>
+          <button class="btn btn-sm" id="btnTimer">⏳ 限时中</button>
+          <button class="btn btn-sm" id="btnStop">🏁 先结束</button>
+          <button class="btn btn-sm" id="btnBack">🏠 首页</button>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="overlay" id="overlay"><div class="dialog" id="dialog"></div></div>
+<div class="rain" id="rain" aria-hidden="true"></div>
+
+<script src="js/save.js"></script>
+<script src="js/data.js"></script>
+<script src="js/ui.js"></script>
+</body>
+</html>
