@@ -133,8 +133,8 @@ h1,h2,h3,h4{margin:0; letter-spacing:.5px}
 .chain-head{display:flex; align-items:center; gap:8px; font-size:13px; font-weight:800; color:var(--ink-soft)}
 .chain-head b{color:var(--brand); font-size:15px}
 .chain-head .spacer{margin-left:auto}
-.chain{flex:1 1 auto; overflow-x:auto; overflow-y:hidden; -webkit-overflow-scrolling:touch;
-  display:flex; align-items:center; gap:6px; padding:8px 2px 6px}
+.chain{flex:1 1 auto; overflow-x:hidden; overflow-y:auto; -webkit-overflow-scrolling:touch;
+  display:flex; flex-wrap:wrap; align-items:center; align-content:flex-start; gap:12px 6px; padding:10px 2px 8px}
 .tile{flex:0 0 auto; min-width:78px; padding:7px 9px 6px; border-radius:var(--r-md);
   border:3px solid var(--line); background:#fff4d8; text-align:center;
   box-shadow:var(--shadow-sm); cursor:pointer; transition:transform .12s; position:relative}

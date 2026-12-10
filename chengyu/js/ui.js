@@ -151,7 +151,8 @@ function renderChain(fresh) {
       box.appendChild(l);
     }
   }
-  box.scrollLeft = box.scrollWidth + 400;
+  /* 一行接满会自动换行，所以这里纵向滚到最新一节，别往右边滚 */
+  box.scrollTop = box.scrollHeight + 400;
 }
 function logIndexOf(e, pos) {
   // 复盘按整局顺序编号，换龙头后也连着数
