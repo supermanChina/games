@@ -583,6 +583,135 @@ function rain(n) {
   setTimeout(function () { box.classList.remove('on'); box.innerHTML = ''; }, 3600);
 }
 
+/* ---------------- 学成语（开局前先认词） ---------------- */
+/* 把成语库按“首字拼音（去声调）”从 A 到 Z 排好，同音再按字排 */
+var LEARN_SORTED = (function () {
+  var arr = D.LIB.slice();
+  arr.sort(function (a, b) {
+    var pa = D.stripTone(a.pyFirst), pb = D.stripTone(b.pyFirst);
+    if (pa !== pb) return pa < pb ? -1 : 1;
+    if (a.pyFirst !== b.pyFirst) return a.pyFirst < b.pyFirst ? -1 : 1;
+    return a.w < b.w ? -1 : (a.w > b.w ? 1 : 0);
+  });
+  return arr;
+})();
+var learnLetter = '';   // 当前字母筛选，'' = 全部
+var learnKw = '';       // 当前搜索关键字
+
+function matchKw(e) {
+  if (!learnKw) return true;
+  var k = learnKw.toLowerCase();
+  return e.w.indexOf(learnKw) >= 0 || D.stripTone(e.py).replace(/\s/g, '').indexOf(k) >= 0
+    || e.pyFirst.toLowerCase().indexOf(k) >= 0 || D.stripTone(e.pyFirst).indexOf(k) >= 0;
+}
+
+function buildLetterBar() {
+  var box = $('letterBar');
+  box.innerHTML = '';
+  // 统计每个首字母有多少条
+  var cnt = {}, order = [];
+  for (var i = 0; i < LEARN_SORTED.length; i++) {
+    var L = D.stripTone(LEARN_SORTED[i].pyFirst).charAt(0).toUpperCase();
+    if (cnt[L] === undefined) { cnt[L] = 0; order.push(L); }
+    cnt[L]++;
+  }
+  var all = document.createElement('button');
+  all.className = 'lb' + (learnLetter === '' ? ' on' : '');
+  all.textContent = '全';
+  all.addEventListener('click', function () { SV.play('tap'); learnLetter = ''; refreshLearn(); });
+  box.appendChild(all);
+  for (var j = 0; j < order.length; j++) {
+    (function (L) {
+      var b = document.createElement('button');
+      b.className = 'lb' + (learnLetter === L ? ' on' : '');
+      b.textContent = L;
+      b.addEventListener('click', function () {
+        SV.play('tap'); learnLetter = L; refreshLearn();
+        var list = $('learnList'); if (list) list.scrollTop = 0;
+        var g = document.getElementById('lg-' + L);
+        if (g && g.scrollIntoView) g.scrollIntoView({ block: 'start' });
+      });
+      box.appendChild(b);
+    })(order[j]);
+  }
+}
+
+function renderLearn() {
+  buildLetterBar();
+  var box = $('learnList');
+  box.innerHTML = '';
+  var shown = 0, group = null, curL = null, frag = document.createDocumentFragment();
+  for (var i = 0; i < LEARN_SORTED.length; i++) {
+    var e = LEARN_SORTED[i];
+    var L = D.stripTone(e.pyFirst).charAt(0).toUpperCase();
+    if (learnLetter && L !== learnLetter) continue;
+    if (!matchKw(e)) continue;
+    // 换字母分组（仅在“全部”且未搜索时显示分组小标题）
+    if (!learnLetter && !learnKw && L !== curL) {
+      curL = L;
+      group = document.createElement('div');
+      group.className = 'lg-group'; group.id = 'lg-' + L;
+      var h = document.createElement('div');
+      h.className = 'lg-letter'; h.textContent = L;
+      var grid = document.createElement('div'); grid.className = 'lg-grid';
+      group.appendChild(h); group.appendChild(grid);
+      frag.appendChild(group);
+    }
+    var b = document.createElement('button');
+    b.className = 'lw-item' + (S.learned[e.w] ? ' done' : '');
+    b.innerHTML = '<span class="lw-w">' + esc(e.w) + '</span>'
+      + '<span class="lw-p">' + esc(e.py) + '</span>'
+      + '<span class="lw-m">' + esc(shortMean(e.mean)) + '</span>';
+    (function (ent, idx) {
+      b.addEventListener('click', function () { SV.play('tap'); openLearnDetail(ent, idx); });
+    })(e, i);
+    if (group) group.lastChild.appendChild(b); else frag.appendChild(b);
+    shown++;
+  }
+  box.appendChild(frag);
+  if (!shown) {
+    box.innerHTML = '<div class="learn-none">没有匹配的成语，换个字或拼音试试。</div>';
+  }
+  $('learnLearned').textContent = SV.learnedCount();
+  $('learnTotal').textContent = D.size();
+}
+function shortMean(m) { return m.length > 16 ? m.slice(0, 16) + '…' : m; }
+
+function refreshLearn() { renderLearn(); }
+
+function toLearn() { show('scLearn'); renderLearn(); }
+
+/* 学成语详情：复用首页的讲解 / 小故事样式，看完自动记为“已学” */
+function openLearnDetail(ent, idx) {
+  var isNew = SV.markLearned(ent.w);
+  if (isNew) { S.coins += 2; SV.save(); SV.play('coin'); }
+  // 接龙小提示：这条的尾巴能接哪些开头
+  var nxt = D.findNexts(ent.last, {}).slice(0, 4).map(function (x) { return x.w; });
+  var nextTip = nxt.length
+    ? '它的尾巴是 <b>' + esc(ent.last) + '</b>，能接：<b>' + esc(nxt.join('、')) + '</b>'
+      + (nxt.length > 4 ? ' 等' : '') + '。'
+    : '它的尾巴是 <b>' + esc(ent.last) + '</b>，课本里暂时不太好接下去。';
+  var h = '<div class="dw"><span class="dw-word">' + esc(ent.w) + '</span>'
+    + '<span class="dw-py">' + esc(ent.py) + '</span>'
+    + (isNew ? '<span class="dw-tag">刚学会 +2 🪙</span>' : '<span class="dw-tag">已学过</span>') + '</div>'
+    + '<div class="blk mean"><h5>💬 说人话讲解</h5><p>' + esc(ent.mean) + '</p></div>'
+    + '<div class="blk story"><h5>📖 成语小故事</h5><p>' + esc(ent.story) + '</p></div>'
+    + '<div class="blk use"><h5>🔗 接龙小提示</h5><p>' + nextTip
+    + '<br />把它读顺、记住意思，等会儿接龙时它就能帮上忙。</p></div>'
+    + '<div class="dlg-btns">'
+    + '<button class="btn btn-blue" id="ldSay">🔊 读给我听</button>'
+    + '<button class="btn" id="ldPrev"' + (idx <= 0 ? ' disabled' : '') + '>⬅️ 上一个</button>'
+    + '<button class="btn" id="ldNext"' + (idx >= LEARN_SORTED.length - 1 ? ' disabled' : '') + '>下一个 ➡️</button>'
+    + '<button class="btn btn-brand" id="ldClose">关闭</button></div>';
+  openDlg('📖 学一个成语', '按 A→Z 排好，看完就能翻下一个', h, false);
+  SV.say(ent.w + '。' + ent.mean);
+
+  var s = $('ldSay'); if (s) s.addEventListener('click', function () { SV.say(ent.w + '。' + ent.mean + '。' + ent.story); });
+  var p = $('ldPrev'); if (p) p.addEventListener('click', function () { if (idx > 0) openLearnDetail(LEARN_SORTED[idx - 1], idx - 1); });
+  var n = $('ldNext'); if (n) n.addEventListener('click', function () { if (idx < LEARN_SORTED.length - 1) openLearnDetail(LEARN_SORTED[idx + 1], idx + 1); });
+  var c = $('ldClose'); if (c) c.addEventListener('click', function () { closeDlg(); renderLearn(); });
+}
+
 /* ---------------- 绑定 ---------------- */
 function bind(id, fn) { var el = $(id); if (el) el.addEventListener('click', fn); }
 
@@ -592,6 +721,11 @@ syncGoalTip();
 syncHome();
 
 bind('btnStart', function () { SV.play('tap'); startRound(); });
+bind('btnLearn', function () { SV.play('tap'); toLearn(); });
+bind('learnBack', function () { SV.play('tap'); toHome(); });
+if ($('learnSearch')) $('learnSearch').addEventListener('input', function () {
+  learnKw = this.value.trim(); renderLearn();
+});
 bind('btnHome', function () { SV.play('tap'); toHome(); });
 bind('btnLobby', function () { window.location.href = '../index.html'; });
 bind('btnSound', function () {

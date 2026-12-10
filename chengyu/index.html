@@ -48,6 +48,8 @@
       </div>
 
       <button class="big-btn" id="btnStart">🚀 开始接龙</button>
+      
+       <button class="big-btn big-btn-learn" id="btnLearn">📖 先学成语，再接得又快又稳</button>
 
       <div class="card" style="margin-top:12px">
         <h4>🏅 我的小档案</h4>
@@ -71,6 +73,21 @@
       </div>
 
       <p class="home-note" id="homeNote"></p>
+    </div>
+  </section>
+
+  <!-- ========== 学习成语屏 ========== -->
+  <section class="screen" id="scLearn">
+    <div class="wrap">
+      <div class="learn-head">
+        <button class="btn btn-sm learn-back" id="learnBack">🏠 返回首页</button>
+        <span class="learn-title">📖 学成语</span>
+        <span class="learn-count">已学 <b id="learnLearned">0</b> / <span id="learnTotal">0</span> 条</span>
+      </div>
+      <p class="learn-tip">成语按<b>第一个字的拼音</b>从 A 到 Z 排好了。挑一个点开，就能看<b>大白话讲解</b>和<b>成语小故事</b>，看过就算学会啦。玩接龙想不起来时，回到这里翻一翻，慢慢地它们自己就会跑到你嘴边。</p>
+      <input class="learn-search" id="learnSearch" type="search" placeholder="🔍 也可以搜一搜：输入成语或拼音（如 守 / shou）" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" />
+      <div class="letter-bar" id="letterBar"></div>
+      <div class="learn-list" id="learnList"></div>
     </div>
   </section>
 

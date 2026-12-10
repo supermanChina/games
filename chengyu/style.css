@@ -120,6 +120,44 @@ h1,h2,h3,h4{margin:0; letter-spacing:.5px}
 .rules{font-size:13.5px; line-height:1.85; font-weight:600; color:var(--ink)}
 .rules li{margin-left:-6px}
 
+/* ---------------- 学成语屏 ---------------- */
+.big-btn-learn{background:var(--blue); margin-top:10px; font-size:19px; letter-spacing:1px}
+.learn-head{display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:6px}
+.learn-title{font-size:20px; font-weight:900}
+.learn-count{margin-left:auto; font-size:12.5px; font-weight:800; color:var(--ink-soft)}
+.learn-count b{color:var(--brand); font-size:16px}
+.learn-back{width:auto; flex:0 0 auto; min-height:40px; padding:6px 12px; font-size:13px}
+.learn-tip{margin:0 0 10px; font-size:12.5px; font-weight:700; color:var(--ink-soft); line-height:1.7}
+.learn-tip b{color:var(--brand)}
+.learn-search{display:block; width:100%; min-height:48px; margin-bottom:10px;
+  font-family:inherit; font-size:15px; font-weight:700; color:var(--ink);
+  background:var(--paper); border:3px solid var(--line); border-radius:999px;
+  padding:8px 16px; box-shadow:var(--shadow-sm); -webkit-appearance:none; appearance:none; outline:none}
+.learn-search:focus{border-color:var(--blue)}
+.letter-bar{display:flex; flex-wrap:wrap; gap:5px; margin-bottom:12px;
+  padding:8px 10px; background:#fff8ec; border:3px solid var(--line); border-radius:var(--r-md)}
+.lb{flex:0 0 auto; width:30px; height:30px; border-radius:8px; border:2px solid var(--line);
+  background:#fff; font-size:13px; font-weight:900; color:var(--ink); transition:transform .1s}
+.lb:active{transform:translateY(2px)}
+.lb.on{background:var(--brand); color:#fff}
+.lg-group{margin-bottom:6px}
+.lg-letter{position:sticky; top:0; z-index:2; display:inline-block;
+  font-size:15px; font-weight:900; color:#fff; background:var(--purple);
+  border-radius:999px; padding:3px 14px; margin:6px 0 8px; box-shadow:var(--shadow-sm)}
+.lg-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:9px}
+.lw-item{border:3px solid var(--line); border-radius:var(--r-md); background:var(--paper);
+  padding:9px 10px; text-align:left; box-shadow:var(--shadow-sm); transition:transform .12s;
+  min-height:66px; display:flex; flex-direction:column; gap:2px}
+.lw-item:active{transform:translateY(3px)}
+.lw-item .lw-w{font-size:18px; font-weight:900; letter-spacing:1px}
+.lw-item .lw-p{font-size:11px; font-weight:700; color:var(--ink-soft)}
+.lw-item .lw-m{font-size:11.5px; font-weight:700; color:var(--ink-soft); line-height:1.5}
+.lw-item.done{background:#eefaf3}
+.lw-item.done .lw-w::after{content:"✓"; margin-left:6px; font-size:13px; color:var(--green)}
+.learn-none{padding:20px 12px; text-align:center; font-size:14px; font-weight:800; color:var(--ink-soft)}
+.learn-next{font-size:13px; font-weight:700; color:var(--ink-soft); line-height:1.8}
+.learn-next b{color:var(--blue)}
+
 /* ---------------- 对局屏 ---------------- */
 #scPlay{display:none}
 /* 竖屏/手机：普通文档流，整屏纵向滚动，避免卡片互相挤压重叠 */
