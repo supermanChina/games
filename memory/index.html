@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="记忆翻牌" />
+<title>记忆翻牌小达人 · 儿童配对记忆闯关</title>
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<div class="bg-deco" aria-hidden="true"><i>🃏</i><i>⭐</i><i>🐼</i><i>🌈</i><i>🔤</i><i>🏆</i></div>
+
+<!-- ==================== 顶栏 ==================== -->
+<header class="topbar">
+  <button class="brand" id="btnHome" title="回到选主题">🃏 记忆翻牌<b>小达人</b></button>
+  <div class="topbar-right">
+    <span class="chip" title="通关次数">🏆 <b id="valDone">0</b></span>
+    <span class="chip" title="零求助记忆勋章">🎖️ <b id="valMedal">0</b></span>
+    <span class="chip" title="智慧星星">🪙 <b id="valCoins">0</b></span>
+    <button class="btn-lobby" id="btnLobby" title="返回小游戏汇总页">🕹️<span class="bl-txt">游戏乐园</span></button>
+    <button class="iconbtn" id="btnSound" title="声音开关">🔊</button>
+  </div>
+</header>
+
+<main class="stage" id="stage">
+
+  <!-- ========== 首页 / 选主题 ========== -->
+  <section class="screen is-active" id="scHome">
+    <div class="home-title">
+      <span class="tt-emoji">🃏 ✨</span>
+      <h1>记忆翻牌<span>小达人</span></h1>
+      <p class="tt-sub">翻开两张，配成一对 · 越玩记性越好</p>
+    </div>
+
+    <div class="sec-label">① 先挑个主题</div>
+    <div class="lv-cards" id="themeCards"></div>
+
+    <div class="sec-label">② 再挑个难度</div>
+    <div class="mode-row" id="sizeRow"></div>
+
+    <div class="act-row wide">
+      <button class="btn btn-primary" id="btnStart">🎴 开始翻牌</button>
+      <button class="btn btn-sm" id="btnRulesHome">📖 怎么玩</button>
+    </div>
+
+    <p class="home-note" id="homeNote"></p>
+  </section>
+
+  <!-- ========== 对局屏 ========== -->
+  <section class="screen" id="scPlay">
+    <div class="board-col">
+      <div class="board-tip" id="boardTip">点一张牌翻开，再点一张，看它们是不是一对</div>
+      <div class="board-frame">
+        <div class="board" id="board"></div>
+      </div>
+      <div class="bubble" id="bubble" aria-live="polite"></div>
+    </div>
+
+    <div class="panel">
+      <div class="card status-row">
+        <div class="face" id="face">🧒</div>
+        <div class="status-info">
+          <div class="status-name" id="statusName">开始翻牌啦！</div>
+          <div class="status-sub" id="statusSub">记忆翻牌</div>
+          <div class="meters">
+            <span>⏱️ <b id="valTime">00:00</b></span>
+            <span>👣 翻牌 <b id="valStep">0</b></span>
+            <span>💡 求助 <b id="valHelp">0</b></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h4>🧩 配对进度</h4>
+        <div class="status-sub" style="margin:0" id="progLabel">已经配上 0 对</div>
+        <div class="bar"><i id="progBar"></i></div>
+        <div class="focus-wrap">
+          <div class="status-sub" style="margin:6px 0 0">🎖️ 独立思考能量（求助会消耗它）</div>
+          <div class="focus-bar"><i id="focusFill"></i></div>
+          <div class="focus-label"><span>全靠助手</span><span>独立小达人</span></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h4>🆘 求助（别太依赖哦）</h4>
+        <div class="help-btns">
+          <button class="btn btn-blue btn-sm" id="btnThink">🤔 再记一遍（免费）</button>
+          <button class="btn btn-teal btn-sm" id="btnHint">💡 提示一对<span class="cd" id="cdHint" hidden>0</span></button>
+          <button class="btn btn-gold btn-sm" id="btnPeek">👀 全部看一眼<span class="cd" id="cdPeek" hidden>0</span></button>
+        </div>
+        <div class="help-note" id="helpNote"></div>
+      </div>
+
+      <div class="card">
+        <h4>🎮 菜单</h4>
+        <div class="act-row">
+          <button class="btn btn-sm" id="btnVoice">🗣️ 语音：开着</button>
+          <button class="btn btn-sm" id="btnReplay">🧹 重新洗一遍</button>
+          <button class="btn btn-sm" id="btnRules">📖 玩法</button>
+          <button class="btn btn-sm" id="btnBack">🏠 换主题</button>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="overlay" id="overlay"><div class="dialog" id="dialog"></div></div>
+<div class="rain" id="rain" aria-hidden="true"></div>
+
+<script src="js/save.js"></script>
+<script src="js/data.js"></script>
+<script src="js/ui.js"></script>
+</body>
+</html>
