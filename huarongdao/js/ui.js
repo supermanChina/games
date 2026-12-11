@@ -570,8 +570,16 @@ function markHint(mv) {
   elBoard.appendChild(hint);
 }
 function clearHintMarks() {
-  var els = elBoard.querySelectorAll('.hintmove,.hintnext,.cellhint');
-  for (var i = 0; i < els.length; i++) els[i].parentNode.removeChild(els[i]);
+  // .cellhint 是单独生成的遮罩，可以直接删掉；
+  // .hintmove / .hintnext 是贴在方块本身上的高亮类，
+  // 只能去掉类名，不能把方块从棋盘上删掉（否则一移动方块就消失）。
+  var ov = elBoard.querySelectorAll('.cellhint');
+  for (var i = 0; i < ov.length; i++) ov[i].parentNode.removeChild(ov[i]);
+  var hl = elBoard.querySelectorAll('.hintmove,.hintnext');
+  for (var j = 0; j < hl.length; j++) {
+    hl[j].classList.remove('hintmove');
+    hl[j].classList.remove('hintnext');
+  }
 }
 
 /* =========================================================
