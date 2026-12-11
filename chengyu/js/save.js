@@ -88,30 +88,116 @@ var SFX = {
 function play(name, arg) { if (S.sound && SFX[name]) SFX[name](arg || 0); }
 
 /* ---------------- 语音：浏览器自带中文朗读，关键时刻鼓励 ---------------- */
-var VO = { ok: false, init: false, voice: null };
+var VO = { ok: false, init: false, voice: null, score: -1 };
 function voiceInit() {
   if (VO.init) return; VO.init = true;
   try { VO.ok = !!(window.speechSynthesis && window.SpeechSynthesisUtterance); if (VO.ok) pickVoice(); } catch (e) { VO.ok = false; }
 }
+/* 给声音打分：只要普通话（zh-CN / zh-Hans / cmn）。
+   系统里常混着 zh-TW、zh-HK（粤语）这类声音，选了它读出来就不是这几个字，
+   所以先把粤语排掉，再按“简体普通话 > 其它中文 > 名字里带中文”排序。 */
+function voiceScore(v) {
+  var l = (v.lang || '').toLowerCase().replace(/_/g, '-');
+  var n = (v.name || '').toLowerCase();
+  if (l.indexOf('zh-hk') === 0 || l.indexOf('zh-mo') === 0 || /yue|cantones|粤语|广东话/.test(n)) return -1;
+  var isZh = l.indexOf('zh') === 0 || l.indexOf('cmn') === 0 || /chinese|中文|普通话|mandarin/.test(n);
+  if (!isZh) return -1;
+  var s = 0;
+  if (l === 'zh-cn' || l === 'zh-hans' || l === 'zh-hans-cn' || l === 'cmn-hans-cn') s += 40;
+  else if (l.indexOf('zh-hans') === 0 || l.indexOf('cmn') === 0) s += 28;
+  else if (l.indexOf('zh') === 0) s += 8;                       // zh-TW 之类只做备选
+  if (/huihui|xiaoxiao|yunxi|yunyang|yunjian|yunhao|kangkang|tingting|ting-ting|lili|xiaoyi/.test(n)) s += 12;
+  if (/chinese|中文|普通话|mandarin/.test(n)) s += 6;
+  if (v.localService) s += 5;      // 离线也能读：file:// 直接打开时不依赖联网的合成音
+  if (v['default']) s += 2;
+  return s;
+}
 function pickVoice() {
   try {
     var vs = speechSynthesis.getVoices() || [];
+    var best = null, bs = -1;
     for (var i = 0; i < vs.length; i++) {
-      var l = (vs[i].lang || '').toLowerCase();
-      if (l.indexOf('zh') === 0 || l.indexOf('cmn') === 0 || /chinese|中文|普通话/.test(vs[i].name)) { VO.voice = vs[i]; return; }
+      var s = voiceScore(vs[i]);
+      if (s > bs) { bs = s; best = vs[i]; }
+    }
+    // 声音表是异步加载的，后一次可能更全，所以只往更好的方向换
+    if (best && bs > VO.score) { VO.voice = best; VO.score = bs; }
+  } catch (e) {}
+}
+/* 「读给我听」等朗读统一走这里：先把会被念错的标点清理掉，再分成短句 */
+function sayClean(t) {
+  t = String(t == null ? '' : t);
+  t = t.replace(/[《》〈〉「」『』“”‘’'"]/g, '');
+  t = t.replace(/[（）()\[\]【】—…·、]/g, '，');
+  t = t.replace(/[\r\n\t]+/g, '，');
+  t = t.replace(/，+/g, '，');
+  t = t.replace(/，(?=[，。！？；：])/g, '');
+  t = t.replace(/^[，。！？；：]+/, '');
+  t = t.replace(/[\u3000\s]+/g, ' ').replace(/^ | $/g, '');
+  return t.replace(/，+$/, '。');
+}
+/* 长句子分成短句：浏览器读长文本容易中途停下来，分成短句才念得完整 */
+function sayChunks(text) {
+  var t = sayClean(text);
+  if (!t) return [];
+  var out = [], cur = '';
+  for (var i = 0; i < t.length; i++) {
+    var ch = t.charAt(i), code = t.charCodeAt(i);
+    cur += ch;
+    /* 正好切在 emoji 中间会读乱，所以高代理位不切 */
+    if (('。！？；'.indexOf(ch) >= 0 && cur.length >= 10) ||
+        (cur.length >= 40 && !(code >= 0xD800 && code <= 0xDBFF))) {
+      out.push(cur); cur = '';
+    }
+  }
+  if (cur) out.push(cur);
+  return out;
+}
+var saySeq = 0, sayWatch = null, sayTimer = null;
+function stopWatch() { if (sayWatch) { clearInterval(sayWatch); sayWatch = null; } }
+function stopTimer() { if (sayTimer) { clearTimeout(sayTimer); sayTimer = null; } }
+function say(text) {
+  voiceInit(); if (!VO.ok || !S.voice) return;
+  var list = sayChunks(text);
+  if (!list.length) return;
+  var my = ++saySeq;                      // 只认最后一次请求，免得几条成语的话混在一起
+  stopTimer(); stopWatch();               // 连得很快时，前一次还没开口的直接作废
+  try {
+    pickVoice();                           // 声音表异步加载，多试几次才选得到好的
+    var start = function () {
+      sayTimer = null;
+      if (my !== saySeq) return;
+      try {
+        speechSynthesis.cancel();
+        for (var i = 0; i < list.length; i++) {
+          var u = new SpeechSynthesisUtterance(list[i]);
+          if (VO.voice) u.voice = VO.voice;
+          u.lang = 'zh-CN'; u.rate = 0.92; u.pitch = 1.4; u.volume = 1;
+          speechSynthesis.speak(u);
+        }
+        /* Chrome 读长一段会自己默默停下来，定时 push 一下才念得完 */
+        sayWatch = setInterval(function () {
+          try {
+            if (my !== saySeq || (!speechSynthesis.speaking && !speechSynthesis.pending)) stopWatch();
+            else speechSynthesis.resume();
+          } catch (e) { stopWatch(); }
+        }, 6000);
+      } catch (e) {}
+    };
+    /* 正在读的时候 cancel() 紧接着 speak() 常常念不出新内容，
+       所以先停下、隔一小会儿再重新开口 */
+    if (speechSynthesis.speaking || speechSynthesis.pending) {
+      try { speechSynthesis.cancel(); } catch (e) {}
+      sayTimer = setTimeout(start, 120);
+    } else {
+      start();
     }
   } catch (e) {}
 }
-function say(text) {
-  voiceInit(); if (!VO.ok || !S.voice) return;
-  try {
-    if (!VO.voice) pickVoice();
-    speechSynthesis.cancel();
-    var u = new SpeechSynthesisUtterance(text);
-    if (VO.voice) u.voice = VO.voice;
-    u.lang = 'zh-CN'; u.rate = 0.92; u.pitch = 1.4; u.volume = 1;
-    speechSynthesis.speak(u);
-  } catch (e) {}
+function stopSay() {
+  saySeq++;
+  stopTimer(); stopWatch();
+  try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) {}
 }
 if (window.speechSynthesis && window.speechSynthesis.onvoiceschanged !== undefined) {
   try { window.speechSynthesis.onvoiceschanged = pickVoice; } catch (e) {}
@@ -120,6 +206,6 @@ if (window.speechSynthesis && window.speechSynthesis.onvoiceschanged !== undefin
 window.CYS = {
   S: S, save: save, blank: blank,
   learnedCount: learnedCount, markLearned: markLearned,
-  play: play, say: say, actx: actx, voiceInit: voiceInit
+  play: play, say: say, stopSay: stopSay, actx: actx, voiceInit: voiceInit
 };
 })();

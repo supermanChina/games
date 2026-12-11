@@ -411,7 +411,7 @@ function stopTimer() { if (G && G.timer) { clearInterval(G.timer); G.timer = nul
 
 /* ---------------- 收龙、结算 ---------------- */
 function endRound(why) {
-  stopTimer();
+  stopTimer(); SV.stopSay();
   var linked = G.linked, need = G.need, done = linked >= need;
   var over = Math.max(0, linked - need);
   var bonus = (done ? 6 : 0) + Math.min(over, 12) * 2 + (G.helps === 0 && linked >= 3 ? 5 : 0);
@@ -552,7 +552,7 @@ function openDlg(title, sub, body, block) {
   if (x) x.addEventListener('click', function () { closeDlg(); if (G && G.alive) resumePlay(); });
   d.scrollTop = 0;
 }
-function closeDlg() { $('overlay').classList.remove('on'); $('dialog').innerHTML = ''; }
+function closeDlg() { SV.stopSay(); $('overlay').classList.remove('on'); $('dialog').innerHTML = ''; }
 
 function showRules() {
   openDlg('📜 成语接龙规则', '一分钟就能看会', '<ol class="rules">'
@@ -732,7 +732,7 @@ bind('btnSound', function () {
   S.sound = !S.sound; SV.save();
   var b = $('btnSound'); b.textContent = S.sound ? '🔊' : '🔇';
   b.classList.toggle('off', !S.sound);
-  if (S.sound) SV.play('tap');
+  if (S.sound) SV.play('tap'); else SV.stopSay();
 });
 if (!S.sound) { $('btnSound').textContent = '🔇'; $('btnSound').classList.add('off'); }
 
