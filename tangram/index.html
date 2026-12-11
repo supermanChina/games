@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="七巧板小舞台" />
+<title>七巧板小舞台 · 儿童趣味七巧板</title>
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<div class="bg-deco" aria-hidden="true"><i>🧩</i><i>🔺</i><i>⭐</i><i>🌈</i><i>🔷</i><i>🏆</i></div>
+
+<!-- ==================== 顶栏 ==================== -->
+<header class="topbar">
+  <button class="brand" id="btnHome" title="回到选图">🧩 七巧板<b>小舞台</b></button>
+  <div class="topbar-right">
+    <span class="chip" title="累计通关">🏆 <b id="valDone">0</b></span>
+    <span class="chip" title="独立拼图勋章">🎖️ <b id="valMedal">0</b></span>
+    <span class="chip" title="智慧星星">🪙 <b id="valCoins">0</b></span>
+    <button class="btn-lobby" id="btnLobby" title="返回小游戏汇总页">🕹️<span class="bl-txt">游戏乐园</span></button>
+    <button class="iconbtn" id="btnSound" title="声音开关">🔊</button>
+  </div>
+</header>
+
+<main class="stage" id="stage">
+
+  <!-- ========== 首页 / 选图 ========== -->
+  <section class="screen is-active" id="scHome">
+    <div class="home-title">
+      <span class="tt-emoji">🧩 ✨</span>
+      <h1>七巧板<span>小舞台</span></h1>
+      <p class="tt-sub">七块板 · 转一转、翻个面、拖到位，拼出各种图形</p>
+    </div>
+
+    <div class="mode-row" id="modeRow">
+      <button class="skin on" data-mode="puz"><span class="sk-ico">🎯</span>照图拼一拼<span class="sk-tag">照着虚线放七块板</span></button>
+      <button class="skin" data-mode="free"><span class="sk-ico">🎨</span>自己创一创<span class="sk-tag">七块板拼你的作品</span></button>
+    </div>
+
+    <div class="sec-label" id="lvLabel">挑一张图开始</div>
+    <div class="lv-cards" id="lvCards"></div>
+
+    <div class="free-box" id="freeBox" hidden>
+      <p class="home-note" id="freeNote"></p>
+      <div class="act-row wide">
+        <button class="btn btn-primary" id="btnFreeGo">🎨 开始自由拼</button>
+        <button class="btn btn-sm" id="btnGallery">🖼️ 我的作品墙</button>
+      </div>
+    </div>
+
+    <p class="home-note" id="homeNote"></p>
+  </section>
+
+  <!-- ========== 对局屏 ========== -->
+  <section class="screen" id="scPlay">
+    <div class="board-col">
+      <div class="tray-label">📦 板盒（点一下，板就跳到拼区里）</div>
+      <div class="tray" id="tray"></div>
+
+      <div class="board-frame">
+        <svg id="mat" viewBox="0 0 400 400" preserveAspectRatio="xMidYMid meet" aria-label="七巧板拼板区">
+          <g id="gFig"></g>
+          <g id="gPieces"></g>
+        </svg>
+      </div>
+
+      <div class="ctl-row">
+        <button class="btn btn-sm btn-blue" id="btnRotL">⟲ 左转</button>
+        <button class="btn btn-sm btn-blue" id="btnRotR">⟳ 右转</button>
+        <button class="btn btn-sm btn-gold" id="btnFlip">🔄 翻面</button>
+        <button class="btn btn-sm" id="btnHome2">📦 放回盒里</button>
+      </div>
+      <div class="nudge-row">
+        <button class="nbtn" data-n="l" title="向左挪一点">◀</button>
+        <button class="nbtn" data-n="u" title="向上挪一点">▲</button>
+        <button class="nbtn" data-n="d" title="向下挪一点">▼</button>
+        <button class="nbtn" data-n="r" title="向右挪一点">▶</button>
+        <span class="ndot" id="ndot">先点一块板，再用这里一点点挪，也可以直接拖动</span>
+      </div>
+
+      <div class="bubble" id="bubble" aria-live="polite"></div>
+    </div>
+
+    <div class="panel">
+      <div class="card status-row">
+        <div class="face" id="face">🧒</div>
+        <div class="status-info">
+          <div class="status-name" id="statusName">开始拼图啦！</div>
+          <div class="status-sub" id="statusSub">七巧板</div>
+          <div class="meters">
+            <span>⏱️ <b id="valTime">00:00</b></span>
+            <span>👣 放板 <b id="valStep">0</b></span>
+            <span>💡 求助 <b id="valHelp">0</b></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h4>🧩 进度</h4>
+        <div class="status-sub" style="margin:0" id="progLabel">七块板都回到图里</div>
+        <div class="bar"><i id="progBar"></i></div>
+        <div class="mini" id="mini"></div>
+        <div class="focus-wrap">
+          <div class="status-sub" style="margin:6px 0 0">🎖️ 独立思考能量（求助会消耗它）</div>
+          <div class="focus-bar"><i id="focusFill"></i></div>
+          <div class="focus-label"><span>全靠助手</span><span>独立小达人</span></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h4>🆘 求助（别太依赖哦）</h4>
+        <div class="help-btns">
+          <button class="btn btn-blue btn-sm" id="btnThink">🤔 我再想想（免费口诀）</button>
+          <button class="btn btn-teal btn-sm" id="btnTip">🔍 教我认一块（讲方法）<span class="cd" id="cdTip" hidden>0</span></button>
+          <button class="btn btn-gold btn-sm" id="btnShow">👀 帮我放一块<span class="cd" id="cdShow" hidden>0</span></button>
+        </div>
+        <div class="help-note" id="helpNote"></div>
+      </div>
+
+      <div class="card">
+        <h4>🎮 菜单</h4>
+        <div class="act-row">
+          <button class="btn btn-sm" id="btnSeam">👁️ 拼法线：开着</button>
+          <button class="btn btn-sm" id="btnReset">🧹 全部回盒</button>
+          <button class="btn btn-sm" id="btnRules">📖 玩法</button>
+          <button class="btn btn-sm" id="btnBack">🏠 选图</button>
+          <button class="btn btn-sm" id="btnWorks" hidden>✨ 我拼好了</button>
+          <button class="btn btn-sm" id="btnNext">➡️ 下一张</button>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="overlay" id="overlay"><div class="dialog" id="dialog"></div></div>
+<div class="rain" id="rain" aria-hidden="true"></div>
+
+<script src="js/save.js"></script>
+<script src="js/geo.js"></script>
+<script src="js/levels.js"></script>
+<script src="js/ui.js"></script>
+</body>
+</html>
