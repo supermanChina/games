@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="迷宫探险" />
+<title>迷宫探险小达人 · 儿童走迷宫闯关</title>
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<div class="bg-deco" aria-hidden="true"><i>🌲</i><i>🗺️</i><i>🏰</i><i>💎</i><i>🧭</i><i>🏕️</i></div>
+
+<!-- ==================== 顶栏 ==================== -->
+<header class="topbar">
+  <button class="brand" id="btnHome" title="回到首页">🧭 迷宫探险<b>小达人</b></button>
+  <div class="topbar-right">
+    <span class="chip" title="成功走出迷宫的次数">🏆 <b id="valWins">0</b></span>
+    <span class="chip" title="零求助勋章">🎖️ <b id="valMedal">0</b></span>
+    <span class="chip" title="捡到的宝贝">💎 <b id="valGem">0</b></span>
+    <button class="btn-lobby" id="btnLobby" title="返回小游戏汇总页">🕹️<span class="bl-txt">游戏乐园</span></button>
+    <button class="iconbtn" id="btnSound" title="声音开关">🔊</button>
+  </div>
+</header>
+
+<main class="stage" id="stage">
+
+  <!-- ========== 首页 / 选图 ========== -->
+  <section class="screen is-active" id="scHome">
+    <div class="home-title">
+      <span class="tt-emoji">🧭 ✨</span>
+      <h1>迷宫探险<span>小达人</span></h1>
+      <p class="tt-sub">走进去、找得出来 · 越走越会认方向</p>
+    </div>
+
+    <div class="sec-label">① 想去哪里探险</div>
+    <div class="lv-cards" id="themeCards"></div>
+
+    <div class="sec-label">② 要多大的一张图</div>
+    <div class="size-row" id="sizeRow"></div>
+
+    <div class="sec-label">🗓️ 今天这一张（小朋友拿到的图都一样）</div>
+    <button class="daily-card" id="btnDaily">
+      <span class="dl-ico">🗺️</span>
+      <span class="dl-t"><b>每日一迷</b><span id="dailySub">今天的迷宫还没走，来试试</span></span>
+      <span class="dl-flag" id="dailyFlag">出发</span>
+    </button>
+
+    <div class="sec-label">🧍 换个小探险家（多走几张就能解锁）</div>
+    <div class="skin-row" id="heroRow"></div>
+
+    <div class="act-row wide">
+      <button class="btn btn-primary" id="btnGo">▶ 开始探险</button>
+      <button class="btn btn-sm" id="btnRulesHome">📖 怎么玩</button>
+    </div>
+
+    <p class="home-note" id="homeNote"></p>
+  </section>
+
+  <!-- ========== 对局屏 ========== -->
+  <section class="screen" id="scPlay">
+    <div class="play-col">
+      <div class="play-head">
+        <span class="ph-name" id="phName">绿野森林 · 小小迷宫</span>
+        <span class="ph-par">参考 <b id="phBest">—</b> 步</span>
+      </div>
+      <div class="board-tip" id="boardTip">先捡齐路上的宝贝，出口的锁才会开</div>
+      <div class="board-frame">
+        <div class="board" id="board"></div>
+      </div>
+      <div class="bubble" id="bubble" aria-live="polite"></div>
+
+      <!-- 方向键盘（也可以滑动屏幕或在迷宫里点相邻的格子） -->
+      <div class="pad-wrap">
+        <button class="pad pad-up"    data-dir="n" aria-label="向上走">▲</button>
+        <button class="pad pad-left"  data-dir="w" aria-label="向左走">◀</button>
+        <button class="pad pad-mid"   id="btnUndoPad"  aria-label="退回上一格">↩</button>
+        <button class="pad pad-right" data-dir="e" aria-label="向右走">▶</button>
+        <button class="pad pad-down"  data-dir="s" aria-label="向下走">▼</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="card status-row">
+        <div class="face" id="face">🧒</div>
+        <div class="status-info">
+          <div class="status-name" id="statusName">出发！</div>
+          <div class="status-sub" id="statusSub">迷宫探险小达人</div>
+          <div class="meters">
+            <span>⏱️ <b id="valTime">00:00</b></span>
+            <span>👟 走了 <b id="valStep">0</b></span>
+            <span>🧩 走过 <b id="valSeen">0</b></span>
+            <span>💡 求助 <b id="valHelp">0</b></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h4>🎯 探险进度</h4>
+        <div class="status-sub" style="margin:0" id="progLabel">宝贝 0 / 3 · 出口还没找到</div>
+        <div class="bar"><i id="progBar"></i></div>
+        <div class="gem-dots" id="gemDots"></div>
+        <div class="focus-wrap">
+          <div class="status-sub" style="margin:6px 0 0">🎖️ 独立思考能量（求助会消耗它）</div>
+          <div class="focus-bar"><i id="focusFill"></i></div>
+          <div class="focus-label"><span>全靠助手</span><span>独立小达人</span></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h4>🆘 求助（别太依赖哦）</h4>
+        <div class="help-btns">
+          <button class="btn btn-blue btn-sm" id="btnThink">🤔 再想想（免费）</button>
+          <button class="btn btn-teal btn-sm" id="btnDir">👉 指个方向<span class="cd" id="cdDir" hidden>0</span></button>
+          <button class="btn btn-gold btn-sm" id="btnView">🔦 照亮一段路<span class="cd" id="cdView" hidden>0</span></button>
+        </div>
+        <div class="help-note" id="helpNote"></div>
+      </div>
+
+      <div class="card">
+        <h4>🎮 菜单</h4>
+        <div class="act-row">
+          <button class="btn btn-sm" id="btnUndo">↩ 退上一格</button>
+          <button class="btn btn-sm" id="btnNew">🔄 换一张图</button>
+          <button class="btn btn-sm" id="btnReplay">🎯 再来一次</button>
+          <button class="btn btn-sm" id="btnVoice">🗣️ 语音：开着</button>
+          <button class="btn btn-sm" id="btnRules">📖 玩法</button>
+          <button class="btn btn-sm" id="btnBack">🏠 首页</button>
+        </div>
+        <label class="map-toggle" style="margin-top:9px">
+          <input type="checkbox" id="ckTrail" checked />
+          显示走过的足迹（关掉更难，也更练方向感）
+        </label>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="overlay" id="overlay"><div class="dialog" id="dialog"></div></div>
+<div class="rain" id="rain" aria-hidden="true"></div>
+
+<script src="js/save.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/data.js"></script>
+<script src="js/ui.js"></script>
+</body>
+</html>
