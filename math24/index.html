@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="趣味24点" />
+<title>趣味 24 点小达人 · 儿童口算闯关</title>
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<div class="bg-deco" aria-hidden="true"><i>➕</i><i>➖</i><i>✖️</i><i>➗</i><i>🔢</i><i>🧮</i></div>
+
+<!-- ==================== 顶栏 ==================== -->
+<header class="topbar">
+  <button class="brand" id="btnHome" title="回到首页">🧮 趣味 24 点<b>小达人</b></button>
+  <div class="topbar-right">
+    <span class="chip" title="算对 24 的题数">🏆 <b id="valWins">0</b></span>
+    <span class="chip" title="零求助勋章">🎖️ <b id="valMedal">0</b></span>
+    <span class="chip" title="连续零求助">🔥 <b id="valStreak">0</b></span>
+    <button class="btn-lobby" id="btnLobby" title="返回小游戏汇总页">🕹️<span class="bl-txt">游戏乐园</span></button>
+    <button class="iconbtn" id="btnSound" title="声音开关">🔊</button>
+  </div>
+</header>
+
+<main class="stage" id="stage">
+
+  <!-- ========== 首页 / 选难度 ========== -->
+  <section class="screen is-active" id="scHome">
+    <div class="home-title">
+      <span class="tt-emoji">🧮 ✨</span>
+      <h1>趣味 <span>24</span> 点</h1>
+      <p class="tt-sub">四张牌 · 加加减减乘除 · 凑成 24 就赢</p>
+    </div>
+
+    <div class="sec-label">① 选个难度</div>
+    <div class="lv-cards" id="levelCards"></div>
+
+    <div class="sec-label">② 换套卡面（只是好看，不影响怎么算）</div>
+    <div class="size-row" id="skinRow"></div>
+
+    <div class="sec-label">🗓️ 今天这道题（所有小朋友拿到的一样）</div>
+    <button class="daily-card" id="btnDaily">
+      <span class="dl-ico">📅</span>
+      <span class="dl-t"><b>每日一题</b><span id="dailySub">今天这道还没算，来试试</span></span>
+      <span class="dl-flag" id="dailyFlag">开算</span>
+    </button>
+
+    <div class="sec-label">🧍 换个小老师（多算几题就能解锁）</div>
+    <div class="skin-row" id="faceRow"></div>
+
+    <div class="act-row wide">
+      <button class="btn btn-primary" id="btnGo">▶ 开始算</button>
+      <button class="btn btn-sm" id="btnRulesHome">📖 怎么玩</button>
+    </div>
+
+    <p class="home-note" id="homeNote"></p>
+  </section>
+
+  <!-- ========== 对局屏 ========== -->
+  <section class="screen" id="scPlay">
+    <div class="play-col">
+      <div class="play-head">
+        <span class="ph-name" id="phName">萌芽班</span>
+        <span class="ph-par">目标 <b>24</b></span>
+      </div>
+      <div class="board-tip" id="boardTip">点两张牌，再点一个算法，把它们合成一张</div>
+
+      <div class="board-frame">
+        <div class="hand" id="hand"></div>
+        <div class="pickline" id="pickline">先点一张牌</div>
+        <div class="opbar">
+          <button class="op plus" data-op="+" aria-label="加">＋</button>
+          <button class="op minus" data-op="-" aria-label="减">－</button>
+          <button class="op mul" data-op="*" aria-label="乘">×</button>
+          <button class="op div" data-op="/" aria-label="除">÷</button>
+        </div>
+      </div>
+      <div class="bubble" id="bubble" aria-live="polite"></div>
+    </div>
+
+    <div class="panel">
+      <div class="card status-row">
+        <div class="face" id="face">🧒</div>
+        <div class="status-info">
+          <div class="status-name" id="statusName">开始啦！</div>
+          <div class="status-sub" id="statusSub">趣味 24 点</div>
+          <div class="meters">
+            <span>⏱️ <b id="valTime">00:00</b></span>
+            <span>🔀 合成 <b id="valMerge">0</b></span>
+            <span>🃏 剩 <b id="valLeft">4</b></span>
+            <span>💡 求助 <b id="valHelp">0</b></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h4>🎯 进度</h4>
+        <div class="status-sub" style="margin:0" id="progLabel">还有 4 张牌，合成到 1 张</div>
+        <div class="bar"><i id="progBar"></i></div>
+        <div class="gem-dots" id="pileDots"></div>
+        <div class="focus-wrap">
+          <div class="status-sub" style="margin:6px 0 0">🎖️ 独立思考能量（求助会消耗它）</div>
+          <div class="focus-bar"><i id="focusFill"></i></div>
+          <div class="focus-label"><span>全靠助手</span><span>独立小达人</span></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h4>🆘 求助（别太依赖哦）</h4>
+        <div class="help-btns">
+          <button class="btn btn-blue btn-sm" id="btnThink">🤔 给个思路（免费）</button>
+          <button class="btn btn-teal btn-sm" id="btnStep">👉 教我一步<span class="cd" id="cdStep" hidden>0</span></button>
+          <button class="btn btn-gold btn-sm" id="btnFull">🔍 看整题<span class="cd" id="cdFull" hidden>0</span></button>
+        </div>
+        <div class="help-note" id="helpNote"></div>
+      </div>
+
+      <div class="card">
+        <h4>🎮 菜单</h4>
+        <div class="act-row">
+          <button class="btn btn-sm" id="btnUndo">↩ 退一步</button>
+          <button class="btn btn-sm" id="btnNew">🔄 换一题</button>
+          <button class="btn btn-sm" id="btnReplay">🎯 再来一次</button>
+          <button class="btn btn-sm" id="btnVoice">🗣️ 语音：开着</button>
+          <button class="btn btn-sm" id="btnRules">📖 玩法</button>
+          <button class="btn btn-sm" id="btnBack">🏠 首页</button>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="overlay" id="overlay"><div class="dialog" id="dialog"></div></div>
+<div class="rain" id="rain" aria-hidden="true"></div>
+
+<script src="js/save.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/data.js"></script>
+<script src="js/ui.js"></script>
+</body>
+</html>
