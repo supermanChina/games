@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="科学探秘小达人" />
+<title>科学探秘小达人 · 教科版小学科学闯关</title>
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<div class="bg-deco" aria-hidden="true"><i>🔬</i><i>🌱</i><i>🧲</i><i>☀️</i><i>💧</i><i>🚀</i></div>
+
+<!-- ==================== 顶栏 ==================== -->
+<header class="topbar">
+  <button class="brand" id="btnHome" title="回到首页">🔬 科学探秘<b>小达人</b></button>
+  <div class="topbar-right">
+    <span class="chip" title="已解锁知识卡">📗 <b id="valLearned">0</b></span>
+    <span class="chip" title="智慧星星">🪙 <b id="valCoins">0</b></span>
+    <button class="btn-lobby" id="btnLobby" title="返回小游戏汇总页">🕹️<span class="bl-txt">游戏乐园</span></button>
+    <button class="iconbtn" id="btnSound" title="声音开关">🔊</button>
+  </div>
+</header>
+
+<main class="stage" id="stage">
+
+  <!-- ========== 首页 / 定目标 / 选世界 ========== -->
+  <section class="screen is-active" id="scHome">
+    <div class="wrap">
+      <div class="home-title">
+        <span class="tt-emoji">🔬 🌱 🧲 ☀️</span>
+        <h1>科学探秘<span>小达人</span></h1>
+        <p class="tt-sub">选一选 · 判一判 · 排一排 · 分一分 —— 玩着玩着就懂“为什么” · 教科版 1~6 年级</p>
+      </div>
+
+      <div class="card">
+        <h4>🎯 先定个小目标</h4>
+        <div class="opt-row" id="rowTime">
+          <span class="opt-name">⏱️ 探险时间</span>
+        </div>
+        <div class="opt-row" id="rowWorlds">
+          <span class="opt-name">🗺️ 这一局去几个主题世界</span>
+        </div>
+        <p class="status-sub" style="margin:10px 0 0" id="goalTip"></p>
+      </div>
+
+      <div class="card">
+        <h4>🧭 挑一个（或几个）想去的主题世界</h4>
+        <div class="worlds" id="worlds"></div>
+        <p class="pick-count" id="pickCount"></p>
+      </div>
+
+      <button class="big-btn" id="btnStart">🚀 出发探险</button>
+      <button class="big-btn big-btn-learn" id="btnBook">📗 科学秘密本 · 先看知识卡</button>
+
+      <div class="card" style="margin-top:12px">
+        <h4>🏅 我的小档案</h4>
+        <div class="stat-row">
+          <div class="stat"><b id="stBest">0</b><span>单局最多星</span></div>
+          <div class="stat"><b id="stTotal">0</b><span>累计答对</span></div>
+          <div class="stat"><b id="stMedal">0</b><span>通关次数</span></div>
+          <div class="stat"><b id="stLearn">0</b><span>学过卡片</span></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h4>📖 怎么玩</h4>
+        <ol class="rules">
+          <li>每个主题世界有 5 道趣味题，玩法都不一样：<b>磁铁分一分、水的三态排一排、影子判一判……</b></li>
+          <li>题目里<b>没有“标准答案提示”</b>，凭你在课本和生活中的观察来选。</li>
+          <li>答对越多、越不求助，<b>连击</b>和星星就越多；答错<b>不扣分</b>，再试一次就好。</li>
+          <li>想不出来就求助：<b>我再想想（免费）→ 给个线索 → 帮我看一个</b>，能自己想出来最棒。</li>
+          <li>每答完一题都有“<b>为什么</b>”和一张知识卡；闯完全部进复盘，知识卡都收在<b>科学秘密本</b>里。</li>
+        </ol>
+      </div>
+
+      <p class="home-note" id="homeNote"></p>
+    </div>
+  </section>
+
+  <!-- ========== 科学秘密本 ========== -->
+  <section class="screen" id="scBook">
+    <div class="wrap">
+      <div class="learn-head">
+        <button class="btn btn-sm learn-back" id="bookBack">🏠 返回首页</button>
+        <span class="learn-title">📗 科学秘密本</span>
+        <span class="learn-count">已解锁 <b id="bookLearned">0</b> / <span id="bookTotal">0</span> 张</span>
+      </div>
+      <p class="learn-tip">这里按<b>主题世界</b>收好了每一张知识卡。点开看<b>科学原理</b>、<b>这题为什么</b>和<b>生活里的科学</b>，看过就打 ✓。课前先翻一翻，上课时你会发现老师讲的都认识！</p>
+      <div class="wfilter" id="wfilter"></div>
+      <div class="book-list" id="bookList"></div>
+    </div>
+  </section>
+
+  <!-- ========== 对局屏 ========== -->
+  <section class="screen" id="scPlay">
+    <div class="board-col">
+      <div class="w-head">
+        <span class="wh-icon" id="wIcon">🌱</span>
+        <div>
+          <div class="wh-name" id="wName">主题世界</div>
+          <div class="wh-sub" id="wSub"></div>
+        </div>
+        <div class="w-dots" id="wDots"></div>
+      </div>
+
+      <div class="qstage">
+        <div class="q-big" id="qBig">🔬</div>
+        <span class="q-kicker" id="kTag"></span>
+        <div class="q-text" id="qText"></div>
+        <div id="mech"></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="card status-row">
+        <div class="face" id="face">🧒</div>
+        <div class="status-info">
+          <div class="status-name" id="statusName">出发啦！</div>
+          <div class="status-sub" id="statusSub"></div>
+          <div class="meters">
+            <span id="mTime">⏱️ <b id="valTime">05:00</b></span>
+            <span>🎯 <b id="valProg">1/10</b></span>
+            <span>⭐ <b id="valStars">0</b></span>
+            <span>💡 求助 <b id="valHelp">0</b></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h4>🧩 离目标还有多远</h4>
+        <div class="status-sub" style="margin:0" id="progLabel"></div>
+        <div class="bar"><i id="progBar"></i></div>
+        <div class="focus-wrap">
+          <div class="status-sub" style="margin:6px 0 0">🔋 独立思考能量（求助会消耗它）</div>
+          <div class="focus-bar"><i id="focusFill"></i></div>
+          <div class="focus-label"><span>全靠助手</span><span>独立小科学家</span></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h4>🆘 想不出来？逐级求助</h4>
+        <div class="help-btns">
+          <button class="btn btn-blue btn-sm" id="btnThink">🤔 我再想想（免费）</button>
+          <button class="btn btn-teal btn-sm" id="btnTip">🔍 给个线索（1 星）<span class="cd" id="cdTip" hidden>0</span></button>
+          <button class="btn btn-gold btn-sm" id="btnShow">👀 帮我看一个（2 星）<span class="cd" id="cdShow" hidden>0</span></button>
+        </div>
+        <div class="help-note" id="helpNote"></div>
+      </div>
+
+      <div class="card">
+        <h4>🎮 菜单</h4>
+        <div class="act-row">
+          <button class="btn btn-sm" id="btnRules">📖 玩法</button>
+          <button class="btn btn-sm" id="btnStop">🏁 先结束</button>
+          <button class="btn btn-sm" id="btnBack">🏠 首页</button>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="overlay" id="overlay"><div class="dialog" id="dialog"></div></div>
+<div class="rain" id="rain" aria-hidden="true"></div>
+
+<script src="js/save.js"></script>
+<script src="js/data.js"></script>
+<script src="js/ui.js"></script>
+</body>
+</html>
