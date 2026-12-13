@@ -384,7 +384,7 @@ h1,h2,h3{margin:0; letter-spacing:.5px}
 /* =========================================================
    速算小达人 · 全部逻辑（单文件，无外链）
    面向小学二年级：100 以内加减（等式/不等式，按数字个数分两个数 / 三个数 / 四个数）
-   + 九九乘法口诀表乘除法（不带余数）。
+   + 九九乘法、九九除法（表内乘除，除法不带余数）。
    ========================================================= */
 (function () {
 'use strict';
@@ -451,7 +451,8 @@ var TYPES = [
   { key:'ai2',   label:'加减 · 不等式', sub:'两个数比大小', group:'ineq', example:'34 ＋ 18 ○ 60' },
   { key:'ai3',   label:'加减 · 不等式', sub:'三个数混合加减比大小', group:'ineq', example:'20 ＋ 15 − 8 ○ 30' },
   { key:'ai4',   label:'加减 · 不等式', sub:'四个数混合加减比大小', group:'ineq', example:'12 ＋ 25 − 18 ＋ 7 ○ 30' },
-  { key:'md',    label:'乘除 · 口诀', sub:'九九表，不带余数', group:'eq',  example:'7 × 8 ＝ □ 56 ÷ 8 ＝ □' }
+  { key:'mul',   label:'九九乘法', sub:'表内乘，九九口诀', group:'eq',  example:'7 × 8 ＝ □' },
+  { key:'div',   label:'九九除法', sub:'表内除，不带余数', group:'eq',  example:'56 ÷ 8 ＝ □' }
 ];
 var sel = {}; TYPES.forEach(function (t) { sel[t.key] = true; }); // 默认全选
 
@@ -497,10 +498,13 @@ function makeAddSubExpr(n) {
   return { text: items.join(' '), value: val };
 }
 
-/* 乘 / 除（基于九九乘法口诀表，除不带余数） */
-function makeMulDiv() {
-  var isMul = Math.random() < 0.5;
-  if (isMul) { var a = ri(2, 9), b = ri(2, 9); return { text: a + ' × ' + b, value: a * b }; }
+/* 九九乘法（表内乘） */
+function makeMul() {
+  var a = ri(2, 9), b = ri(2, 9);
+  return { text: a + ' × ' + b, value: a * b };
+}
+/* 九九除法（表内除，不带余数）：由乘法算式反推 */
+function makeDiv() {
   var x = ri(2, 9), y = ri(2, 9), p = x * y;
   return { text: p + ' ÷ ' + x, value: y };
 }
@@ -509,14 +513,15 @@ function makeMulDiv() {
    eq:   answer = number
    ineq: answer = 'gt' | 'lt' | 'eq' （左 ○ 右） */
 var TAG = { ae2:'加减 · 两个数', ae3:'加减 · 三个数', ae4:'加减 · 四个数',
-  ai2:'比大小 · 两个数', ai3:'比大小 · 三个数', ai4:'比大小 · 四个数', md:'口诀 · 乘除法' };
+  ai2:'比大小 · 两个数', ai3:'比大小 · 三个数', ai4:'比大小 · 四个数',
+  mul:'九九乘法', div:'九九除法' };
 /* 每个题型固定参与运算的数字个数（三个数/四个数已拆成两个独立题型） */
 var NUMCNT = { ae2:2, ae3:3, ae4:4, ai2:2, ai3:3, ai4:4 };
 function makeQuestion() {
   var active = TYPES.filter(function (t) { return sel[t.key]; });
   if (!active.length) active = [TYPES[0]];
   var tp = pick(active), t = tp.key;
-  if (t === 'md') { var m = makeMulDiv(); return { group:'eq', leftText:m.text, answer:m.value, tagName:TAG.md, kindKey:'md' }; }
+  if (t === 'mul' || t === 'div') { var m = t === 'mul' ? makeMul() : makeDiv(); return { group:'eq', leftText:m.text, answer:m.value, tagName:TAG[t], kindKey:t }; }
   var left = makeAddSubExpr(NUMCNT[t] || 2);
   if (tp.group === 'eq') {
     return { group:'eq', leftText:left.text, answer:left.value, tagName:TAG[t], kindKey:t };
@@ -649,7 +654,7 @@ function renderQuestion() {
   var q = G.q;
   var tag = $('qTag');
   tag.textContent = q.tagName;
-  tag.className = 'q-tag' + (q.group === 'ineq' ? ' ineq' : (q.kindKey === 'md' ? ' mul' : ''));
+  tag.className = 'q-tag' + (q.group === 'ineq' ? ' ineq' : (q.kindKey === 'mul' || q.kindKey === 'div' ? ' mul' : ''));
   var html = '';
   if (q.group === 'eq') {
     html = '<span class="expr">' + q.leftText + ' <span class="op">＝</span> ' +
