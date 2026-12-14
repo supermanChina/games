@@ -160,6 +160,10 @@ h1,h2,h3{margin:0; letter-spacing:.5px}
 #scPlay{align-items:center; justify-content:flex-start; gap:16px; padding:8px 14px 22px}
 @media (min-width:900px){ #scPlay{flex-direction:row; align-items:flex-start; justify-content:center} }
 
+/* 主游戏栏：棋盘 + 下方“小工具”，方便单手逐操作 */
+.left-col{display:flex; flex-direction:column; gap:12px; align-items:stretch; flex:0 0 auto}
+.left-col .card{width:100%; max-width:600px}
+
 .board-wrap{position:relative; flex:0 0 auto; width:min(94vw, 58vh, 600px);
   max-width:600px}
 /* iOS：vh 按“地址栏隐藏”的大视口算，棋盘会顶到屏幕外。用 svh（小视口，
@@ -364,12 +368,24 @@ canvas{display:block; position:absolute; top:0; left:0; width:100%; height:100%;
 
   <!-- ========== 对局屏 ========== -->
   <section class="screen" id="scPlay">
-    <div class="board-wrap">
-      <div class="board-frame">
-        <canvas id="board"></canvas>
-        <div class="think" id="think" hidden>🤖 想一想<span class="dots"><i>.</i><i>.</i><i>.</i></span></div>
+    <div class="left-col">
+      <div class="board-wrap">
+        <div class="board-frame">
+          <canvas id="board"></canvas>
+          <div class="think" id="think" hidden>🤖 想一想<span class="dots"><i>.</i><i>.</i><i>.</i></span></div>
+        </div>
+        <div class="bubble" id="bubble" aria-live="polite"></div>
       </div>
-      <div class="bubble" id="bubble" aria-live="polite"></div>
+
+      <div class="card">
+        <h4>🎮 小工具</h4>
+        <div class="act-row">
+          <button class="btn btn-gold btn-sm" id="btnHint">💡 提示</button>
+          <button class="btn btn-sm" id="btnUndo">↩️ 悔棋 <span class="badge" id="valUndo">3</span></button>
+          <button class="btn btn-sm" id="btnRestart">🔄 重开</button>
+          <button class="btn btn-sm" id="btnRules">📖 规则</button>
+        </div>
+      </div>
     </div>
 
     <div class="panel">
@@ -388,16 +404,6 @@ canvas{display:block; position:absolute; top:0; left:0; width:100%; height:100%;
           <button class="btn" data-diff="low">🐣 新手</button>
           <button class="btn" data-diff="mid">🐯 练习</button>
           <button class="btn" data-diff="hard">🦁 挑战</button>
-        </div>
-      </div>
-
-      <div class="card">
-        <h4>🎮 小工具</h4>
-        <div class="act-row">
-          <button class="btn btn-gold btn-sm" id="btnHint">💡 提示</button>
-          <button class="btn btn-sm" id="btnUndo">↩️ 悔棋 <span class="badge" id="valUndo">3</span></button>
-          <button class="btn btn-sm" id="btnRestart">🔄 重开</button>
-          <button class="btn btn-sm" id="btnRules">📖 规则</button>
         </div>
       </div>
 
