@@ -270,6 +270,10 @@ h1,h2,h3,h4{margin:0; letter-spacing:.5px}
 .cd{display:inline-block; min-width:20px; font-size:11px; background:var(--line); color:#fff;
   border-radius:999px; padding:1px 6px; font-weight:800}
 .act-row{display:grid; grid-template-columns:1fr 1fr; gap:8px}
+/* 移到主游戏栏下方的菜单卡片 */
+.menu-card{margin-top:10px}
+.menu-card .act-row{grid-template-columns:repeat(3,1fr); gap:8px}
+@media (max-width:560px){ .menu-card .act-row{grid-template-columns:1fr 1fr} }
 
 /* 台词气泡 */
 .bubble{position:sticky; bottom:6px; margin-top:2px; text-align:center;
