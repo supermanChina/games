@@ -151,8 +151,10 @@ function renderChain(fresh) {
       box.appendChild(l);
     }
   }
-  /* 一行接满会自动换行，所以这里纵向滚到最新一节，别往右边滚 */
-  box.scrollTop = box.scrollHeight + 400;
+  /* 整条龙完整展示在页面里，接上新条时把最新一节轻轻滚到视野内（block:'nearest' 不会猛跳） */
+  if (fresh && box.lastElementChild && box.lastElementChild.scrollIntoView) {
+    box.lastElementChild.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }
 }
 function logIndexOf(e, pos) {
   // 复盘按整局顺序编号，换龙头后也连着数

@@ -164,15 +164,15 @@ h1,h2,h3,h4{margin:0; letter-spacing:.5px}
 #scPlay.is-active{display:block; padding-bottom:14px}
 .board-col{display:flex; flex-direction:column; gap:8px; margin-bottom:10px}
 
-/* 长龙 */
+/* 长龙：整条龙完整展示，不裁剪、不内部滚动，避免前面接好的成语"消失" */
 .chain-wrap{position:relative; flex:0 0 auto; background:var(--paper);
   border:3px solid var(--line); border-radius:var(--r-lg); box-shadow:var(--shadow-sm);
-  padding:8px 10px; min-height:88px; max-height:38vh; overflow:hidden;
+  padding:8px 10px; min-height:88px; overflow:hidden;
   display:flex; flex-direction:column}
 .chain-head{display:flex; align-items:center; gap:8px; font-size:13px; font-weight:800; color:var(--ink-soft)}
 .chain-head b{color:var(--brand); font-size:15px}
 .chain-head .spacer{margin-left:auto}
-.chain{flex:1 1 auto; overflow-x:hidden; overflow-y:auto; -webkit-overflow-scrolling:touch;
+.chain{flex:0 1 auto; overflow:visible;
   display:flex; flex-wrap:wrap; align-items:center; align-content:flex-start; gap:12px 6px; padding:10px 2px 8px}
 .tile{flex:0 0 auto; min-width:78px; padding:7px 9px 6px; border-radius:var(--r-md);
   border:3px solid var(--line); background:#fff4d8; text-align:center;
@@ -274,11 +274,13 @@ h1,h2,h3,h4{margin:0; letter-spacing:.5px}
 /* 桌面：长龙+面板双列，撑满视口高度、各自内部滚动 */
 @media (min-width:880px){
   #scPlay.is-active{display:flex; flex-direction:row; align-items:stretch; gap:14px}
-  .board-col{flex:1 1 auto; min-height:0; margin-bottom:0}
+  /* 左栏整体滚动：长龙不再裁高度，长了就和下方卡片一起往上撑，由这一栏统一滚 */
+  .board-col{flex:1 1 auto; min-height:0; margin-bottom:0; overflow-y:auto; -webkit-overflow-scrolling:touch}
   .panel{flex:0 0 322px; overflow-y:auto}
   .chain-wrap{min-height:150px}
-  .cands{flex:1 1 auto; min-height:0; overflow-y:auto; -webkit-overflow-scrolling:touch;
-    grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+  .cands{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+  /* 移到主游戏栏下方的菜单：固定底部，不被会滚动的卡片挤压 */
+  .board-col .menu-card{flex:0 0 auto; margin-top:2px}
 }
 
 /* ---------------- 弹层 ---------------- */
