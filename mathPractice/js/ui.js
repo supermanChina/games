@@ -118,12 +118,16 @@ function renderGrades() {
   for (var i = 0; i < D.GRADES.length; i++) {
     (function (g) {
       var doneN = 0;
-      for (var u = 0; u < g.units.length; u++) for (var l = 1; l <= 3; l++) if (S.unitDone[g.units[u].id + '-' + l]) doneN++;
+      for (var u = 0; u < g.units.length; u++) {
+        var uid = g.units[u].id, hit = 0;
+        for (var l = 0; l <= 3; l++) if (S.unitDone[uid + '-' + l]) { hit = 1; break; }
+        if (hit) doneN++;
+      }
       var b = document.createElement('button');
       b.className = 'gchip' + (goalGrade === g.id ? ' on' : '');
       b.innerHTML = '<span class="gc-icon">' + g.icon + '</span>'
         + '<span class="gc-name">' + esc(g.name) + '</span>'
-        + '<span class="gc-sub">' + g.units.length + ' 单元 · 已闯 ' + doneN + '/15</span>';
+        + '<span class="gc-sub">' + g.units.length + ' 单元 · 已闯 ' + doneN + '/' + g.units.length + '</span>';
       b.addEventListener('click', function () {
         SV.play('tap');
         goalGrade = g.id; picked = {}; pickedN = 0;
@@ -209,6 +213,9 @@ function buildQueue() {
   return q;
 }
 
+/* 已答完的题数：G.i 是当前题下标，locked 表示当前题刚答完（点拨态） */
+function answered() { return G.locked ? Math.min(G.i + 1, G.need) : G.i; }
+
 /* ---------------- 渲染：数值面板 + 单元进度 ---------------- */
 function renderMeters() {
   $('valTime').textContent = fmt(G.remain);
@@ -219,12 +226,13 @@ function renderMeters() {
   $('valLv').textContent = LVICON[G.lv] ? LVICON[G.lv] : '🎲';
   $('face').textContent = G.helps === 0 ? '🦸' : (G.focus > 55 ? '🤓' : (G.focus > 25 ? '🙂' : '😅'));
 
-  var pct = Math.min(100, Math.round(G.i / G.need * 100));
+  var done = answered();
+  var pct = Math.min(100, Math.round(done / G.need * 100));
   $('progBar').style.width = pct + '%';
-  $('progBar').parentNode.classList.toggle('overs', G.i >= G.need);
+  $('progBar').parentNode.classList.toggle('overs', done >= G.need);
   $('progLabel').innerHTML = G.medalDone
     ? '全部闯完 🎉 正在冲更多星星！'
-    : '还剩 <b>' + (G.need - G.i) + '</b> 道题，剩下 ' + fmt(G.remain) + '。';
+    : '还剩 <b>' + (G.need - done) + '</b> 道题，剩下 ' + fmt(G.remain) + '。';
   $('focusFill').style.width = Math.max(0, Math.min(100, G.focus)) + '%';
 
   $('statusName').textContent = G.medalDone ? '数学达人冲刺！' : '练习进行中';
@@ -383,7 +391,7 @@ function drawSortPool() {
       var b = document.createElement('button');
       b.className = 'tok' + (isPlaced ? ' placed' : '');
       b.innerHTML = '<span class="tok-e">' + (it.e || '🔢') + '</span>' + esc(it.t);
-      if (isPlaced) { b.style.pointerEvents = 'none'; }
+      if (isPlaced) { b.style.pointerEvents = 'none'; b.setAttribute('aria-hidden', 'true'); b.setAttribute('tabindex', '-1'); }
       else b.addEventListener('click', function () { onSortPick(it, idx, b); });
       box.appendChild(b);
     })(st.pool[i], i);
@@ -967,7 +975,7 @@ bind('btnRules', showRules);
 bind('btnStop', function () {
   if (!G || !G.alive) { toHome(); return; }
   pauseTimer();
-  openDlg('🏁 现在就结束这一局？', '还剩 ' + fmt(G.remain) + '，已做 ' + G.i + ' 题',
+  openDlg('🏁 现在就结束这一局？', '还剩 ' + fmt(G.remain) + '，已做 ' + answered() + ' 题',
     '<div class="dlg-btns"><button class="btn btn-brand" id="okStop">看复盘</button>'
     + '<button class="btn btn-green" id="noStop">再练一会儿</button></div>', false);
   $('okStop').addEventListener('click', function () { closeDlg(); endRound('manual'); });
