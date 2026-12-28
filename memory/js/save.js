@@ -9,6 +9,7 @@ var KEY = 'mm.save.v1';
 function blank() {
   return {
     v: 1, coins: 0, theme: 'animal', size: 'easy',
+    grades: [1],          // 课本主题选中的年级（可多选）
     sound: true, voice: true,
     cleared: {},         // 各主题×难度通关次数 { 'animal|easy': n }
     best: {},            // 各主题×难度最佳翻牌次数 { 'animal|easy': n }
@@ -30,8 +31,9 @@ function load() {
     if (!o || o.v !== 1) return;
     var d = blank();
     for (var k in d) if (o[k] !== undefined && o[k] !== null) d[k] = o[k];
-    S.cleared = S.cleared || {}; S.best = S.best || {}; S.bestTime = S.bestTime || {};
+    d.cleared = d.cleared || {}; d.best = d.best || {}; d.bestTime = d.bestTime || {};
     S = d;
+    if (!S.grades || !S.grades.length) S.grades = [1];
   } catch (e) {}
 }
 function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }

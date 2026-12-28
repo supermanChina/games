@@ -40,7 +40,7 @@ function newRound() {
   return {
     theme: S.theme, size: S.size,
     tiles: [], open: [], lock: false,
-    moves: 0, helps: 0, pairs: 0, doneCount: 0,
+    moves: 0, helps: 0, pairs: 0, need: 0, doneCount: 0,
     focus: 100, consecHelp: 0, over: false,
     t0: 0, timer: null, elapsed: 0
   };
@@ -50,6 +50,11 @@ function sizeOf(id) {
 }
 function themeOf(id) {
   var m = D.map(); return m[id] || m.animal;
+}
+/* 某主题当前可用的 pairs：课本主题按选中年级汇总，否则用主题自带 */
+function pairsFor(themeId) {
+  if (D.isGraded(themeId)) return D.gradePairs(themeId, S.grades || [1]);
+  var th = themeOf(themeId); return th ? th.pairs : [];
 }
 
 /* =========================================================
@@ -76,9 +81,52 @@ function renderThemes() {
     btns[k].addEventListener('click', function () {
       M.play('tap');
       S.theme = this.getAttribute('data-theme'); M.save();
-      renderThemes(); syncHome();
+      renderThemes(); renderGrades(); syncHome();
     });
   }
+}
+
+/* ---------------- 年级多选（仅课本主题显示） ---------------- */
+function renderGrades() {
+  var graded = D.isGraded(S.theme);
+  $('gradeBox').hidden = !graded;
+  $('sizeLabel').textContent = graded ? '③ 再挑个难度' : '② 再挑个难度';
+  if (!graded) return;
+  var box = $('gradeRow'), html = '';
+  var sel = S.grades || [1];
+  for (var g = 1; g <= 6; g++) {
+    var on = sel.indexOf(g) >= 0;
+    var cnt = D.gradeCount(S.theme, [g]);
+    html += '<button class="gchip' + (on ? ' on' : '') + '" data-g="' + g + '">'
+      + '<span class="gc-ico">' + (D.GRADE_ICONS[g] || '') + '</span>'
+      + '<span class="gc-name">' + D.GRADE_NAMES[g] + '</span>'
+      + '<span class="gc-cnt">' + cnt + ' 对</span>'
+      + '</button>';
+  }
+  box.innerHTML = html;
+  var btns = box.querySelectorAll('.gchip');
+  for (var k = 0; k < btns.length; k++) {
+    btns[k].addEventListener('click', function () {
+      M.play('tap');
+      var g = parseInt(this.getAttribute('data-g'), 10);
+      var arr = S.grades || [];
+      var i = arr.indexOf(g);
+      if (i >= 0) { if (arr.length > 1) arr.splice(i, 1); else { M.say('至少选一个年级哦'); return; } }
+      else arr.push(g);
+      arr.sort(function (a, b) { return a - b; });
+      S.grades = arr; M.save();
+      renderGrades(); renderThemes(); syncHome();
+    });
+  }
+  syncGradeTip();
+}
+function syncGradeTip() {
+  var n = D.gradeCount(S.theme, S.grades || [1]);
+  var z = sizeOf(S.size);
+  var tip = '已选 ' + (S.grades || []).length + ' 个年级，共 <b>' + n + '</b> 对可配对。';
+  if (n < z.pairs) tip += ' 当前难度需要 ' + z.pairs + ' 对，年级选多一点牌更丰富。';
+  else tip += ' 多勾几个年级，牌面会更丰富。';
+  $('gradeTip').innerHTML = tip;
 }
 function renderSizes() {
   var box = $('sizeRow'), html = '';
@@ -105,29 +153,41 @@ function syncHome() {
   var th = themeOf(S.theme), z = sizeOf(S.size);
   var note = '现在选的是「' + th.ico + ' ' + th.name + ' · ' + z.name + '（' + z.sub + '）」。'
     + '配上整对会记进成绩，<b>一次求助都不点</b>通关能拿 🎖️ 独立勋章。';
+  if (D.isGraded(S.theme)) note = '课本范围：' + gradeLabel(S.theme) + ' ' + note;
   if (S.streak >= 2) note += ' 你已经连续 ' + S.streak + ' 局零求助啦！';
   $('homeNote').innerHTML = note;
+}
+/* 年级标签，如「一、三年级」 */
+function gradeLabel(themeId) {
+  if (!D.isGraded(themeId)) return '';
+  var gs = (S.grades || []).slice().sort(function (a, b) { return a - b; });
+  var cn = ['一', '二', '三', '四', '五', '六'];
+  var names = [];
+  for (var i = 0; i < gs.length; i++) names.push(cn[gs[i] - 1] + '年级');
+  return names.join('、');
 }
 
 /* =========================================================
    开局 / 建盘
    ========================================================= */
 function buildDeck() {
-  var th = themeOf(G.theme), z = sizeOf(G.size);
-  var need = D.needPairs(G.theme, G.size);
+  var th = themeOf(G.theme);
+  var pool = pairsFor(G.theme);
+  var need = Math.min(sizeOf(G.size).pairs, pool.length);
   var idx = [];
-  for (var i = 0; i < th.pairs.length; i++) idx.push(i);
+  for (var i = 0; i < pool.length; i++) idx.push(i);
   shuffle(idx);
   idx = idx.slice(0, need);
   var tiles = [];
   for (var j = 0; j < idx.length; j++) {
-    var p = th.pairs[idx[j]], pi = j;
+    var p = pool[idx[j]], pi = j;
     tiles.push({ pi: pi, face: p[0], kind: th.kind, done: false, up: false });
     tiles.push({ pi: pi, face: p[1], kind: th.kind, done: false, up: false });
   }
   shuffle(tiles);
   for (var t = 0; t < tiles.length; t++) tiles[t].id = t;
   G.tiles = tiles; G.pairs = idx.length;
+  G.need = sizeOf(G.size).pairs;
   /* 按位置分配固定花色给背面（emoji 主题两面同值不受影响） */
 }
 
@@ -202,7 +262,7 @@ function startRound() {
   syncPanel();
   var th = themeOf(G.theme), z = sizeOf(G.size);
   $('statusName').textContent = '开始翻牌啦！';
-  $('statusSub').textContent = th.name + ' · ' + z.name;
+  $('statusSub').textContent = th.name + ' · ' + z.name + (D.isGraded(G.theme) ? ' · ' + gradeLabel(G.theme) : '');
   $('face').textContent = '🧒';
   setTip('记住翻开的牌，把一样的一对找出来');
   M.play('start');
@@ -423,7 +483,8 @@ function syncPanel() {
   $('btnPeek').disabled = G.focus < D.COST_PEEK;
   $('face').className = 'face' + (G.helps === 0 ? ' happy' : (G.focus > 55 ? '' : ' think'));
   if (!G.over) $('statusName').textContent = G.helps === 0 ? '全靠你自己，真棒！' : '继续配对，别放弃';
-  $('statusSub').textContent = themeOf(G.theme).name + ' · ' + sizeOf(G.size).name;
+  $('statusSub').textContent = themeOf(G.theme).name + ' · ' + sizeOf(G.size).name
+    + (D.isGraded(G.theme) ? ' · ' + gradeLabel(G.theme) : '');
   updateCd('cdHint', lastHintAt, D.HINT_CD);
   updateCd('cdPeek', lastPeekAt, D.PEEK_CD);
 }
@@ -489,7 +550,7 @@ function rain(n) {
 /* =========================================================
    场景切换
    ========================================================= */
-function toHome() { stopTimer(); M.stopSay(); show('scHome'); renderThemes(); renderSizes(); syncHome(); }
+function toHome() { stopTimer(); M.stopSay(); show('scHome'); renderThemes(); renderSizes(); renderGrades(); syncHome(); }
 
 /* =========================================================
    绑定 + 启动
@@ -545,7 +606,7 @@ window.addEventListener('resize', function () {
 function init() {
   if (!S.sound) { var sb = $('btnSound'); sb.textContent = '🔇'; sb.classList.add('off'); }
   var vb = $('btnVoice'); if (vb) vb.textContent = S.voice ? '🗣️ 语音：开着' : '🗣️ 语音：关了';
-  renderThemes(); renderSizes(); syncHome();
+  renderThemes(); renderSizes(); renderGrades(); syncHome();
   show('scHome');
   if (!S.seenTip) { S.seenTip = 1; M.save(); showRules(); }
 }

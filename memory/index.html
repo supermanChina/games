@@ -39,7 +39,13 @@
     <div class="sec-label">① 先挑个主题</div>
     <div class="lv-cards" id="themeCards"></div>
 
-    <div class="sec-label">② 再挑个难度</div>
+    <div class="grade-box" id="gradeBox" hidden>
+      <div class="sec-label">② 选课文范围（可多选年级）</div>
+      <div class="grade-row" id="gradeRow"></div>
+      <div class="grade-tip" id="gradeTip"></div>
+    </div>
+
+    <div class="sec-label" id="sizeLabel">③ 再挑个难度</div>
     <div class="mode-row" id="sizeRow"></div>
 
     <div class="act-row wide">
@@ -112,6 +118,7 @@
 <div class="rain" id="rain" aria-hidden="true"></div>
 
 <script src="js/save.js"></script>
+<script src="js/hanzi.js"></script>
 <script src="js/data.js"></script>
 <script src="js/ui.js"></script>
 </body>

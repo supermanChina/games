@@ -69,6 +69,40 @@ var SIZES = [
   { id: 'hard', name: '记忆大王', pairs: 10, cols: 5, rows: 4, sub: '20 张牌' }
 ];
 
+/* =========================================================
+   课本年级库：汉字配拼音 / 汉字配词语 / 古诗对对子 三个主题
+   从 window.MMHANZI 的人教版 1~6 年级内容取词，可按年级多选
+   ========================================================= */
+var HZ = window.MMHANZI || null;
+var GRADE_SOURCE = HZ ? {
+  pinyin: HZ.byGradePin(),
+  word: HZ.byGradeWds(),
+  poem: HZ.byGradePoem()
+} : {};
+var GRADE_ICONS = { 1: '🌱', 2: '🌿', 3: '🌻', 4: '🍁', 5: '🏵️', 6: '🎓' };
+var GRADE_NAMES = { 1: '一年级', 2: '二年级', 3: '三年级', 4: '四年级', 5: '五年级', 6: '六年级' };
+
+/* 该主题是否走课本年级库 */
+function isGraded(themeId) { return !!(GRADE_SOURCE && GRADE_SOURCE[themeId]); }
+/* 某主题在某年级集合下可用的对数（按汉字去重） */
+function gradeCount(themeId, grades) {
+  return gradePairs(themeId, grades).length;
+}
+/* 汇总所选年级的 pairs（按正面字去重） */
+function gradePairs(themeId, grades) {
+  var src = GRADE_SOURCE[themeId];
+  if (!src) return [];
+  var seen = {}, out = [];
+  for (var i = 0; i < grades.length; i++) {
+    var list = src[grades[i]] || [];
+    for (var k = 0; k < list.length; k++) {
+      var key = list[k][0];
+      if (!seen[key]) { seen[key] = 1; out.push(list[k]); }
+    }
+  }
+  return out;
+}
+
 /* ---------- 求助消耗 / 冷却 ---------- */
 var COST_HINT = 16;   // 提示一对
 var COST_PEEK = 30;   // 全部看一眼
@@ -111,6 +145,8 @@ window.MMDATA = {
   THEMES: THEMES, SIZES: SIZES, CHAT: CHAT,
   COST_HINT: COST_HINT, COST_PEEK: COST_PEEK, SELF_GAIN: SELF_GAIN,
   HINT_CD: HINT_CD, PEEK_CD: PEEK_CD,
-  map: themeMap, sizeMap: sizeMap, needPairs: needPairs, pick: pick
+  map: themeMap, sizeMap: sizeMap, needPairs: needPairs, pick: pick,
+  isGraded: isGraded, gradeCount: gradeCount, gradePairs: gradePairs,
+  GRADE_ICONS: GRADE_ICONS, GRADE_NAMES: GRADE_NAMES
 };
 })();
